@@ -128,6 +128,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js"></script>
 <script src="smiley.js?v=16"></script>
+<script data-goatcounter="https://stephenong.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
   <div class="intro">
@@ -148,6 +149,15 @@
 
   <footer class="about"><p>Stephen Ong is a freelance senior motion designer with 15+ years of experience in animation, motion design and 3D. He works remotely with brands like Notion, YouTube, Discord and Ramp, using After Effects, Cavalry and Blender, plus an AI-fluent workflow with Claude to move fast without losing the craft.</p></footer>
 
+  <script>
+    // Count what people do (cookie-free, via GoatCounter)
+    (function () {
+      function hit(name) { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: name, title: name, event: true }); }
+      document.querySelector('.portfolio').addEventListener('click', function () { hit('click-portfolio'); });
+      document.querySelector('a.mail').addEventListener('click', function () { hit('click-email'); });
+      document.getElementById('smiley').addEventListener('click', function () { hit('click-smiley'); });
+    })();
+  </script>
   <script>
     // Play with the smiley, click him to jump into the reel; click the reel to go back to him.
     (function () {
