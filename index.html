@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stephen Ong | Elevate Your Brand with Motion — Get Inspired</title>
+<meta name="description" content="Discover Stephen Ong, a senior motion designer creating captivating visuals for top brands like Notion, YouTube, Discord, and Ramp. View portfolio and contact today.">
+<meta property="og:site_name" content="Stephen Ong">
+<meta property="og:title" content="Stephen Ong | Elevate Your Brand with Motion — Get Inspired">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://stephenong.co.uk">
+<meta property="og:description" content="Discover Stephen Ong, a senior motion designer creating captivating visuals for top brands like Notion, YouTube, Discord, and Ramp.">
+<meta property="og:image" content="https://stephenong.co.uk/poster.jpg">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@500;700&family=Poppins:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #000;
+    color: #fff;
+    font-family: "Poppins", sans-serif;
+    font-size: 13.3px;
+    line-height: 1.4;
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 480px) 1fr;
+    align-items: center;
+    gap: 32px;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  .intro { justify-self: start; max-width: 190px; will-change: transform; }
+  .intro p + p { margin-top: 1em; }
+  .intro a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+  .stage { width: 100%; }
+  video { width: 100%; aspect-ratio: 1; display: block; background: #000; will-change: transform; }
+  .portfolio {
+    justify-self: end;
+    font-family: "Epilogue", sans-serif;
+    font-weight: 700;
+    font-size: 34px;
+    font-style: italic;
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    white-space: nowrap;
+  }
+  .portfolio:hover { opacity: .7; }
+  @media (max-width: 767px) {
+    body { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 24px; padding: 24px 20px 40px; align-content: center; }
+    .stage { order: -1; max-width: 480px; }
+    .intro { justify-self: center; max-width: 320px; font-size: 15px; }
+    .portfolio { justify-self: center; font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+  <div class="intro">
+    <p><strong>Stephen Ong</strong> is a freelance senior motion designer.</p>
+    <p>He creates eye catching motion for brands like Notion, YouTube, Discord &amp; Ramp.</p>
+    <p>➡️ <a href="mailto:hello@stephenong.co.uk?subject=hello!">hello@stephenong.co.uk</a></p>
+  </div>
+
+  <div class="stage">
+    <video id="reel" src="reel.mp4" poster="poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="Stephen Ong mini reel"></video>
+  </div>
+
+  <a class="portfolio" href="https://pitch.com/v/stephenong-psuyq8">Portfolio➜</a>
+
+  <script>
+    // Reel tilts toward the cursor, copy drifts/tilts behind it. Hovering any one piece
+    // pushes it forward while the others recede back and knock out. Off for reduced-motion users.
+    (function () {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var MAX = 14;                 // max reel tilt in degrees
+      var tx = 0, ty = 0, cx = 0, cy = 0;
+      var layers = [
+        { el: document.getElementById('reel'),       drift: 0,  tilt: 1,    f: 0, z: 0 },
+        { el: document.querySelector('.intro'),      drift: 10, tilt: 0.25, f: 0, z: 0 },
+        { el: document.querySelector('.portfolio'),  drift: 14, tilt: 0.3,  f: 0, z: 0 }
+      ];
+      var active = -1;              // index of the hovered layer, or -1
+      layers.forEach(function (l, i) {
+        l.el.addEventListener('pointerenter', function () { active = i; });
+        l.el.addEventListener('pointerleave', function () { if (active === i) active = -1; });
+      });
+      window.addEventListener('pointermove', function (e) {
+        tx = -((e.clientY / window.innerHeight) * 2 - 1) * MAX;
+        ty =  ((e.clientX / window.innerWidth)  * 2 - 1) * MAX;
+      }, { passive: true });
+      document.addEventListener('pointerleave', function () { tx = 0; ty = 0; active = -1; });
+
+      (function frame() {
+        cx += (tx - cx) * 0.08;
+        cy += (ty - cy) * 0.08;
+        var nx = cy / MAX, ny = -cx / MAX;
+        layers.forEach(function (l, i) {
+          // f: 1 = pushed forward, -1 = receded, 0 = rest (eased)
+          var target = active < 0 ? 0 : (active === i ? 1 : -1);
+          l.f += (target - l.f) * 0.09;
+          var fwd = Math.max(l.f, 0), back = Math.max(-l.f, 0);
+          var z = fwd * 70 - back * 90;
+          var scale = 1 + fwd * 0.05 - back * 0.05;
+          l.el.style.opacity = (1 - back * 0.75).toFixed(3);        // receded layers knock out
+          l.el.style.transform = 'perspective(900px) translate(' + (-nx * l.drift).toFixed(2) + 'px,' +
+            (-ny * l.drift * 0.7).toFixed(2) + 'px) translateZ(' + z.toFixed(1) + 'px) scale(' + scale.toFixed(3) +
+            ') rotateX(' + (cx * l.tilt).toFixed(2) + 'deg) rotateY(' + (cy * l.tilt).toFixed(2) + 'deg)';
+        });
+        requestAnimationFrame(frame);
+      })();
+    })();
+  </script>
+</body>
+</html>
