@@ -32,11 +32,12 @@
       "@id": "https://stephenong.co.uk/#person",
       "name": "Stephen Ong",
       "jobTitle": "Freelance Senior Motion Designer",
-      "description": "Freelance senior motion designer creating eye catching motion for brands like Notion, YouTube, Discord and Ramp.",
+      "description": "Stephen Ong is a freelance senior motion designer with 15+ years of experience in animation, motion design and 3D. He works remotely with brands like Notion, YouTube, Discord and Ramp, using After Effects, Cavalry and Blender, plus an AI-fluent workflow with Claude to move fast without losing the craft.",
       "url": "https://stephenong.co.uk/",
       "image": "https://stephenong.co.uk/poster.jpg",
       "email": "mailto:hello@stephenong.co.uk",
-      "knowsAbout": ["Motion design", "Motion graphics", "Animation", "Brand animation"],
+      "knowsAbout": ["Motion design", "Animation", "3D", "After Effects", "Cavalry", "Blender", "AI-assisted workflows"],
+      "workLocation": { "@type": "VirtualLocation", "name": "Remote" },
       "makesOffer": { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Freelance motion design" } },
       "sameAs": ["https://pitch.com/v/stephenong-psuyq8"]
     },
@@ -88,6 +89,8 @@
   .intro a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
   .intro a.mail { display: inline-block; text-decoration: none; line-height: 0; transition: transform .2s; }
   .intro a.mail:hover { transform: scale(1.15); }
+  body { position: relative; }
+  .about { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(560px, calc(100% - 48px)); text-align: center; font-size: 11px; line-height: 1.5; color: #fff; opacity: .4; text-wrap: balance; }
   .stage { width: 100%; }
   .card { position: relative; width: 100%; aspect-ratio: 1; background: #000; border-radius: 12px; overflow: hidden; will-change: transform; }
   video, #smiley { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -116,6 +119,7 @@
   @media (max-width: 767px) {
     body { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 24px; padding: 24px 20px 40px; align-content: center; }
     .stage { order: -1; max-width: 480px; }
+    .about { position: static; transform: none; width: 100%; max-width: 360px; }
     .intro { justify-self: center; max-width: 440px; font-size: 15px; transform-origin: 50% 50%; }
     .portfolio { transform-origin: 50% 50%; }
     .intro p + p { max-width: 360px; margin-left: auto; margin-right: auto; text-wrap: balance; }
@@ -141,6 +145,8 @@
   </div>
 
   <a class="portfolio" href="https://pitch.com/v/stephenong-psuyq8" aria-label="View Stephen Ong's motion design portfolio" rel="me">Portfolio➜</a>
+
+  <footer class="about"><p>Stephen Ong is a freelance senior motion designer with 15+ years of experience in animation, motion design and 3D. He works remotely with brands like Notion, YouTube, Discord and Ramp, using After Effects, Cavalry and Blender, plus an AI-fluent workflow with Claude to move fast without losing the craft.</p></footer>
 
   <script>
     // Play with the smiley, click him to jump into the reel; click the reel to go back to him.
