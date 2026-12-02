@@ -32,10 +32,11 @@
     min-height: 100vh;
   }
   .intro { justify-self: start; max-width: 190px; will-change: transform; }
+  .intro p { text-wrap: pretty; }   /* no orphans / widows where supported */
   .intro p + p { margin-top: 1em; }
   .intro a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
   .stage { width: 100%; }
-  video { width: 100%; aspect-ratio: 1; display: block; background: #000; will-change: transform; }
+  video { width: 100%; aspect-ratio: 1; display: block; background: #000; border-radius: 12px; overflow: hidden; will-change: transform; }
   .portfolio {
     justify-self: end;
     font-family: "Epilogue", sans-serif;
@@ -58,8 +59,8 @@
 </head>
 <body>
   <div class="intro">
-    <p><strong>Stephen Ong</strong> is a freelance senior motion designer.</p>
-    <p>He creates eye catching motion for brands like Notion, YouTube, Discord &amp; Ramp.</p>
+    <p><strong>Stephen&nbsp;Ong</strong> is a freelance senior motion&nbsp;designer.</p>
+    <p>He creates eye catching motion for brands like Notion, YouTube, Discord&nbsp;&amp;&nbsp;Ramp.</p>
     <p>➡️ <a href="mailto:hello@stephenong.co.uk?subject=hello!">hello@stephenong.co.uk</a></p>
   </div>
 
