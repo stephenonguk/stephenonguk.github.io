@@ -1,0 +1,215 @@
+// 8-bit smiley: a lit 3D sphere, 1-bit ordered dither, features wrapped onto the surface.
+//   cursor away      -> full round face, looks at you
+//   cursor over him  -> elastic hourglass squeeze; mouth stretches, eyes pulse
+//   click / tap      -> extra jelly bounce
+//   press S          -> save a PNG
+
+const N = 130;                  // dither grid (cells across). Lower = chunkier.
+const SPHERE = 0.40;            // sphere radius as a fraction of the grid (0.5 would touch the edges)
+const LIGHT = norm3(-0.06, -0.78, 0.62);   // from above, like the reel: white on top, dither fading out toward the bottom
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+
+// Face layout in unit-sphere coordinates (X right, Y down), measured from the reel frame.
+const EYE_X = 0.58, EYE_Y = -0.26, EYE_R = 0.115, EYE_HALF = 0.07;
+const SMILE_R = 0.085;
+const SMILE_END = 0.61, SMILE_DROP = 0.35, SMILE_Y = 0.465;
+
+// ---- squeeze tuning -------------------------------------------------------------------
+const PINCH = 0.40;             // how much the waist narrows at full squeeze (0..1)
+const WAIST_Y = 0.05;           // where the waist sits (0 = middle of the ball)
+const WAIST_W = 0.50;           // how tall/soft the pinched zone is
+const FLARE = 0.10;             // top & bottom bulge outwards a bit as the middle pinches
+const STRETCH = 0.16;           // he gets taller as he squeezes
+const MOUTH_WIDE = 0.34;        // smile gets this much wider at full squeeze
+const MOUTH_DEEP = 0.25;        // ...and deeper
+const EYE_TALL = 0.95;          // eyes get taller at full squeeze
+const EYE_PULSE_HZ = 3.2;       // eye pulse rate while squeezed
+
+let img;
+let yaw = 0, pitch = 0, tYaw = 0, tPitch = 0;
+let jelly = 0, jellyV = 0;      // click bounce
+let q = 0, qV = 0;              // squeeze amount (springy: overshoots a little)
+let blink = 1, nextBlink = 1800, blinkT = -1;
+let lastMove = -99999;
+let gx = 1, gy = 1, so = 0;   // pointer position over the whole window (0..1); 'o' surprise amount
+let pX = -1, pY = -1, pointerOn = false;   // pointer in canvas coordinates
+
+function setup() {
+  pixelDensity(1);
+  fit();
+  noSmooth();
+  img = createImage(N, N);
+  window.addEventListener('pointermove', e => pointer(e.clientX, e.clientY), { passive: true });
+  document.addEventListener('mouseleave', () => { pointerOn = false; });
+  window.addEventListener('blur', () => { pointerOn = false; });
+}
+
+function windowResized() { fit(); noSmooth(); }
+function fit() {
+  const host = document.getElementById('smiley');
+  const s = Math.floor(host.clientWidth || Math.min(windowWidth, windowHeight));
+  const c = createCanvas(s, s); c.parent(host);
+}
+
+function pointer(cx, cy) {
+  // cx, cy are page coordinates. He follows you anywhere on the page.
+  const nx = (cx / windowWidth) * 2 - 1, ny = (cy / windowHeight) * 2 - 1;
+  tYaw = constrain(nx, -1, 1) * 0.75;
+  tPitch = constrain(-ny, -1, 1) * 0.5;
+  lastMove = millis();
+  gx = cx / windowWidth; gy = cy / windowHeight;
+  const r = document.getElementById('smiley').getBoundingClientRect();
+  pX = (cx - r.left) * (width / r.width);
+  pY = (cy - r.top) * (height / r.height);
+  pointerOn = true;
+}
+function mouseMoved(e) { pointer(e.clientX, e.clientY); }
+function mouseDragged(e) { pointer(e.clientX, e.clientY); }
+let holdUntil = 0;
+let parts = [], boomT = -1, boomed = false;
+const BLOCK = 3;   // burst chunk size in dither cells (bigger = chunkier)
+function smileyExplode() {
+  // every lit pixel of the ball becomes a flying chunk
+  img.loadPixels();
+  parts = [];
+  const c = N / 2;
+  for (let y = 0; y < N; y += BLOCK) for (let x = 0; x < N; x += BLOCK) {
+    if (img.pixels[(y * N + x) * 4] > 127) {
+      const dx = x - c, dy = y - c, d = Math.hypot(dx, dy) + 1;
+      const sp = 1.2 + Math.random() * 3.2;
+      parts.push({ x, y, vx: dx / d * sp + (Math.random() - .5) * 1.2, vy: dy / d * sp + (Math.random() - .5) * 1.2 - 0.6, life: 0.55 + Math.random() * 0.45 });
+    }
+  }
+  boomT = millis(); boomed = true;
+}
+function smileyReset() { boomed = false; parts = []; q = 0; qV = 0; jelly = 0; jellyV = 0; }
+function smileyPress() { jellyV += 0.2; }
+function smileySqueeze(ms) { holdUntil = millis() + ms; jellyV += 0.12; }
+function keyPressed() { if (key === 's' || key === 'S') saveCanvas('smiley', 'png'); }
+
+function draw() {
+  const t = millis();
+
+  // idle: drift around when nobody's moving the mouse
+  if (t - lastMove > 2500) {
+    tYaw = Math.sin(t / 1900) * 0.45;
+    tPitch = Math.sin(t / 1300 + 1) * 0.18;
+  }
+  yaw += (tYaw * (1 - 0.95 * so) - yaw) * 0.09;     // he faces you more when surprised so the 'o' stays visible
+  pitch += (tPitch * (1 - 0.95 * so) - pitch) * 0.09;
+
+  // is the pointer on him?
+  const R = width * SPHERE;
+  const over = (pointerOn && Math.hypot(pX - width / 2, pY - height / 2) < R * 1.05) || t < holdUntil;
+
+  // top-left of the screen -> surprised  :o
+  // pointer anywhere up and to the left of him, starting right at his edge -> surprised  :O
+  const hx = pX - width / 2, hy = pY - height / 2, hd = Math.hypot(hx, hy), hr = width * SPHERE * 1.05;
+  const soT = 0;   // 'O' surprise face disabled (set from the pointer position to bring it back)
+  so += (soT - so) * 0.55;      // snaps in a few frames
+
+  // squeeze spring: underdamped, so it overshoots and wobbles like jelly
+  const target = over ? 1 + 0.05 * Math.sin(t / 130) : 0;
+  qV += (target - q) * 0.14 - qV * 0.20;
+  q += qV;
+
+  // click bounce + a little breathing
+  jellyV += (-jelly * 0.22) - jellyV * 0.12;
+  jelly += jellyV;
+  const breathe = Math.sin(t / 700) * 0.012;
+  const sx = 1 - (jelly + breathe) * 0.9, sy = 1 + jelly + breathe;
+
+  // blink
+  if (blinkT < 0 && t > nextBlink) { blinkT = t; }
+  if (blinkT >= 0) {
+    const k = (t - blinkT) / 160;
+    blink = k < 1 ? 1 - 0.88 * Math.sin(k * Math.PI) : 1;
+    if (k >= 1) { blinkT = -1; blink = 1; nextBlink = t + 1800 + Math.random() * 3200; }
+  }
+
+  if (boomed) {
+    clear();
+    const k = (t - boomT) / 1000, cell = width / N;
+    noStroke(); drawingContext.imageSmoothingEnabled = false;
+    for (const p of parts) {
+      if (k > p.life) continue;
+      // hard pixels: solid white, snapped to the chunk grid, no fade; they just drop out
+      const px = Math.round((p.x + p.vx * k * 40) / BLOCK) * BLOCK, py = Math.round((p.y + p.vy * k * 40 + 60 * k * k) / BLOCK) * BLOCK;
+      fill(255);
+      rect(px * cell, py * cell, cell * BLOCK, cell * BLOCK);
+    }
+    return;
+  }
+  render(sx, sy, q, t);
+  background(0);
+  image(img, 0, 0, width, height);
+}
+
+function render(sx, sy, q, t) {
+  img.loadPixels();
+  const px = img.pixels, R = N * SPHERE, c = N / 2;
+  const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+  // ---- face expression for this frame (driven by the squeeze) ----
+  const pulse = 0.5 + 0.5 * Math.sin(t / 1000 * EYE_PULSE_HZ * Math.PI * 2);       // 0..1
+  const qc = Math.max(q, 0);
+  const eyeR = EYE_R * (1 + 0.14 * qc * pulse + 0.25 * so);
+  const eyeHalf = EYE_HALF * (1 + EYE_TALL * qc * (0.35 + 0.65 * pulse)) * (1 - 0.85 * so);
+  const smile = [];
+  for (let i = 0; i <= 40; i++) {
+    const u = -1 + (2 * i) / 40;                                   // -1..1 along the smile
+    const x = u * SMILE_END * (1 + MOUTH_WIDE * qc) * (1 - so);          // arc pulls in to the middle...
+    const y = (SMILE_Y * (1 + 0.10 * qc) - SMILE_DROP * (1 + MOUTH_DEEP * qc) * u * u * (1 - so)) * (1 - so) + 0.44 * so;
+    smile.push(x, y);
+  }
+  const smileR = SMILE_R * (1 - 0.12 * qc) * (1 - so) + 0.21 * so;    // ...while the brush fattens into the O
+  const wide = 1 + 0.07 * q, tall = sy * (1 + STRETCH * q);
+
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      let v = 0;
+
+      // screen position -> unit sphere space, with the hourglass pinch folded in
+      const Yd = (y + 0.5 - c) / (R * tall);
+      const g = (Yd - WAIST_Y) / WAIST_W;
+      const w = 1 - PINCH * q * Math.exp(-g * g) + FLARE * q * Yd * Yd;
+      const Xd = (x + 0.5 - c) / (R * sx * wide * Math.max(w, 0.2));
+      const r2 = Xd * Xd + Yd * Yd;
+
+      if (r2 < 1) {
+        const Z = Math.sqrt(1 - r2);
+        // light stays fixed in the room while he turns. Mostly white, falling to a sparse dither on the shadow side.
+        const b = Xd * LIGHT[0] + Yd * LIGHT[1] + Z * LIGHT[2];
+        const k = Math.min(1, Math.max(0, (b + 0.72) / 0.95));
+        const shade = 0.06 + 0.94 * (k * k * (3 - 2 * k));
+        v = shade > (BAYER[y & 3][x & 3] + 0.5) / 16 ? 255 : 0;
+
+        // into object space (undo pitch, then yaw) to find where the features are
+        const y1 = Yd * cp + Z * sp, z1 = -Yd * sp + Z * cp;
+        const x2 = Xd * cyw - z1 * syw, z2 = Xd * syw + z1 * cyw;
+        if (z2 > 0.04 && isFeature(x2, y1, eyeR, eyeHalf, smile, smileR, so)) v = 0;
+      }
+      px[i] = px[i + 1] = px[i + 2] = v;
+      px[i + 3] = 255;
+    }
+  }
+  img.updatePixels();
+}
+
+function isFeature(x, y, eyeR, eyeHalf, smile, smileR, so) {
+  // eyes: vertical pills (blink squashes them flat, the squeeze stretches + pulses them)
+  for (const s of [-1, 1]) {
+    const dy = Math.max(0, Math.abs((y - EYE_Y) / blink) - eyeHalf);
+    if (Math.hypot(x - s * EYE_X, dy) < eyeR) return true;
+  }
+  // smile: thick arc with round ends
+  const rr = smileR * smileR;
+  for (let k = 0; k < smile.length; k += 2) {
+    const dx = x - smile[k], dy = y - smile[k + 1];
+    if (dx * dx + dy * dy < rr) return true;
+  }
+  return false;
+}
+
+function norm3(x, y, z) { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; }

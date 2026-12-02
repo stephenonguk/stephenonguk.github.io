@@ -25,20 +25,34 @@
     font-size: 13.3px;
     line-height: 1.4;
     display: grid;
-    grid-template-columns: 1fr minmax(0, 480px) 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px) minmax(0, 1fr);
     align-items: center;
     gap: 32px;
     padding: 24px;
     min-height: 100vh;
   }
-  .intro { justify-self: start; max-width: 190px; will-change: transform; }
-  .intro p { text-wrap: pretty; }   /* no orphans / widows where supported */
+  .intro { justify-self: start; max-width: 230px; will-change: transform; transform-origin: 0 50%; }
+  .intro p { text-wrap: pretty; }
+  @media (max-width: 767px) and (min-width: 440px) { .intro p:first-child { white-space: nowrap; } }   /* one line in the vertical stack only */
   .intro p + p { margin-top: 1em; }
   .intro a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+  .intro a.mail { display: inline-block; text-decoration: none; line-height: 0; transition: transform .2s; }
+  .intro a.mail:hover { transform: scale(1.15); }
   .stage { width: 100%; }
-  video { width: 100%; aspect-ratio: 1; display: block; background: #000; border-radius: 12px; overflow: hidden; will-change: transform; }
+  .card { position: relative; width: 100%; aspect-ratio: 1; background: #000; border-radius: 12px; overflow: hidden; will-change: transform; }
+  video, #smiley { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  video { background: #000; }
+  #smiley { cursor: pointer; touch-action: manipulation; transition: opacity .3s ease; }
+  #smiley canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated; display: block; }
+  #hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%) scale(1); transform-origin: 50% 100%; padding: 6px 14px; border-radius: 999px; background: #000; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; pointer-events: none; opacity: .6; box-shadow: 0 0 0 1px #fff; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s, box-shadow .3s; }
+  #hint { isolation: isolate; }
+  .card:not(.in):hover #hint { transform: translateX(-50%) scale(1.88); opacity: 1; box-shadow: 0 0 0 1px #fff, 3px 3px 0 #fff; }
+  .card.in #smiley { opacity: 0; transition-delay: 1s; pointer-events: none; }
+  .card.in #hint { opacity: 0; }
+  .card.in { cursor: pointer; }
   .portfolio {
     justify-self: end;
+    transform-origin: 100% 50%;
     font-family: "Epilogue", sans-serif;
     font-weight: 700;
     font-size: 34px;
@@ -52,24 +66,52 @@
   @media (max-width: 767px) {
     body { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 24px; padding: 24px 20px 40px; align-content: center; }
     .stage { order: -1; max-width: 480px; }
-    .intro { justify-self: center; max-width: 320px; font-size: 15px; }
+    .intro { justify-self: center; max-width: 440px; font-size: 15px; transform-origin: 50% 50%; }
+    .portfolio { transform-origin: 50% 50%; }
+    .intro p + p { max-width: 360px; margin-left: auto; margin-right: auto; text-wrap: balance; }
     .portfolio { justify-self: center; font-size: 30px; }
   }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js"></script>
+<script src="smiley.js?v=16"></script>
 </head>
 <body>
   <div class="intro">
     <p><strong>Stephen&nbsp;Ong</strong> is a freelance senior motion&nbsp;designer.</p>
     <p>He creates eye catching motion for brands like Notion, YouTube, Discord&nbsp;&amp;&nbsp;Ramp.</p>
-    <p>➡️ <a href="mailto:hello@stephenong.co.uk?subject=hello!">hello@stephenong.co.uk</a></p>
+    <p><a class="mail" href="mailto:hello@stephenong.co.uk?subject=hello!" aria-label="Email hello@stephenong.co.uk" title="hello@stephenong.co.uk"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg></a></p>
   </div>
 
   <div class="stage">
-    <video id="reel" src="reel.mp4" poster="poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="Stephen Ong mini reel"></video>
+    <div class="card" id="reel">
+      <video id="video" src="reel.mp4" poster="poster.jpg" muted loop playsinline preload="auto" aria-label="Stephen Ong mini reel"></video>
+      <div id="smiley" aria-label="Play with the smiley, click to enter the reel"></div>
+      <div id="hint">Squeeze for fresh reel</div>
+    </div>
   </div>
 
   <a class="portfolio" href="https://pitch.com/v/stephenong-psuyq8">Portfolio➜</a>
 
+  <script>
+    // Play with the smiley, click him to jump into the reel; click the reel to go back to him.
+    (function () {
+      var card = document.getElementById('reel'), video = document.getElementById('video'), sm = document.getElementById('smiley');
+      var touch = false, armed = false, armT;
+      sm.addEventListener('pointerdown', function (e) { touch = e.pointerType === 'touch'; });
+      if (window.matchMedia('(hover: none)').matches) document.getElementById('hint').textContent = 'Squeeze for fresh reel';
+      sm.addEventListener('click', function () {
+        if (touch && !armed) {          // first tap squeezes him, second tap enters
+          armed = true; clearTimeout(armT); armT = setTimeout(function () { armed = false; }, 2500);
+          if (window.smileySqueeze) smileySqueeze(1200);
+          return;
+        }
+        armed = false;
+        if (window.smileyExplode) smileyExplode();
+        card.classList.add('in'); video.currentTime = 0; video.play();
+      });
+      video.addEventListener('click', function () { if (window.smileyReset) smileyReset(); card.classList.remove('in'); setTimeout(function () { video.pause(); }, 500); });
+    })();
+  </script>
   <script>
     // Reel tilts toward the cursor, copy drifts/tilts behind it. Hovering any one piece
     // pushes it forward while the others recede back and knock out. Off for reduced-motion users.
@@ -79,8 +121,8 @@
       var tx = 0, ty = 0, cx = 0, cy = 0;
       var layers = [
         { el: document.getElementById('reel'),       drift: 0,  tilt: 1,    f: 0, z: 0 },
-        { el: document.querySelector('.intro'),      drift: 10, tilt: 0.25, f: 0, z: 0 },
-        { el: document.querySelector('.portfolio'),  drift: 14, tilt: 0.3,  f: 0, z: 0 }
+        { el: document.querySelector('.intro'),      drift: 10, tilt: 0.25, f: 0, z: 0, rest: -50, dy: 16, grow: 0.28 },
+        { el: document.querySelector('.portfolio'),  drift: 14, tilt: 0.3,  f: 0, z: 0, grow: 0.28 }
       ];
       var active = -1;              // index of the hovered layer, or -1
       layers.forEach(function (l, i) {
@@ -102,11 +144,11 @@
           var target = active < 0 ? 0 : (active === i ? 1 : -1);
           l.f += (target - l.f) * 0.09;
           var fwd = Math.max(l.f, 0), back = Math.max(-l.f, 0);
-          var z = fwd * 70 - back * 90;
-          var scale = 1 + fwd * 0.05 - back * 0.05;
+          var z = fwd * 70 - back * 150 + (l.rest || 0) * (1 - fwd);
+          var scale = 1 + fwd * (l.grow || 0.05) - back * 0.05;
           l.el.style.opacity = (1 - back * 0.75).toFixed(3);        // receded layers knock out
           l.el.style.transform = 'perspective(900px) translate(' + (-nx * l.drift).toFixed(2) + 'px,' +
-            (-ny * l.drift * 0.7).toFixed(2) + 'px) translateZ(' + z.toFixed(1) + 'px) scale(' + scale.toFixed(3) +
+            (-ny * l.drift * 0.7 + (l.dy || 0)).toFixed(2) + 'px) translateZ(' + z.toFixed(1) + 'px) scale(' + scale.toFixed(3) +
             ') rotateX(' + (cx * l.tilt).toFixed(2) + 'deg) rotateY(' + (cy * l.tilt).toFixed(2) + 'deg)';
         });
         requestAnimationFrame(frame);
