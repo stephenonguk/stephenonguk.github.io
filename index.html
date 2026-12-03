@@ -82,6 +82,7 @@
     min-height: 100vh;
     min-height: 100svh;
   }
+  body > main { position: absolute; }   /* p5 injects an empty <main>; out of the grid so it doesn't add a row + gap that pushes the layout off-centre */
   .intro { justify-self: start; width: 100%; font-size: 16px; line-height: 1.4; padding-left: 32px; position: relative; z-index: 2; will-change: transform; transform-origin: 0 50%; }
   .intro p { text-wrap: pretty; }
   .intro .more p { margin-top: 1em; }
@@ -167,7 +168,7 @@
   }
   @media (min-width: 1100px) { .stage .links { position: absolute; left: 0; right: 0; top: 100%; margin-top: 56px; justify-content: center; } }
   @media (min-width: 1100px) { .portfolio { font-size: 28px; padding: 18px 32px; } }   /* a bigger Portfolio button on desktop so it isn't lost out on the right */
-  @media (min-width: 1100px) { body { padding: 24px 40px; } .card { width: min(100%, 608px, calc((100svh - 130px) * .8)); margin-inline: auto; } }   /* on short windows the smiley shrinks to fit instead of cropping */
+  @media (min-width: 1100px) { body { padding: 24px 40px 119px; }   /* ~95px of extra bottom padding: the icons hang that far below the reel, so the reel + icons block sits centred */ .card { width: min(100%, 608px, calc((100svh - 130px) * .8)); margin-inline: auto; } }   /* on short windows the smiley shrinks to fit instead of cropping */
   @media (max-width: 1099px) {
     body { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 24px; padding: 24px 20px 40px; align-content: start; }
     .stage { order: -1; max-width: 480px; }
