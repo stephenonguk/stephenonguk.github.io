@@ -106,7 +106,11 @@
   .intro a.social:hover { transform: scale(1.15); color: #ffd60a; }
   body { position: relative; }
   .about { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(560px, calc(100% - 48px)); text-align: center; font-size: 11px; line-height: 1.5; color: #fff; opacity: .4; text-wrap: balance; }
-  .stage { width: 100%; }
+  .stage { width: 100%; position: relative; }
+  #tail { position: absolute; left: 0; top: 0; z-index: 3; background: #fff; pointer-events: none; transition: background .2s, opacity .3s; }
+  .card:not(.in):hover ~ #tail, #hint:hover + #tail { background: #ffd60a; }
+  #hint.back + #tail { opacity: .25; background: #fff; }
+  .card.in ~ #tail { display: none; }
   .card { position: relative; width: 100%; aspect-ratio: 1; background: #000; border-radius: 12px; will-change: transform; }
   .card video { border-radius: 12px; }
   video, #smiley { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -114,7 +118,7 @@
   .card.go video { opacity: 1; }
   #smiley { cursor: pointer; touch-action: manipulation; }
   #smiley canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated; display: block; }
-  #hint { position: relative; display: block; width: max-content; margin: 22px auto 0; cursor: pointer; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: perspective(420px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hs)); transform-origin: 50% 60%; padding: 19px 18px; border-radius: 0; background: #fff; color: #000; overflow: visible; font-size: 19.3px; font-weight: 700; white-space: nowrap; pointer-events: auto; opacity: 1;  transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
+  #hint { position: absolute; left: 0; top: 0; z-index: 3; display: block; width: max-content; margin: 0; cursor: pointer; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: perspective(420px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hs)); transform-origin: 50% 60%; padding: 19px 18px; border-radius: 0; background: #fff; color: #000; overflow: visible; font-size: 19.3px; font-weight: 700; white-space: nowrap; pointer-events: auto; opacity: 1;  transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
   #hint.back, #hint.back:hover { --hs: .86 !important; opacity: .25 !important; background: #fff !important; }
   #hint { isolation: isolate; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s, background .2s; }
   .card:not(.in):hover + #hint, #hint:hover { background: #ffd60a; }
@@ -155,7 +159,6 @@
   @media (min-width: 1100px) {
     /* the reel itself sits dead centre in the window, the button hangs below it */
     .stage { position: relative; }
-    #hint { position: absolute; left: 50%; top: calc(100% + 6px); margin: 0; transform: translateX(-50%) perspective(420px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hs)); }
   }
   @media (min-width: 1100px) { body { padding: 24px 40px; } .card { width: min(100%, 760px, calc(100svh - 130px)); margin-inline: auto; } }   /* on short windows the smiley shrinks to fit instead of cropping */
   @media (max-width: 1099px) {
@@ -169,12 +172,11 @@
     .intro .links { justify-content: center; }
     .intro .more p, .intro .lead, .intro .clients { max-width: 360px; margin-left: auto; margin-right: auto; text-wrap: balance; }
     .portfolio { justify-self: center; font-size: 15px; padding: 8px 14px; }
-    #hint { font-size: 15px; padding: 16px 14px; margin-top: 12px; }
-    .card.in + #hint { display: none; }   /* while the reel plays the button's space closes up and Portfolio slides into its place */
+    #hint { font-size: 15px; padding: 16px 14px; }
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js"></script>
-<script src="smiley.js?v=44"></script>
+<script src="smiley.js?v=45"></script>
 <script data-goatcounter="https://stephenong.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -196,6 +198,7 @@
       <div id="smiley" aria-label="Play with the smiley, click to enter the reel"></div>
     </div>
     <div id="hint">Squeeze for fresh reel</div>
+    <div id="tail" aria-hidden="true"></div>
   </div>
 
   <a class="portfolio" href="https://pitch.com/v/stephenong-psuyq8" aria-label="View Stephen Ong's motion design portfolio" rel="me">Portfolio➜</a>
@@ -342,6 +345,32 @@
     })();
   </script>
 
+
+  <script>
+    // the button is a speech bubble: its tail points at his mouth and follows it while he moves, until the reel is entered
+    (function () {
+      var st = document.querySelector('.stage'), sm = document.getElementById('smiley'), h = document.getElementById('hint'), tl = document.getElementById('tail'), card = document.getElementById('reel');
+      if (!st || !sm || !h || !tl) return;
+      var lx = null, ly = null;
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+      (function frame() {
+        var mf = window.mouthFrac;
+        if (mf && !card.classList.contains('in') && h.offsetWidth) {
+          var s = st.getBoundingClientRect(), r = sm.getBoundingClientRect(), W = h.offsetWidth, H = h.offsetHeight;
+          var tx = r.left - s.left + mf.x * r.width, ty = r.top - s.top + mf.y * r.height;
+          if (lx === null) { lx = tx; ly = ty; }
+          lx += (tx - lx) * 0.35; ly += (ty - ly) * 0.35;
+          var left = clamp(lx + r.width * 0.1, 4, s.width - W - 4), top = clamp(ly + r.height * 0.16, 0, s.height - H);
+          h.style.left = left.toFixed(1) + 'px'; h.style.top = top.toFixed(1) + 'px';
+          var by = top + 8 + 2, ax = clamp(lx + r.width * 0.08, left + 22, left + W - 22);
+          var px = [[ax - 11, by], [ax + 11, by], [lx + 3, ly - 6]], x0 = Math.min(px[0][0], px[2][0]), y0 = Math.min(px[2][1], by), x1 = Math.max(px[1][0], px[2][0]), y1 = Math.max(px[2][1], by);
+          tl.style.left = x0.toFixed(1) + 'px'; tl.style.top = y0.toFixed(1) + 'px'; tl.style.width = (x1 - x0).toFixed(1) + 'px'; tl.style.height = (y1 - y0).toFixed(1) + 'px';
+          tl.style.clipPath = 'polygon(' + px.map(function (p) { return (p[0] - x0).toFixed(1) + 'px ' + (p[1] - y0).toFixed(1) + 'px'; }).join(',') + ')';
+        }
+        requestAnimationFrame(frame);
+      })();
+    })();
+  </script>
 
   <script>
     // the button is a squidgy pill like the face: same underdamped spring, pinches in from the top and bottom, and the type is squashed along with it
