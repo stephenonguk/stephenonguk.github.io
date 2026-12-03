@@ -209,8 +209,8 @@ function render(sx, sy, q, t) {
         const k = Math.min(1, Math.max(0, (b + 0.72) / 0.95));
         const sphereShade = 0.06 + 0.94 * (k * k * (3 - 2 * k));
         // like the ONG type: solid white across the top, then a long dither fade to almost nothing at the bottom edge
-        const uy = Math.min(1, Math.max(0, (Yd + 1) / 2)), vShade = uy < 0.42 ? 1 : Math.max(0.03, 1 - Math.pow((uy - 0.42) / 0.58, 1.1));
-        const shade = 0.78 * vShade + 0.22 * sphereShade;
+        const uy = Math.min(1, Math.max(0, (Yd + 1) / 2)), vShade = uy < 0.62 ? 1 : Math.max(0.03, 1 - Math.pow((uy - 0.62) / 0.38, 1.2));
+        const shade = sphereShade * (0.45 + 0.55 * vShade);   // sphere lighting stays, the ONG-style fade only takes over low down
         v = shade > (BAYER[y & 3][x & 3] + 0.5) / 16 ? 255 : 0;
 
         // into object space (undo pitch, then yaw) to find where the features are
