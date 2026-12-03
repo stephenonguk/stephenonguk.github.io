@@ -194,7 +194,13 @@ function render(sx, sy, q, t) {
       const g = (Yd - WAIST_Y) / WAIST_W;
       const w = 1 - PINCH * q * Math.exp(-g * g) + FLARE * q * Yd * Yd;
       const Xd = (x + 0.5 - c) / (R * sx * wide * Math.max(w, 0.2));
-      const r2 = Xd * Xd + Yd * Yd;
+      let r2 = Xd * Xd + Yd * Yd;
+      if (infl > 0.001) {   // inflating: the sphere squares off like he is being pushed into a box, with a slow blobby wobble
+        const pw = 2 + 2.4 * infl, ax = Math.abs(Xd), ay = Math.abs(Yd);
+        let rr = Math.pow(Math.pow(ax, pw) + Math.pow(ay, pw), 1 / pw);
+        rr *= 1 + 0.06 * infl * Math.sin(3 * Math.atan2(Yd, Xd) + t / 260) + 0.04 * infl * Math.sin(2 * Math.atan2(Yd, Xd) - t / 340);
+        r2 = rr * rr;
+      }
 
       if (r2 < 1) {
         const Z = Math.sqrt(1 - r2);
