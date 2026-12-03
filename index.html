@@ -118,7 +118,10 @@
   #hint { isolation: isolate; }
   #hint i { display: inline-block; font-style: normal; white-space: pre; transform-origin: 50% 55%; will-change: transform; }
   .card:not(.in):hover + #hint, #hint:hover { --hs: 1.3; opacity: 1; }
-  .card .type { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+  .card .type { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .type .th { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .type .t1 { clip-path: inset(0 0 50% 0); transform-origin: 50% 0; }      /* STEPHEN: the funnel narrows toward the centre */
+  .type .t2 { clip-path: inset(50% 0 0 0); transform-origin: 50% 100%; }   /* ONG */
   .card.go .type { display: none; }
   .card.zoomout { clip-path: inset(0 round 12px); }   /* only while he zooms down from huge on exit */
   .card.in #smiley { opacity: 0; transition: none; pointer-events: none; }   /* hard cuts both ways, no fades */
@@ -161,7 +164,7 @@
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js"></script>
-<script src="smiley.js?v=37"></script>
+<script src="smiley.js?v=38"></script>
 <script data-goatcounter="https://stephenong.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -179,7 +182,7 @@
   <div class="stage">
     <div class="card" id="reel">
       <video id="video" src="reel.mp4" poster="poster.jpg" muted playsinline preload="auto" aria-label="Stephen Ong mini reel"></video>
-      <img class="type" src="type.png" alt="" aria-hidden="true">
+      <div class="type" aria-hidden="true"><img class="th t1" src="type.png" alt=""><img class="th t2" src="type.png" alt=""></div>
       <div id="smiley" aria-label="Play with the smiley, click to enter the reel"></div>
     </div>
     <div id="hint">Squeeze for fresh reel</div>
@@ -275,7 +278,7 @@
       var hint = document.getElementById('hint');
       var lf = { x: 0, y: 0 }, lt = { x: 0, y: 0 };   // extra lag so the face and the type each trail the cursor a little, at different rates
       var hv = 0, card0 = document.getElementById('reel');   // hover amount: the type draws in toward the head
-      var typeEl = document.querySelector('#reel .type'), faceEl = document.getElementById('smiley');
+      var typeEl = document.querySelector('#reel .type'), t1El = document.querySelector('#reel .t1'), t2El = document.querySelector('#reel .t2'), faceEl = document.getElementById('smiley');
       var active = -1;              // index of the hovered layer, or -1
       layers.forEach(function (l, i) {
         l.el.addEventListener('pointerenter', function () { active = i; });
@@ -298,7 +301,10 @@
         hint.style.setProperty('--ey', (3 - py * 2.5).toFixed(2) + 'px');
         // depth inside the reel: the type sits far back and slides against the cursor, the face floats forward and slides with it
         lf.x += (nx - lf.x) * 0.10; lf.y += (ny - lf.y) * 0.10; lt.x += (nx - lt.x) * 0.045; lt.y += (ny - lt.y) * 0.045;
-        if (typeEl) { var fi = window.faceInfl || 0; hv += (((card0.matches(':hover') || hint.matches(':hover')) && !card0.classList.contains('in') ? 1 : 0) - hv) * 0.1; typeEl.style.transform = 'perspective(900px) translate(' + (-lt.x * 22).toFixed(2) + 'px,' + (-lt.y * 22).toFixed(2) + 'px) rotateX(' + (-7 * fi).toFixed(2) + 'deg) scale(' + (1 + 0.16 * fi).toFixed(3) + ') scale(1,' + (1 - 0.07 * hv).toFixed(3) + ') scale(' + (window.typeCrash || 1).toFixed(3) + ')'; var ts_ = window.typeSmear || 0; if (ts_ > 0) typeEl.style.transform += ' translateZ(' + (-380 * ts_).toFixed(0) + 'px) rotateX(' + (38 * ts_).toFixed(1) + 'deg) scale(' + (1 - 0.25 * ts_).toFixed(3) + ',' + (1 + 0.9 * ts_).toFixed(3) + ')'; typeEl.style.filter = ''; }
+        if (typeEl) { var fi = window.faceInfl || 0; hv += (((card0.matches(':hover') || hint.matches(':hover')) && !card0.classList.contains('in') ? 1 : 0) - hv) * 0.1; typeEl.style.transform = 'perspective(900px) translate(' + (-lt.x * 22).toFixed(2) + 'px,' + (-lt.y * 22).toFixed(2) + 'px) rotateX(' + (-7 * fi).toFixed(2) + 'deg) scale(' + (1 + 0.16 * fi).toFixed(3) + ') scale(1,' + (1 - 0.07 * hv).toFixed(3) + ') scale(' + (window.typeCrash || 1).toFixed(3) + ')'; var ts_ = window.typeSmear || 0;
+          // the smear: each word is pulled toward the centre like a triangle receding into the distance, and stretched along the pull
+          t1El.style.transform = ts_ > 0 ? 'perspective(520px) rotateX(' + (-52 * ts_).toFixed(1) + 'deg) scaleY(' + (1 + 2.0 * ts_).toFixed(3) + ')' : '';
+          t2El.style.transform = ts_ > 0 ? 'perspective(520px) rotateX(' + (52 * ts_).toFixed(1) + 'deg) scaleY(' + (1 + 2.0 * ts_).toFixed(3) + ')' : ''; }
         if (faceEl) { var sm_ = window.faceSmear || 0; faceEl.style.filter = sm_ > 0.01 ? 'blur(' + (sm_ * 9).toFixed(1) + 'px)' : ''; faceEl.style.opacity = sm_ > 0.01 ? (1 - 0.75 * sm_).toFixed(3) : ''; }
         if (faceEl) faceEl.style.transform = 'translate(' + (lf.x * 9).toFixed(2) + 'px,' + (lf.y * 9).toFixed(2) + 'px) translateY(-6%) scale(' + (window.faceZoomX || 1).toFixed(3) + ',' + (window.faceZoomY || 1).toFixed(3) + ')';
         layers.forEach(function (l, i) {
