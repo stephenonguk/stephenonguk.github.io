@@ -99,9 +99,9 @@
   video { background: #000; }
   #smiley { cursor: pointer; touch-action: manipulation; transition: opacity .3s ease; }
   #smiley canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated; display: block; }
-  #hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%) scale(1); transform-origin: 50% 100%; padding: 6px 14px; border-radius: 999px; background: #000; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; pointer-events: none; opacity: .6; box-shadow: 0 0 0 1px #fff; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s, box-shadow .3s; }
+  #hint { position: absolute; left: 50%; bottom: 12px; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: translateX(-50%) perspective(420px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hs)); transform-origin: 50% 60%; padding: 6px 14px; border-radius: 999px; background: #000; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; pointer-events: none; opacity: .6; box-shadow: 0 0 0 1px #fff, calc(var(--ex) * .25) calc(var(--ey) * .25) 0 #fff, calc(var(--ex) * .5) calc(var(--ey) * .5) 0 #fff, calc(var(--ex) * .75) calc(var(--ey) * .75) 0 #fff, var(--ex) var(--ey) 0 #fff; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
   #hint { isolation: isolate; }
-  .card:not(.in):hover #hint { transform: translateX(-50%) scale(1.88); opacity: 1; box-shadow: 0 0 0 1px #fff, 3px 3px 0 #fff; }
+  .card:not(.in):hover #hint { --hs: 1.88; opacity: 1; }
   .card.in #smiley { opacity: 0; transition-delay: 1s; pointer-events: none; }
   .card.in #hint { opacity: 0; }
   .card.in { cursor: pointer; }
@@ -195,6 +195,7 @@
         { el: document.querySelector('.portfolio'),  drift: 14, tilt: 0.7,  f: 0, z: 0, grow: 0.28, inward: -1 }
       ];
       var wide = window.matchMedia('(min-width: 768px)');   // side by side: side pieces only lean inward, toward the reel
+      var hint = document.getElementById('hint');
       var active = -1;              // index of the hovered layer, or -1
       layers.forEach(function (l, i) {
         l.el.addEventListener('pointerenter', function () { active = i; });
@@ -210,6 +211,11 @@
         cx += (tx - cx) * 0.08;
         cy += (ty - cy) * 0.08;
         var nx = cy / MAX, ny = -cx / MAX;
+        var px = cy / MAX, py = -cx / MAX;      // pointer position, -1..1
+        hint.style.setProperty('--rx', (cx * 1.6).toFixed(2) + 'deg');
+        hint.style.setProperty('--ry', (cy * 1.6).toFixed(2) + 'deg');
+        hint.style.setProperty('--ex', (-px * 4).toFixed(2) + 'px');
+        hint.style.setProperty('--ey', (3 - py * 2.5).toFixed(2) + 'px');
         layers.forEach(function (l, i) {
           // f: 1 = pushed forward, -1 = receded, 0 = rest (eased)
           var target = active < 0 ? 0 : (active === i ? 1 : -1);
