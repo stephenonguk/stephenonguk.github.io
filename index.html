@@ -118,7 +118,7 @@
 .card:not(.in):hover #hint { --hs: 1.45; opacity: 1; background: transparent; color: #000; text-shadow: 0 0 2px #fff, 0 0 4px #fff, 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; }
   #hint span { position: relative; z-index: 1; }
   #hint svg { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); opacity: 0; pointer-events: none; overflow: visible; }
-  #hint svg path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: 0; }
+  #hint svg path { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: 0; }
   .card:not(.in):hover #hint svg { opacity: 1; }
   .card:not(.in):hover #hint svg path { animation: boil .36s steps(1) infinite; }
   .card:not(.in):hover #hint svg path:nth-child(2) { animation-delay: -.24s; }
@@ -283,11 +283,20 @@
     (function () {
       var svg = document.querySelector('#hint svg'); if (!svg) return;
       for (var v = 0; v < 3; v++) {
-        var d = 'M10 15', R = function (lo, hi) { return lo + Math.random() * (hi - lo); };
-        // horizontal back-and-forth passes that run past the box, then vertical and diagonal ones, so it reads as a loose messy scribble
-        for (var i = 0; i < 26; i++) { var dx = i % 2 ? R(-14, -2) : R(102, 114); d += ' Q ' + R(20, 80) + ' ' + R(-20, 50) + ' ' + dx + ' ' + R(-14, 44); }
-        for (var j = 0; j < 22; j++) { var vy = j % 2 ? R(-26, -8) : R(38, 56); d += ' Q ' + R(-20, 120) + ' ' + R(5, 25) + ' ' + R(-10, 110) + ' ' + vy; }
-        for (var k = 0; k < 10; k++) { d += ' Q ' + R(0, 100) + ' ' + R(-10, 40) + ' ' + R(-12, 112) + ' ' + R(-20, 50); }
+        // kid-style scribble: a fast looping random walk with momentum that bounces around a region a bit bigger than the button
+        var R = function (lo, hi) { return lo + Math.random() * (hi - lo); };
+        var X0 = -12, X1 = 112, Y0 = -22, Y1 = 52;
+        var x = R(0, 100), y = R(0, 30), ang = R(0, 6.28), pts = [];
+        for (var n = 0; n < 150; n++) {
+          ang += R(-1.5, 1.5);                        // wobbly turns => loops
+          var sp = R(9, 20);
+          x += Math.cos(ang) * sp; y += Math.sin(ang) * sp * .7;
+          if (x < X0 || x > X1) { ang = Math.PI - ang; x = Math.max(X0, Math.min(X1, x)); }
+          if (y < Y0 || y > Y1) { ang = -ang; y = Math.max(Y0, Math.min(Y1, y)); }
+          pts.push([x, y]);
+        }
+        var d = 'M' + pts[0][0] + ' ' + pts[0][1];
+        for (var m = 1; m < pts.length - 1; m++) { d += ' Q ' + pts[m][0] + ' ' + pts[m][1] + ' ' + (pts[m][0] + pts[m + 1][0]) / 2 + ' ' + (pts[m][1] + pts[m + 1][1]) / 2; }
         var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); svg.appendChild(p);
       }
     })();
