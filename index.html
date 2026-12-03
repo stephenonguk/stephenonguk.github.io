@@ -181,7 +181,7 @@
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js"></script>
-<script src="smiley.js?v=47"></script>
+<script src="smiley.js?v=48"></script>
 <script data-goatcounter="https://stephenong.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -372,7 +372,7 @@
           var roomR = innerWidth - s.left - (hx + R0), roomL = hx + s.left - R0;
           if (side === 0) side = 1;
           var yw = mf.yaw || 0;
-          if (side === 1 && yw < -0.04) side = -1; else if (side === -1 && yw > 0.04) side = 1;   // when he turns to face his right (our left) the bubble hops over to that side
+          if (!mf.idle) { if (side === 1 && yw < -0.04) side = -1; else if (side === -1 && yw > 0.04) side = 1; }   // while he's just idling (cursor still) the bubble keeps its side instead of following the drift   // when he turns to face his right (our left) the bubble hops over to that side
           var wantSide = side; if (side === 1 && roomR < W * 0.6 && roomL > roomR + 20) side = -1; else if (side === -1 && roomL < W * 0.6 && roomR > roomL + 20) side = 1;
           var left = side === 1 ? hx + R0 + gap : hx - R0 - gap - W;
           if (sl === null) sl = left; sl += (left - sl) * 0.32; left = sl;

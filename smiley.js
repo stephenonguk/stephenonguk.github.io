@@ -119,7 +119,7 @@ function draw() {
   {   // where his mouth is on screen (as a fraction of the canvas), so the speech-bubble button can follow it
     const cw = Math.cos(yaw), sw = Math.sin(yaw), cpp = Math.cos(pitch), spp = Math.sin(pitch), z2 = Math.sqrt(1 - SMILE_Y * SMILE_Y);
     const z1 = z2 * cw, Xd = z2 * sw, Yd = SMILE_Y * cpp - z1 * spp, Rf = SPHERE * (1 + 0.58 * infl);
-    window.mouthFrac = { yaw: yaw, x: 0.5 + Xd * Rf * (1 + 0.26 * infl), y: 0.5 + Yd * Rf };
+    window.mouthFrac = { yaw: yaw, idle: (t - lastMove > 2500), x: 0.5 + Xd * Rf * (1 + 0.26 * infl), y: 0.5 + Yd * Rf };
   }
 
   // is the pointer on him?
