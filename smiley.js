@@ -173,12 +173,12 @@ function render(sx, sy, q, t) {
   const pulse = 0.5 + 0.5 * Math.sin(t / 1000 * EYE_PULSE_HZ * Math.PI * 2);       // 0..1
   const qp = Math.max(q, 0), qi = 0.9 * infl, qc = qp + qi;   // qp pulses the eyes; the inflate (qi) holds them steady
   const eyeR = EYE_R * (1 + 0.14 * qp * pulse + 0.07 * qi + 0.25 * so);
-  const eyeHalf = EYE_HALF * (1 + EYE_TALL * (qp * (0.35 + 0.65 * pulse) + qi * 0.65)) * (1 - 0.85 * so);
+  const eyeHalf = EYE_HALF * (1 + EYE_TALL * (qp * (0.35 + 0.65 * pulse) + qi * 0.95)) * (1 - 0.85 * so);
   const smile = [];
   for (let i = 0; i <= 40; i++) {
     const u = -1 + (2 * i) / 40;                                   // -1..1 along the smile
-    const x = u * SMILE_END * (1 + MOUTH_WIDE * qc) * (1 - so);          // arc pulls in to the middle...
-    const y = (SMILE_Y * (1 + 0.10 * qc) - SMILE_DROP * (1 + MOUTH_DEEP * qc) * u * u * (1 - so)) * (1 - so) + 0.44 * so;
+    const x = u * SMILE_END * (1 + MOUTH_WIDE * (qp + 0.9 * qi)) * (1 - so);          // arc pulls in to the middle...
+    const y = (SMILE_Y * (1 + 0.10 * qc) - SMILE_DROP * (1 + MOUTH_DEEP * (qp + 0.5 * qi)) * u * u * (1 - so)) * (1 - so) + 0.44 * so;
     smile.push(x, y);
   }
   const smileR = SMILE_R * (1 - 0.12 * qc) * (1 - so) + 0.21 * so;    // ...while the brush fattens into the O
@@ -196,9 +196,9 @@ function render(sx, sy, q, t) {
       const Xd = (x + 0.5 - c) / (R * sx * wide * Math.max(w, 0.2));
       let r2 = Xd * Xd + Yd * Yd;
       if (infl > 0.001) {   // inflating: the sphere squares off like he is being pushed into a box, with a slow blobby wobble
-        const pw = 2 + 2.4 * infl, ax = Math.abs(Xd), ay = Math.abs(Yd);
+        const pw = 2 + 0.55 * infl, ax = Math.abs(Xd), ay = Math.abs(Yd);
         let rr = Math.pow(Math.pow(ax, pw) + Math.pow(ay, pw), 1 / pw);
-        rr *= 1 + 0.045 * infl * Math.sin(3 * Math.atan2(Yd, Xd) + t / 260) + 0.03 * infl * Math.sin(2 * Math.atan2(Yd, Xd) - t / 340);
+        rr *= 1 + 0.02 * infl * Math.sin(3 * Math.atan2(Yd, Xd) + t / 260) + 0.015 * infl * Math.sin(2 * Math.atan2(Yd, Xd) - t / 340);
         r2 = rr * rr;
       }
 
@@ -227,7 +227,7 @@ function isFeature(x, y, eyeR, eyeHalf, smile, smileR, so) {
   // eyes: vertical pills (blink squashes them flat, the squeeze stretches + pulses them)
   for (const s of [-1, 1]) {
     const dy = Math.max(0, Math.abs((y - EYE_Y) / blink) - eyeHalf);
-    if (Math.hypot(x - s * EYE_X * (1 + 0.16 * infl), dy) < eyeR) return true;
+    if (Math.hypot(x - s * EYE_X * (1 + 0.24 * infl), dy) < eyeR) return true;
   }
   // smile: thick arc with round ends
   const rr = smileR * smileR;
