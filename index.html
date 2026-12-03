@@ -132,7 +132,7 @@
     .intro .more { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .7s cubic-bezier(.45, .05, .25, 1), opacity .5s ease; }
     .intro:hover .more { grid-template-rows: 1fr; opacity: 1; }
   }
-  @media (min-width: 768px) { body { padding: 24px 40px; } .portfolio { padding-right: 32px; } }
+  @media (min-width: 768px) { body { padding: 24px 40px; } .portfolio { padding-right: 32px; } .card { width: min(100%, calc(100svh - 48px)); margin-inline: auto; } }   /* on short windows the smiley shrinks to fit instead of cropping */
   @media (max-width: 767px) {
     body { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 24px; padding: 24px 20px 40px; align-content: center; }
     .stage { order: -1; max-width: 480px; }
