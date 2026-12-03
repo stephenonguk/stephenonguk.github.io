@@ -86,11 +86,11 @@
   .intro p + p { margin-top: 1em; }
   .intro strong { text-decoration: underline; text-decoration-color: #2fe05a; text-decoration-thickness: 2px; text-underline-offset: 3px; }   /* green underline on the name */
   .intro a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
-  .intro a.mail { display: inline-block; text-decoration: none; line-height: 0; transition: transform .2s; }
-  .intro a.mail:hover { transform: scale(1.15); }
+  .intro a.mail { display: inline-block; text-decoration: none; line-height: 0; transition: transform .2s, color .2s; }
+  .intro a.mail:hover { transform: scale(1.15); color: #2fe05a; }
   .intro .links { display: flex; gap: 14px; align-items: center; }
-  .intro a.social { display: inline-block; color: #fff; text-decoration: none; line-height: 0; transition: transform .2s; }
-  .intro a.social:hover { transform: scale(1.15); }
+  .intro a.social { display: inline-block; color: #fff; text-decoration: none; line-height: 0; transition: transform .2s, color .2s; }
+  .intro a.social:hover { transform: scale(1.15); color: #2fe05a; }
   body { position: relative; }
   .about { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(560px, calc(100% - 48px)); text-align: center; font-size: 11px; line-height: 1.5; color: #fff; opacity: .4; text-wrap: balance; }
   .stage { width: 100%; }
@@ -117,7 +117,8 @@
     text-underline-offset: 4px;
     white-space: nowrap;
   }
-  .portfolio:hover { opacity: .7; }
+  .portfolio { transition: color .2s; }
+  .portfolio:hover { color: #2fe05a; }
   @media (min-width: 768px) { body { padding: 24px 40px; } .portfolio { padding-right: 32px; } }
   @media (max-width: 767px) {
     body { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 24px; padding: 24px 20px 40px; align-content: center; }
