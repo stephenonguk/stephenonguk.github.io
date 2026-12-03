@@ -177,7 +177,7 @@
 
   <div class="stage">
     <div class="card" id="reel">
-      <video id="video" src="reel.mp4" poster="poster.jpg" muted loop playsinline preload="auto" aria-label="Stephen Ong mini reel"></video>
+      <video id="video" src="reel.mp4" poster="poster.jpg" muted playsinline preload="auto" aria-label="Stephen Ong mini reel"></video>
       <img class="type" src="type.png" alt="" aria-hidden="true">
       <div id="smiley" aria-label="Play with the smiley, click to enter the reel"></div>
     </div>
@@ -200,6 +200,8 @@
     // Play with the smiley, click him to jump into the reel; click the reel to go back to him.
     (function () {
       var card = document.getElementById('reel'), video = document.getElementById('video'), sm = document.getElementById('smiley');
+      var START = 2.583;   // the reel starts at its second shot; the title shot is now the poster on the page
+      video.addEventListener('ended', function () { video.currentTime = START; video.play(); });   // loop from shot two, not shot one
       var touch = false, armed = false, armT, entering = false;
       var FACE = { cx: 0.502, cy: 0.443, w: 0.421, h: 0.29 };   // the face in the reel's first frame (poster.jpg), as fractions of the card
       sm.addEventListener('pointerdown', function (e) { touch = e.pointerType === 'touch'; });
@@ -208,7 +210,7 @@
         if (touch && window.smileySqueeze) smileySqueeze(600);   // one tap: squeeze and go
         if (entering) return;
         entering = true;
-        card.classList.add('go'); card.classList.add('in'); video.currentTime = 0; video.play(); entering = false;   // straight cut, no transition
+        card.classList.add('go'); card.classList.add('in'); video.currentTime = START; video.play(); entering = false;   // straight cut, no transition
       });
       document.getElementById('hint').addEventListener('click', function () { sm.click(); });
       video.addEventListener('click', function () { if (window.smileyReset) smileyReset(); card.classList.remove('in'); card.classList.remove('go'); sm.style.transform = ''; video.pause(); video.currentTime = 0; });
