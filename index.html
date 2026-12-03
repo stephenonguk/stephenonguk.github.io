@@ -81,7 +81,7 @@
     padding: 24px;
     min-height: 100vh;
   }
-  .intro { justify-self: start; max-width: 230px; will-change: transform; transform-origin: 0 50%; }
+  .intro { justify-self: start; max-width: 290px; font-size: 16px; line-height: 1.45; padding-left: 32px; will-change: transform; transform-origin: 0 50%; }
   .intro p { text-wrap: pretty; }
   @media (max-width: 767px) and (min-width: 440px) { .intro p:first-child { white-space: nowrap; } }   /* one line in the vertical stack only */
   .intro p + p { margin-top: 1em; }
@@ -116,11 +116,12 @@
     white-space: nowrap;
   }
   .portfolio:hover { opacity: .7; }
+  @media (min-width: 768px) { body { padding: 24px 40px; } .portfolio { padding-right: 32px; } }
   @media (max-width: 767px) {
     body { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 24px; padding: 24px 20px 40px; align-content: center; }
     .stage { order: -1; max-width: 480px; }
     .about { position: static; transform: none; width: 100%; max-width: 360px; }
-    .intro { justify-self: center; max-width: 440px; font-size: 15px; transform-origin: 50% 50%; }
+    .intro { justify-self: center; max-width: 440px; font-size: 15px; padding-left: 0; transform-origin: 50% 50%; }
     .portfolio { transform-origin: 50% 50%; }
     .intro p + p { max-width: 360px; margin-left: auto; margin-right: auto; text-wrap: balance; }
     .portfolio { justify-self: center; font-size: 30px; }
