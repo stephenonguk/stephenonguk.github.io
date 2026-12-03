@@ -118,7 +118,7 @@
   .card.go video { opacity: 1; }
   #smiley { cursor: pointer; touch-action: manipulation; }
   #smiley canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated; display: block; }
-  #hint { position: absolute; left: 0; top: 0; z-index: 3; display: block; width: max-content; margin: 0; cursor: pointer; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: perspective(420px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hs)); transform-origin: 50% 60%; padding: 19px 28px; border-radius: 0; background: #fff; color: #000; overflow: visible; font-size: 19.3px; font-weight: 700; white-space: nowrap; pointer-events: auto; opacity: 1;  transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
+  #hint { position: absolute; left: 0; top: 0; z-index: 3; display: block; width: max-content; margin: 0; cursor: pointer; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: scale(var(--hs)); transform-origin: 50% 60%; padding: 19px 28px; border-radius: 0; background: #fff; color: #000; overflow: visible; font-size: 19.3px; font-weight: 700; white-space: nowrap; pointer-events: auto; opacity: 1;  transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
   #hint.back, #hint.back:hover { --hs: .86 !important; background: #404040 !important; }   /* knocked back = a solid dark grey (same as 25% white), so bubble and tail never show through each other */
   #hint { isolation: isolate; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s, background .2s; }
   .card:not(.in):hover + #hint, #hint:hover { background: #ffd60a; }
@@ -374,8 +374,8 @@
           var top = clamp(by - r.height * 0.07 + fy - H / 2, 0, s.height - H);
           h.style.left = left.toFixed(1) + 'px'; h.style.top = top.toFixed(1) + 'px';
           // classic bubble: the tail always springs from the bottom corner on the head's side and points down to the mouth
-          var bv = top + H - 8, e0 = side === 1 ? left + 20 : left + W - 20, e1 = side === 1 ? left + 58 : left + W - 58;
-          var tipx = hx + side * R0 * 0.9 + (lx - hx) * 0.25, tipy = Math.max(ly - 4, bv + 26);   // always drops clearly below the bubble so the tail is a proper wedge, never a sliver   // tip stops at the edge of his face, not on it
+          var bv = top + H - 8, e0 = side === 1 ? left + 20 : left + W - 20, e1 = side === 1 ? left + 66 : left + W - 66;
+          var hy = r.top - s.top + r.height / 2, edge = Math.sqrt(Math.max(0, R0 * R0 - (ly - hy) * (ly - hy))), tipx = hx + side * edge * 0.94 + (lx - hx) * 0.7, tipy = Math.max(ly - 4, bv + 26);   // always drops clearly below the bubble so the tail is a proper wedge, never a sliver   // tip stops at the edge of his face, not on it
           if (side === 1) tipx = Math.min(tipx, e0 - 10); else tipx = Math.max(tipx, e0 + 10);
           var by0 = bv - 16;   // base buried well inside the bubble (same colour) so tilt / scale can't open a gap
           var px = [[e0, by0], [e1, by0], [e1, bv - 2], [tipx, tipy]], x0 = Math.min(e0, e1, tipx), x1 = Math.max(e0, e1, tipx), y0 = by0, y1 = Math.max(tipy, bv);
