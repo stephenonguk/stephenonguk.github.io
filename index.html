@@ -111,7 +111,7 @@
   video, #smiley { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   video { background: #000; opacity: 0; }
   .card.go video { opacity: 1; }
-  #smiley { cursor: pointer; touch-action: manipulation; transition: transform .15s cubic-bezier(.3, 0, .1, 1); }
+  #smiley { cursor: pointer; touch-action: manipulation; }
   #smiley canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated; display: block; }
   #hint { position: absolute; left: 50%; bottom: 22px; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: translateX(-50%) perspective(420px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hs)); transform-origin: 50% 60%; padding: 19px 28px; border-radius: 999px; background: #fff; color: #000; overflow: visible; font-size: 16.8px; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 1;  transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
   #hint { isolation: isolate; }
@@ -226,6 +226,7 @@
       ];
       var wide = window.matchMedia('(min-width: 1100px)');   // side by side: side pieces only lean inward, toward the reel
       var hint = document.getElementById('hint');
+      var typeEl = document.querySelector('#reel .type'), faceEl = document.getElementById('smiley');
       var active = -1;              // index of the hovered layer, or -1
       layers.forEach(function (l, i) {
         l.el.addEventListener('pointerenter', function () { active = i; });
@@ -246,6 +247,9 @@
         hint.style.setProperty('--ry', (cy * 1.6).toFixed(2) + 'deg');
         hint.style.setProperty('--ex', (-px * 4).toFixed(2) + 'px');
         hint.style.setProperty('--ey', (3 - py * 2.5).toFixed(2) + 'px');
+        // depth inside the reel: the type sits far back and slides against the cursor, the face floats forward and slides with it
+        if (typeEl) typeEl.style.transform = 'translate(' + (-nx * 22).toFixed(2) + 'px,' + (-ny * 22).toFixed(2) + 'px) scale(1.08)';
+        if (faceEl) faceEl.style.transform = 'translate(' + (nx * 9).toFixed(2) + 'px,' + (ny * 9).toFixed(2) + 'px)';
         layers.forEach(function (l, i) {
           // f: 1 = pushed forward, -1 = receded, 0 = rest (eased)
           var target = active < 0 ? 0 : (active === i ? 1 : -1);
