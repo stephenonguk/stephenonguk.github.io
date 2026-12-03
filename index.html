@@ -161,7 +161,7 @@
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js"></script>
-<script src="smiley.js?v=26"></script>
+<script src="smiley.js?v=27"></script>
 <script data-goatcounter="https://stephenong.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -214,23 +214,38 @@
         card.classList.add('zoom');
         if (window.smileyZoom) smileyZoom(1500);
         // 1) he swells to nearly the full width of the card, wide and flattened, uncropped  2) peak  3) crash zoom  4) hard cut to the reel
-        var t0 = performance.now(), SLOW = 1100, HOLD = 220, CRASH = 170, SX = 2.0, SY = 1.7;
+        var t0 = performance.now(), SLOW = 1150, HOLD = 220, CRASH = 170, ZS = 1.08;
         (function step(now) {
-          var t = now - t0, zx, zy;
-          if (t < SLOW) { var u = t / SLOW, e = u * u * (3 - 2 * u); zx = 1 + (SX - 1) * e; zy = 1 + (SY - 1) * e; }
-          else if (t < SLOW + HOLD) { var p = (t - SLOW) / HOLD; zx = SX + 0.06 * p; zy = SY + 0.05 * p; }
-          else if (t < SLOW + HOLD + CRASH) { var v = (t - SLOW - HOLD) / CRASH, k = 1 + 11 * v * v * v; zx = (SX + 0.06) * k; zy = (SY + 0.05) * k; }
+          var t = now - t0;
+          if (t < SLOW) { var u = t / SLOW; window.smileyInflate(u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2); window.faceZoomX = window.faceZoomY = 1; }   // ease in-out, heavy on the in: he inflates
+          else if (t < SLOW + HOLD) { window.smileyInflate(1); var p = (t - SLOW) / HOLD; window.faceZoomX = window.faceZoomY = 1 + 0.05 * p; }
+          else if (t < SLOW + HOLD + CRASH) { var v = (t - SLOW - HOLD) / CRASH; window.faceZoomX = window.faceZoomY = ZS * (1 + 11 * v * v * v); }
           else {
-            window.faceZoomX = window.faceZoomY = 1; card.classList.remove('zoom');
+            window.faceZoomX = window.faceZoomY = 1; window.smileyInflate(0); card.classList.remove('zoom');
             card.classList.add('go'); card.classList.add('in'); video.currentTime = START; video.play(); entering = false;
             return;
           }
-          window.faceZoomX = zx; window.faceZoomY = zy;
           requestAnimationFrame(step);
         })(t0);
       });
       document.getElementById('hint').addEventListener('click', function () { sm.click(); });
-      video.addEventListener('click', function () { if (window.smileyReset) smileyReset(); card.classList.remove('in'); card.classList.remove('go'); sm.style.transform = ''; video.pause(); video.currentTime = 0; });
+      video.addEventListener('click', function () {
+        if (entering) return; entering = true;
+        // reverse: cut to him blown up huge, he zooms down fast (ease-out 75), then deflates back into a sphere
+        video.pause(); video.currentTime = 0;
+        if (window.smileyReset) smileyReset();
+        if (window.smileyZoom) smileyZoom(1400);
+        card.classList.remove('in'); card.classList.remove('go'); card.classList.add('zoom');
+        window.smileyInflate(1); window.faceZoomX = window.faceZoomY = 12;
+        var t0 = performance.now(), DOWN = 110, DEFL = 650;
+        (function step(now) {
+          var t = now - t0;
+          if (t < DOWN) { var u = t / DOWN, e = 1 - Math.pow(1 - u, 4); window.faceZoomX = window.faceZoomY = 12 + (1.08 - 12) * e; }
+          else if (t < DOWN + DEFL) { var w = (t - DOWN) / DEFL; window.faceZoomX = window.faceZoomY = 1.08 - 0.08 * Math.min(1, w * 3); var k = 1 - w; window.smileyInflate(Math.max(0, k * k * (3 - 2 * k) )); }
+          else { window.faceZoomX = window.faceZoomY = 1; window.smileyInflate(0); card.classList.remove('zoom'); entering = false; return; }
+          requestAnimationFrame(step);
+        })(t0);
+      });
     })();
   </script>
   <script>

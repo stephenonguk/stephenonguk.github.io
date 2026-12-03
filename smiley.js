@@ -95,7 +95,8 @@ function smileyBounds() {
   }
   return { cx: (x0 + x1 + 1) / 2 / N, cy: (y0 + y1 + 1) / 2 / N, w: (x1 - x0 + 1) / N, h: (y1 - y0 + 1) / N };
 }
-let tintOffUntil = 0, zoomUntil = 0;
+let tintOffUntil = 0, zoomUntil = 0, infl = 0;
+function smileyInflate(k) { infl = k; }   // 0..1: he inflates like a balloon (bigger, wider, eyes and smile stretch)
 function smileyZoom(ms) { zoomUntil = millis() + ms; tintOffUntil = zoomUntil + 400; }   // click zoom: no hover squeeze or tint, he just goes wide
 function smileyEnter(ms) { holdUntil = millis() + ms; tintOffUntil = holdUntil + 400; jellyV += 0.12; }   // squeeze + lose the hover tint on the way into the reel
 function smileyReset() { boomed = false; parts = []; q = 0; qV = 0; jelly = 0; jellyV = 0; }
@@ -165,12 +166,12 @@ function draw() {
 
 function render(sx, sy, q, t) {
   img.loadPixels();
-  const px = img.pixels, R = N * SPHERE, c = N / 2;
+  const px = img.pixels, R = N * SPHERE * (1 + 0.72 * infl), c = N / 2;
   const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
 
   // ---- face expression for this frame (driven by the squeeze) ----
   const pulse = 0.5 + 0.5 * Math.sin(t / 1000 * EYE_PULSE_HZ * Math.PI * 2);       // 0..1
-  const qc = Math.max(q, 0);
+  const qc = Math.max(q, 0) + 0.9 * infl;
   const eyeR = EYE_R * (1 + 0.14 * qc * pulse + 0.25 * so);
   const eyeHalf = EYE_HALF * (1 + EYE_TALL * qc * (0.35 + 0.65 * pulse)) * (1 - 0.85 * so);
   const smile = [];
@@ -181,7 +182,7 @@ function render(sx, sy, q, t) {
     smile.push(x, y);
   }
   const smileR = SMILE_R * (1 - 0.12 * qc) * (1 - so) + 0.21 * so;    // ...while the brush fattens into the O
-  const wide = 1 + 0.07 * q, tall = sy * (1 + STRETCH * q);
+  const wide = 1 + 0.07 * q + 0.22 * infl, tall = sy * (1 + STRETCH * q);
 
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
@@ -220,7 +221,7 @@ function isFeature(x, y, eyeR, eyeHalf, smile, smileR, so) {
   // eyes: vertical pills (blink squashes them flat, the squeeze stretches + pulses them)
   for (const s of [-1, 1]) {
     const dy = Math.max(0, Math.abs((y - EYE_Y) / blink) - eyeHalf);
-    if (Math.hypot(x - s * EYE_X, dy) < eyeR) return true;
+    if (Math.hypot(x - s * EYE_X * (1 + 0.16 * infl), dy) < eyeR) return true;
   }
   // smile: thick arc with round ends
   const rr = smileR * smileR;
