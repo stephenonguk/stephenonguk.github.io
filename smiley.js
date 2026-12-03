@@ -96,7 +96,7 @@ function smileyBounds() {
   return { cx: (x0 + x1 + 1) / 2 / N, cy: (y0 + y1 + 1) / 2 / N, w: (x1 - x0 + 1) / N, h: (y1 - y0 + 1) / N };
 }
 let tintOffUntil = 0, zoomUntil = 0, infl = 0;
-function smileyInflate(k) { infl = k; }   // 0..1: he inflates like a balloon (bigger, wider, eyes and smile stretch)
+function smileyInflate(k) { infl = k; window.faceInfl = k; }   // 0..1: he inflates like a balloon (bigger, wider, eyes and smile stretch)
 function smileyZoom(ms) { zoomUntil = millis() + ms; tintOffUntil = zoomUntil + 400; }   // click zoom: no hover squeeze or tint, he just goes wide
 function smileyEnter(ms) { holdUntil = millis() + ms; tintOffUntil = holdUntil + 400; jellyV += 0.12; }   // squeeze + lose the hover tint on the way into the reel
 function smileyReset() { boomed = false; parts = []; q = 0; qV = 0; jelly = 0; jellyV = 0; }
