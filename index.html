@@ -120,7 +120,7 @@
   .card:not(.in):hover + #hint, #hint:hover { --hs: 1.3; opacity: 1; }
   .card .type { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
   .card.go .type { display: none; }
-  .card.zoom { clip-path: inset(0 round 12px); }
+  .card.zoomout { clip-path: inset(0 round 12px); }   /* only while he zooms down from huge on exit */
   .card.in #smiley { opacity: 0; transition: none; pointer-events: none; }   /* hard cuts both ways, no fades */
   .card.in + #hint { opacity: 0; pointer-events: none; }
   .card.in { cursor: pointer; }
@@ -218,11 +218,11 @@
         var t0 = performance.now(), SLOW = 800, HOLD = 40, CRASH = 110;
         (function step(now) {
           var t = now - t0;
-          if (t < SLOW) { var u = t / SLOW; window.smileyInflate(1 - Math.pow(1 - Math.pow(u, 1.3), 5)); window.faceZoomX = window.faceZoomY = 1; }   // inflates: eased, heavy on the in
-          else if (t < SLOW + HOLD) { window.smileyInflate(1); window.faceZoomX = window.faceZoomY = 1; }
+          if (t < SLOW) { var u = t / SLOW; var ie = 1 - Math.pow(1 - Math.pow(u, 1.3), 5); window.smileyInflate(ie); window.faceZoomX = window.faceZoomY = 1 + 0.16 * ie; }   // inflates: eased, heavy on the in
+          else if (t < SLOW + HOLD) { window.smileyInflate(1); window.faceZoomX = window.faceZoomY = 1.16; }
           else if (t < SLOW + HOLD + 36) {   // crash zoom back: scales down fast (ease-out 75) and deflates into a sphere
             var v = (t - SLOW - HOLD) / CRASH, e = 1 - Math.pow(1 - v, 4);   // cut while he is still mid-scale: the small white face never rests on screen
-            window.smileyInflate(1 - e); window.faceZoomX = window.faceZoomY = 1 - 0.45 * e;
+            window.smileyInflate(1 - e); window.faceZoomX = window.faceZoomY = 1.16 - 0.61 * e;
           }
           else {
             window.faceZoomX = window.faceZoomY = 1; window.smileyInflate(0); card.classList.remove('zoom');
@@ -239,7 +239,7 @@
         video.pause(); video.currentTime = 0;
         if (window.smileyReset) smileyReset();
         if (window.smileyZoom) smileyZoom(1400);
-        card.classList.remove('in'); card.classList.remove('go'); card.classList.add('zoom');
+        card.classList.remove('in'); card.classList.remove('go'); card.classList.add('zoomout');
         window.smileyInflate(1); window.faceZoomX = window.faceZoomY = 12;
         sm.style.transform = 'translateY(-6%) scale(12, 12)';   // blown up on the very first frame
         if (window.redraw) redraw();                              // and the canvas already holds the inflated face
@@ -248,7 +248,7 @@
           var t = now - t0;
           if (t < DOWN) { var u = t / DOWN, e = 1 - Math.pow(1 - u, 4); window.faceZoomX = window.faceZoomY = 12 + (1.08 - 12) * e; }
           else if (t < DOWN + DEFL) { var w = (t - DOWN) / DEFL; window.faceZoomX = window.faceZoomY = 1.08 - 0.08 * Math.min(1, w * 3); var k = 1 - w; window.smileyInflate(Math.max(0, k * k * (3 - 2 * k) )); }
-          else { window.faceZoomX = window.faceZoomY = 1; window.smileyInflate(0); card.classList.remove('zoom'); entering = false; return; }
+          else { window.faceZoomX = window.faceZoomY = 1; window.smileyInflate(0); card.classList.remove('zoomout'); entering = false; return; }
           requestAnimationFrame(step);
         })(t0);
       });
