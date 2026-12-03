@@ -164,7 +164,7 @@
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js"></script>
-<script src="smiley.js?v=39"></script>
+<script src="smiley.js?v=40"></script>
 <script data-goatcounter="https://stephenong.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -229,10 +229,11 @@
           else if (t < SLOW + HOLD + 4 * FR) {   // crash zoom back, as held frames: full face, 90%, 85%, 25%, then the cut
             var fi_ = Math.floor((t - SLOW - HOLD) / FR), sc = [1, 0.9, 0.85, 0.25][fi_];
             window.smileyInflate(1); window.faceSmear = 0; window.faceZoomX = window.faceZoomY = 1.16 * sc;
+            if (window.smileySad) smileySad(fi_ >= 1);   // frames 2-4: he turns sad as he's pulled back into the screen
             window.typeCrash = [1, 0.97, 0.94, 0.9][fi_]; window.typeSmear = [0, 0.4, 0.7, 1][fi_];   // the type lags behind the head: it stays near its original place and stretches in   // the type is pulled into the centre with him, smeared
           }
           else {
-            window.faceZoomX = window.faceZoomY = 1; window.faceSmear = 0; window.typeCrash = 1; window.typeSmear = 0; window.smileyInflate(0); card.classList.remove('zoom');
+            window.faceZoomX = window.faceZoomY = 1; window.faceSmear = 0; window.typeCrash = 1; window.typeSmear = 0; window.smileyInflate(0); if (window.smileySad) smileySad(false); card.classList.remove('zoom');
             card.classList.add('go'); card.classList.add('in'); video.play(); entering = false;
             if (video.animate) video.animate([{ transform: 'scale(1)' }, { transform: 'scale(.85)', offset: .5, easing: 'ease-in-out' }, { transform: 'scale(1)' }], { duration: 250, easing: 'cubic-bezier(.2,0,.2,1)' });   // scale push on the reel: 100 > 85 > 100 over ~6 frames
             return;

@@ -95,7 +95,8 @@ function smileyBounds() {
   }
   return { cx: (x0 + x1 + 1) / 2 / N, cy: (y0 + y1 + 1) / 2 / N, w: (x1 - x0 + 1) / N, h: (y1 - y0 + 1) / N };
 }
-let tintOffUntil = 0, zoomUntil = 0, infl = 0;
+let tintOffUntil = 0, zoomUntil = 0, infl = 0, sadOn = false;
+function smileySad(on) { sadOn = !!on; }   // hard flip to the sad face (frown), used on the crash frames
 function smileyInflate(k) { infl = k; window.faceInfl = k; }   // 0..1: he inflates like a balloon (bigger, wider, eyes and smile stretch)
 function smileyZoom(ms) { zoomUntil = millis() + ms; tintOffUntil = 0; }   // click zoom: no hover squeeze or tint, he just goes wide
 function smileyEnter(ms) { holdUntil = millis() + ms; tintOffUntil = holdUntil + 400; jellyV += 0.12; }   // squeeze + lose the hover tint on the way into the reel
@@ -178,7 +179,8 @@ function render(sx, sy, q, t) {
   for (let i = 0; i <= 40; i++) {
     const u = -1 + (2 * i) / 40;                                   // -1..1 along the smile
     const x = u * SMILE_END * (1 + MOUTH_WIDE * (qp + 0.9 * qi)) * (1 - so);          // arc pulls in to the middle...
-    const y = (SMILE_Y * (1 + 0.10 * qc) - SMILE_DROP * (1 + MOUTH_DEEP * (qp + 0.5 * qi)) * u * u * (1 - so)) * (1 - so) + 0.44 * so;
+    let y = (SMILE_Y * (1 + 0.10 * qc) - SMILE_DROP * (1 + MOUTH_DEEP * (qp + 0.5 * qi)) * u * u * (1 - so)) * (1 - so) + 0.44 * so;
+    if (sadOn) y = (SMILE_Y - SMILE_DROP * 0.62) + SMILE_DROP * 0.85 * u * u;   // upside-down arc: a frown
     smile.push(x, y);
   }
   const smileR = SMILE_R * (1 - 0.12 * qc) * (1 - so) + 0.21 * so;    // ...while the brush fattens into the O
