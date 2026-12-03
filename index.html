@@ -137,6 +137,8 @@
   .type .t2 { clip-path: inset(50% 0 0 0); transform-origin: 50% 100%; }   /* ONG */
   .card .type.top { z-index: 2; }   /* ONG sits in front of the face, STEPHEN behind it */
   .card.go .type { display: none; }
+  .links { transition: transform .35s cubic-bezier(.2,0,.2,1), opacity .3s; }
+  .card.in ~ .links { transform: translateY(24px); opacity: 0; pointer-events: none; }   /* icons drop back and fade while the reel plays */
   .card.zoomout { clip-path: inset(0 round 12px); }   /* only while he zooms down from huge on exit */
   .card.in #smiley { opacity: 0; transition: none; pointer-events: none; }   /* hard cuts both ways, no fades */
   .card.in + #hint { opacity: 0; pointer-events: none; }
