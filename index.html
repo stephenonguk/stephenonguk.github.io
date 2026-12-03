@@ -93,7 +93,7 @@
   @media (min-width: 1100px) and (hover: hover) {
     .intro .peek { display: block; height: 28px; margin-top: .5em; color: #ffd60a; overflow: hidden; transition: opacity .5s ease, height .7s cubic-bezier(.45, .05, .25, 1), margin .7s cubic-bezier(.45, .05, .25, 1); }
     .intro .peek svg { display: block; animation: peek 1.8s ease-in-out infinite; }
-    .intro:hover .peek { opacity: 0; height: 0; margin-top: 0; }
+    .intro:hover .peek { opacity: 0; }
   }
   @keyframes peek { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(4px); } }
   @media (prefers-reduced-motion: reduce) { .intro .peek svg { animation: none; } }
@@ -148,6 +148,7 @@
   @media (min-width: 1100px) and (hover: hover) {
     .intro .more { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .7s cubic-bezier(.45, .05, .25, 1), opacity .5s ease; }
     .intro:hover .more { grid-template-rows: 1fr; opacity: 1; }
+    .intro .links, .intro .more { transform: translateY(var(--off, 0px)); }   /* the block is vertically centred, so as the bio grows the icons are pushed back to stay exactly where they were */
   }
   @media (min-width: 1100px) {
     /* the reel itself sits dead centre in the window, the button hangs below it */
@@ -169,25 +170,25 @@
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js"></script>
-<script src="smiley.js?v=42"></script>
+<script src="smiley.js?v=43"></script>
 <script data-goatcounter="https://stephenong.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
   <div class="intro">
     <p class="lead" role="heading" aria-level="1"><strong>Stephen&nbsp;Ong</strong> is a freelance motion designer, he is currently contracting for&nbsp;RAMP.</p>
     <p class="clients">He likes to work for studios and brands including Koto, Uncommon, Notion, Meta, Apple&nbsp;Music&nbsp;&amp;&nbsp;YouTube.</p>
+    <p class="links"><a class="mail" href="mailto:hello@stephenong.co.uk?subject=hello!" aria-label="Email hello@stephenong.co.uk" title="hello@stephenong.co.uk"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg></a><a class="social" href="https://www.instagram.com/stephenonguk/" target="_blank" rel="me noopener" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg></a><a class="social" href="https://www.linkedin.com/in/makeitmove/" target="_blank" rel="me noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10.5V16M8 7.6v.1M12 16v-5.5M12 12.6c0-1.3 1-2.2 2.3-2.2 1.4 0 2.2.9 2.2 2.4V16"/></svg></a></p>
+    <div class="peek" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></div>
     <div class="more"><div>
       <p>His work has been featured on Motionographer, Cartoon Brew, Brands in Motion. He has exhibited work at Paris Pompidou Centre, CAVEHOUSE in Seoul, BeComing Art in Jeju and Demo Festival 2026. His latest work will feature in Demo Festival 2027 in&nbsp;January!</p>
       <p>He graduated from NUA in 2010 with a bachelors degree in Graphic design and he now works remotely from Norwich UK, he enjoys exploring the mountains of Europe, snowboarding and&nbsp;art.</p>
     </div></div>
-    <div class="peek" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></div>
-    <p class="links"><a class="mail" href="mailto:hello@stephenong.co.uk?subject=hello!" aria-label="Email hello@stephenong.co.uk" title="hello@stephenong.co.uk"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg></a><a class="social" href="https://www.instagram.com/stephenonguk/" target="_blank" rel="me noopener" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg></a><a class="social" href="https://www.linkedin.com/in/makeitmove/" target="_blank" rel="me noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10.5V16M8 7.6v.1M12 16v-5.5M12 12.6c0-1.3 1-2.2 2.3-2.2 1.4 0 2.2.9 2.2 2.4V16"/></svg></a></p>
   </div>
 
   <div class="stage">
     <div class="card" id="reel">
       <video id="video" src="reel.mp4" poster="poster.jpg" muted playsinline preload="auto" aria-label="Stephen Ong mini reel"></video>
-      <div class="type" aria-hidden="true"><img class="th t1" src="type2.png" alt=""><img class="th t2" src="type2.png" alt=""></div>
+      <div class="type" aria-hidden="true"><img class="th t1" src="type.png" alt=""><img class="th t2" src="type.png" alt=""></div>
       <div id="smiley" aria-label="Play with the smiley, click to enter the reel"></div>
     </div>
     <div id="hint">Squeeze for fresh reel</div>
@@ -370,6 +371,20 @@
         requestAnimationFrame(tick);
       }
       (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { measure(); tick(); });
+    })();
+  </script>
+
+  <script>
+    // keep the email / Instagram / LinkedIn icons still while the bio expands (the block re-centres as it grows)
+    (function () {
+      var more = document.querySelector('.intro .more'), intro = document.querySelector('.intro'), links = intro && intro.querySelector('.links'), rest = null;
+      if (!more || !links || !window.ResizeObserver) return;
+      new ResizeObserver(function () {
+        intro.style.setProperty('--off', '0px');
+        var top = links.getBoundingClientRect().top;
+        if (rest === null || more.getBoundingClientRect().height < 1) rest = top;
+        intro.style.setProperty('--off', (rest - top) + 'px');
+      }).observe(more);
     })();
   </script>
 </body>
