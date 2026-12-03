@@ -40,7 +40,7 @@ function setup() {
   fit();
   noSmooth();
   img = createImage(N, N);
-  window.addEventListener('pointermove', e => pointer(e.clientX, e.clientY), { passive: true });
+  window.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') pointer(e.clientX, e.clientY); }, { passive: true });
   document.addEventListener('mouseleave', () => { pointerOn = false; });
   window.addEventListener('blur', () => { pointerOn = false; });
 }
@@ -64,8 +64,8 @@ function pointer(cx, cy) {
   pY = (cy - r.top) * (height / r.height);
   pointerOn = true;
 }
-function mouseMoved(e) { pointer(e.clientX, e.clientY); }
-function mouseDragged(e) { pointer(e.clientX, e.clientY); }
+function mouseMoved(e) { if (e && e.pointerType === "touch") return; pointer(e.clientX, e.clientY); }
+function mouseDragged(e) { if (e && e.pointerType === "touch") return; pointer(e.clientX, e.clientY); }
 let holdUntil = 0;
 let parts = [], boomT = -1, boomed = false;
 const BLOCK = 3;   // burst chunk size in dither cells (bigger = chunkier)
