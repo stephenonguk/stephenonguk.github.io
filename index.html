@@ -373,11 +373,11 @@
           left = clamp(left + fx, 8 - s.left, innerWidth - s.left - W - 8);
           var top = clamp(by - r.height * 0.07 + fy - H / 2, 0, s.height - H);
           h.style.left = left.toFixed(1) + 'px'; h.style.top = top.toFixed(1) + 'px';
-          var ey = top + H / 2, ex = side === 1 ? left + 8 : left + W - 8;   // base tucked inside the round end so there's never a gap
-          var tipx = lx + side * R0 * 0.5, tipy = ly;
-          if (side === 1) tipx = Math.min(tipx, ex - 16); else tipx = Math.max(tipx, ex + 16);   // never let the tip cross back into the bubble (tail stays a real triangle at extreme turns)
-          tipy = clamp(tipy, ey - 70, ey + 70);
-          var px = [[ex, ey - 10], [ex, ey + 10], [tipx, tipy]], x0 = Math.min(ex, tipx), x1 = Math.max(ex, tipx), y0 = Math.min(ey - 10, tipy), y1 = Math.max(ey + 10, tipy);
+          // classic bubble: the tail always springs from the bottom corner on the head's side and points down to the mouth
+          var bv = top + H - 8, e0 = side === 1 ? left + 14 : left + W - 14, e1 = side === 1 ? left + 40 : left + W - 40;
+          var tipx = lx + side * R0 * 0.5, tipy = Math.max(ly, bv + 8);
+          if (side === 1) tipx = Math.min(tipx, e0 - 6); else tipx = Math.max(tipx, e0 + 6);
+          var px = [[e0, bv - 4], [e1, bv - 4], [tipx, tipy]], x0 = Math.min(e0, e1, tipx), x1 = Math.max(e0, e1, tipx), y0 = bv - 4, y1 = tipy;
           tl.style.left = x0.toFixed(1) + 'px'; tl.style.top = y0.toFixed(1) + 'px'; tl.style.width = (x1 - x0).toFixed(1) + 'px'; tl.style.height = (y1 - y0).toFixed(1) + 'px';
           tl.style.clipPath = 'polygon(' + px.map(function (p) { return (p[0] - x0).toFixed(1) + 'px ' + (p[1] - y0).toFixed(1) + 'px'; }).join(',') + ')';
         }
