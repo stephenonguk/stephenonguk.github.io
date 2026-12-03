@@ -187,7 +187,7 @@ function render(sx, sy, q, t) {
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
       const i = (y * N + x) * 4;
-      let v = 0;
+      let v = 0, feat = false;
 
       // screen position -> unit sphere space, with the hourglass pinch folded in
       const Yd = (y + 0.5 - c) / (R * tall);
@@ -216,11 +216,11 @@ function render(sx, sy, q, t) {
         // into object space (undo pitch, then yaw) to find where the features are
         const y1 = Yd * cp + Z * sp, z1 = -Yd * sp + Z * cp;
         const x2 = Xd * cyw - z1 * syw, z2 = Xd * syw + z1 * cyw;
-        if (z2 > 0.04 && isFeature(x2, y1, eyeR, eyeHalf, smile, smileR, so)) v = 0;
+        if (z2 > 0.04 && isFeature(x2, y1, eyeR, eyeHalf, smile, smileR, so)) { v = 0; feat = true; }   // eyes and mouth stay solid black, the type never shows through them
       }
       const k = v / 255;   // lit pixels tint toward the accent on hover
       px[i] = v + (ACCENT[0] * k - v) * gr; px[i + 1] = v + (ACCENT[1] * k - v) * gr; px[i + 2] = v + (ACCENT[2] * k - v) * gr;
-      px[i + 3] = v > 0 ? 255 : 0;
+      px[i + 3] = (v > 0 || feat) ? 255 : 0;
     }
   }
   img.updatePixels();
