@@ -286,18 +286,23 @@
         }
         var t0 = performance.now(), FR = 42, SETTLE = 500;
         // the entry crash played backwards, in held frames: 25% > 35% > 90% > overshoot 110%, then settle back down and deflate; the type un-stretches in step
-        var ZF = [0.25, 0.35, 0.90, 1.00], SMEAR = [1, 0.7, 0.4, 0], CRASH = [0.9, 0.94, 0.97, 1];
+        var ZF = [0.25, 0.35, 0.90], SMEAR = [1, 0.7, 0.4], CRASH = [0.9, 0.94, 0.97], HELD = 3;
+        // face, type and bubble all share one move after the held frames: ease up past their resting size, then come back down
+        function up(w) { return bez(1, 0, 0.25, 1, Math.min(w / 0.4, 1)); }                 // 0 > 1 over the first 40%
+        function down(w) { return w < 0.4 ? 0 : bez(0.75, 0, 1, 1, (w - 0.4) / 0.6); }     // 0 > 1 over the last 60%
         (function step(now) {
           var t = now - t0, fi_ = Math.floor(t / FR);
-          if (fi_ >= 4) window.exitHold = false;   // face is up: the bubble pops in now
-          if (fi_ < 4) {
-            window.faceZoomX = window.faceZoomY = ZF[fi_]; window.smileyInflate(0);
+          window.smileyInflate(0);
+          if (fi_ < HELD) {
+            window.faceZoomX = window.faceZoomY = ZF[fi_];
             window.typeSmear = SMEAR[fi_]; window.typeCrash = CRASH[fi_];
-          } else if (t < 4 * FR + SETTLE) {
-            var w = (t - 4 * FR) / SETTLE, ew = 1 - Math.pow(1 - w, 3);
-            var ov = w < 0.4 ? 1 + 0.2 * bez(1, 0, 0.25, 1, w / 0.4) : 1.2 - 0.2 * bez(0.75, 0, 1, 1, (w - 0.4) / 0.6);   // keys 100 (in 0, out 100) > 120 (in 75, out 75) > 100 window.faceZoomX = window.faceZoomY = ov; window.smileyInflate(0);
-            window.typeSmear = 0; window.typeCrash = 1;
-          } else { window.faceZoomX = window.faceZoomY = 1; window.typeSmear = 0; window.typeCrash = 1; window.smileyInflate(0); card.classList.remove('zoomout'); window.exitHold = false; entering = false; return; }
+          } else if (t < HELD * FR + SETTLE) {
+            window.exitHold = false;   // face is up: the bubble pops in on the same beat
+            var w = (t - HELD * FR) / SETTLE, u = up(w), d = down(w);
+            window.faceZoomX = window.faceZoomY = w < 0.4 ? 0.9 + 0.3 * u : 1.2 - 0.2 * d;       // 90 > 120 > 100
+            window.typeCrash = w < 0.4 ? 0.97 + 0.13 * u : 1.10 - 0.10 * d;                       // type: 97 > 110 > 100
+            window.typeSmear = 0.4 * (1 - u);                                                      // the stretch lets go as it rises
+          } else { window.faceZoomX = window.faceZoomY = 1; window.typeSmear = 0; window.typeCrash = 1; card.classList.remove('zoomout'); window.exitHold = false; entering = false; return; }
           requestAnimationFrame(step);
         })(t0);
       });
