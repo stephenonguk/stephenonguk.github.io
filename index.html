@@ -375,9 +375,13 @@
       (function frame() {
         var mf = window.mouthFrac;
         if (card.classList.contains('zoomout')) {
-          h.style.visibility = tl.style.visibility = 'hidden'; lx = ly = bx = by = sl = null;   // the face is crashing back in: hold the bubble back, then snap it into place
+          h.style.visibility = tl.style.visibility = 'hidden'; h.style.setProperty('--hs', '0'); tl.style.opacity = '0'; lx = ly = bx = by = sl = null;   // the face is crashing back in: hold the bubble back, then snap it into place
         } else if (mf && !card.classList.contains('in') && h.offsetWidth) {
-          if (h.style.visibility) h.style.visibility = tl.style.visibility = '';
+          if (h.style.visibility) {   // back from the reel: pop out of the tail's corner, quick and springy
+            h.style.visibility = tl.style.visibility = '';
+            h.style.transformOrigin = side === -1 ? '100% 100%' : '0% 100%';
+            requestAnimationFrame(function () { requestAnimationFrame(function () { h.style.removeProperty('--hs'); tl.style.opacity = ''; setTimeout(function () { h.style.transformOrigin = ''; }, 500); }); });
+          }
           var s = st.getBoundingClientRect(), r = sm.getBoundingClientRect(), W = h.offsetWidth, H = h.offsetHeight;
           var tx = r.left - s.left + mf.x * r.width, ty = r.top - s.top + mf.y * r.height;
           if (lx === null) { lx = tx; ly = ty; }
