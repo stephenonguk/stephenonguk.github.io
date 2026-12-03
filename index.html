@@ -374,7 +374,7 @@
           var left = side === 1 ? hx + R0 + gap : hx - R0 - gap - W;
           if (sl === null) sl = left; sl += (left - sl) * 0.32; left = sl;
           left = clamp(left + fx, 8 - s.left, innerWidth - s.left - W - 8);
-          var top = clamp(by - r.height * 0.07 + fy - H / 2, 0, s.height - H);
+          var top = clamp(by - r.height * 0.17 + fy - H / 2, 0, s.height - H);
           h.style.left = left.toFixed(1) + 'px'; h.style.top = top.toFixed(1) + 'px';
           // classic bubble: the tail always springs from the bottom corner on the head's side and points down to the mouth
           var bv = top + H - 8, e0 = side === 1 ? left + 20 : left + W - 20, e1 = side === 1 ? left + 66 : left + W - 66;
