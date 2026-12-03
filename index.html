@@ -392,7 +392,7 @@
       function ends(x) { var d = 2 * x - 1; return d * d * d * d; }                 // ends push out
       // the whole pill outline is drawn here (round caps included) so the top and bottom can bend in the middle and bulge at the ends
       function pts(k) {
-        var hh = (H - 2 * PAD) / 2, cy = H / 2, r = hh * Math.min(1, Math.max(k, 0) * 1.5), top = [], bot = [], N = 36;   // square at rest, corners round off as it squeezes
+        var hh = (H - 2 * PAD) / 2, cy = H / 2, r = Math.min(hh, W / 2), top = [], bot = [], N = 36;   // a classic round bubble
         for (var n = 0; n <= N; n++) {
           var x = W * (1 - Math.cos(Math.PI * n / N)) / 2, f = x / W;
           var cap = x < r ? hh - r + Math.sqrt(Math.max(0, r * r - (r - x) * (r - x))) : (W - x) < r ? hh - r + Math.sqrt(Math.max(0, r * r - (r - (W - x)) * (r - (W - x)))) : hh;
