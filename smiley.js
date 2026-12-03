@@ -53,12 +53,11 @@ function fit() {
   const c = createCanvas(s, s); c.parent(host);
 }
 
+const TOUCH_ONLY = window.matchMedia && window.matchMedia('(hover: none)').matches;
 function pointer(cx, cy) {
   // cx, cy are page coordinates. He follows you anywhere on the page.
   const nx = (cx / windowWidth) * 2 - 1, ny = (cy / windowHeight) * 2 - 1;
-  tYaw = constrain(nx, -1, 1) * 0.75;
-  tPitch = constrain(-ny, -1, 1) * 0.5;
-  lastMove = millis();
+  if (!TOUCH_ONLY) { tYaw = constrain(nx, -1, 1) * 0.75; tPitch = constrain(-ny, -1, 1) * 0.5; lastMove = millis(); }   // on phones scrolling must never turn his head
   gx = cx / windowWidth; gy = cy / windowHeight;
   const r = document.getElementById('smiley').getBoundingClientRect();
   pX = (cx - r.left) * (width / r.width);
@@ -69,8 +68,8 @@ function pointer(cx, cy) {
   if (hb) { const b = hb.getBoundingClientRect(); onBtn = cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom; }
   pointerOn = true;
 }
-function mouseMoved(e) { if (e && e.pointerType === "touch") return; pointer(e.clientX, e.clientY); }
-function mouseDragged(e) { if (e && e.pointerType === "touch") return; pointer(e.clientX, e.clientY); }
+function mouseMoved(e) { if (TOUCH_ONLY || (e && e.pointerType === "touch")) return; pointer(e.clientX, e.clientY); }
+function mouseDragged(e) { if (TOUCH_ONLY || (e && e.pointerType === "touch")) return; pointer(e.clientX, e.clientY); }
 let holdUntil = 0;
 let parts = [], boomT = -1, boomed = false;
 const BLOCK = 3;   // burst chunk size in dither cells (bigger = chunkier)
