@@ -374,9 +374,9 @@
           var top = clamp(by - r.height * 0.07 + fy - H / 2, 0, s.height - H);
           h.style.left = left.toFixed(1) + 'px'; h.style.top = top.toFixed(1) + 'px';
           // classic bubble: the tail always springs from the bottom corner on the head's side and points down to the mouth
-          var bv = top + H - 8, e0 = side === 1 ? left + 20 : left + W - 20, e1 = side === 1 ? left + 50 : left + W - 50;
-          var tipx = hx + side * R0 * 0.9 + (lx - hx) * 0.25, tipy = Math.max(ly - 4, bv + 8);   // tip stops at the edge of his face, not on it
-          if (side === 1) tipx = Math.min(tipx, e0 - 6); else tipx = Math.max(tipx, e0 + 6);
+          var bv = top + H - 8, e0 = side === 1 ? left + 20 : left + W - 20, e1 = side === 1 ? left + 58 : left + W - 58;
+          var tipx = hx + side * R0 * 0.9 + (lx - hx) * 0.25, tipy = Math.max(ly - 4, bv + 26);   // always drops clearly below the bubble so the tail is a proper wedge, never a sliver   // tip stops at the edge of his face, not on it
+          if (side === 1) tipx = Math.min(tipx, e0 - 10); else tipx = Math.max(tipx, e0 + 10);
           var by0 = bv - 16;   // base buried well inside the bubble (same colour) so tilt / scale can't open a gap
           var px = [[e0, by0], [e1, by0], [e1, bv - 2], [tipx, tipy]], x0 = Math.min(e0, e1, tipx), x1 = Math.max(e0, e1, tipx), y0 = by0, y1 = Math.max(tipy, bv);
           tl.style.left = x0.toFixed(1) + 'px'; tl.style.top = y0.toFixed(1) + 'px'; tl.style.width = (x1 - x0).toFixed(1) + 'px'; tl.style.height = (y1 - y0).toFixed(1) + 'px';
