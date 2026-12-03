@@ -95,7 +95,8 @@ function smileyBounds() {
   }
   return { cx: (x0 + x1 + 1) / 2 / N, cy: (y0 + y1 + 1) / 2 / N, w: (x1 - x0 + 1) / N, h: (y1 - y0 + 1) / N };
 }
-let tintOffUntil = 0;
+let tintOffUntil = 0, zoomUntil = 0;
+function smileyZoom(ms) { zoomUntil = millis() + ms; tintOffUntil = zoomUntil + 400; }   // click zoom: no hover squeeze or tint, he just goes wide
 function smileyEnter(ms) { holdUntil = millis() + ms; tintOffUntil = holdUntil + 400; jellyV += 0.12; }   // squeeze + lose the hover tint on the way into the reel
 function smileyReset() { boomed = false; parts = []; q = 0; qV = 0; jelly = 0; jellyV = 0; }
 function smileyPress() { jellyV += 0.2; }
@@ -115,7 +116,7 @@ function draw() {
 
   // is the pointer on him?
   const R = width * SPHERE;
-  const over = (pointerOn && Math.hypot(pX - width / 2, pY - height / 2) < R * 1.05) || (pointerOn && onBtn) || t < holdUntil;
+  const over = t < zoomUntil ? false : ((pointerOn && Math.hypot(pX - width / 2, pY - height / 2) < R * 1.05) || (pointerOn && onBtn) || t < holdUntil);
 
   // top-left of the screen -> surprised  :o
   // pointer anywhere up and to the left of him, starting right at his edge -> surprised  :O
