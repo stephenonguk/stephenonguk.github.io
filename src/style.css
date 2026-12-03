@@ -115,6 +115,3 @@
     .portfolio { justify-self: center; font-size: 15px; padding: 8px 14px; }
     #hint { font-size: 9.8px; padding: 10px 6px; width: 67px; white-space: normal; text-align: center; line-height: 1.15; }
   }
-
-#hint.off { --hs: 0 !important; opacity: 0 !important; pointer-events: none; }
-#hint.off + #tail { opacity: 0 !important; }

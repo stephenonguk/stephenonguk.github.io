@@ -278,17 +278,3 @@
     })();
   
 
-
-;(function () {
-  // the speech bubble only appears while the face / name (or the bubble itself) is hovered; touch has no hover, so it stays
-  var h = document.getElementById('hint'), card = document.getElementById('reel');
-  if (!h || !card || window.matchMedia('(hover: none)').matches) return;
-  var over = 0, t = 0;
-  h.classList.add('off');
-  function upd() { clearTimeout(t); if (over) h.classList.remove('off'); else t = setTimeout(function () { h.classList.add('off'); }, 300); }
-  function wire(el, bit) {
-    el.addEventListener('pointerenter', function () { over |= bit; upd(); });
-    el.addEventListener('pointerleave', function () { over &= ~bit; upd(); });
-  }
-  wire(card, 1); wire(h, 2);
-})();
