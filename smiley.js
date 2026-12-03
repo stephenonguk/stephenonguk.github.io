@@ -5,7 +5,7 @@
 //   press S          -> save a PNG
 
 const N = 130;                  // dither grid (cells across). Lower = chunkier.
-const SPHERE = 0.40;            // sphere radius as a fraction of the grid (0.5 would touch the edges)
+const SPHERE = 0.36;            // sphere radius as a fraction of the grid (0.5 would touch the edges)
 const LIGHT = norm3(-0.06, -0.78, 0.62);   // from above, like the reel: white on top, dither fading out toward the bottom
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 
