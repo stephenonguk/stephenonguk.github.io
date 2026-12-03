@@ -293,7 +293,7 @@
       var typeEl = document.querySelector('#reel .type'), t1El = document.querySelector('#reel .t1'), t2El = document.querySelector('#reel .t2'), faceEl = document.getElementById('smiley');
       var active = -1;              // index of the hovered layer, or -1
       layers.forEach(function (l, i) {
-        l.el.addEventListener('pointerenter', function () { active = i; });
+        l.el.addEventListener('pointerenter', function (e) { if (e.pointerType === 'touch') return; active = i; });   // touch has no hover: scrolling past must not knock the other layers back
         l.el.addEventListener('pointerleave', function () { if (active === i) active = -1; });
       });
       window.addEventListener('pointermove', function (e) {
