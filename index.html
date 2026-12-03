@@ -229,7 +229,7 @@
           else if (t < SLOW + HOLD + 4 * FR) {   // crash zoom back, as held frames: full face, 90%, 85%, 25%, then the cut
             var fi_ = Math.floor((t - SLOW - HOLD) / FR), sc = [1, 0.9, 0.85, 0.25][fi_];
             window.smileyInflate(1); window.faceSmear = 0; window.faceZoomX = window.faceZoomY = 1.16 * sc;
-            window.typeCrash = sc; window.typeSmear = [0, 0.45, 0.7, 1][fi_];   // the type is pulled into the centre with him, smeared
+            window.typeCrash = [1, 0.97, 0.94, 0.9][fi_]; window.typeSmear = [0, 0.4, 0.7, 1][fi_];   // the type lags behind the head: it stays near its original place and stretches in   // the type is pulled into the centre with him, smeared
           }
           else {
             window.faceZoomX = window.faceZoomY = 1; window.faceSmear = 0; window.typeCrash = 1; window.typeSmear = 0; window.smileyInflate(0); card.classList.remove('zoom');
