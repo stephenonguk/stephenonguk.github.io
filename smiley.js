@@ -166,7 +166,7 @@ function draw() {
 
 function render(sx, sy, q, t) {
   img.loadPixels();
-  const px = img.pixels, R = N * SPHERE * (1 + 0.52 * infl), c = N / 2;
+  const px = img.pixels, R = N * SPHERE * (1 + 0.66 * infl), c = N / 2;
   const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
 
   // ---- face expression for this frame (driven by the squeeze) ----
@@ -182,7 +182,7 @@ function render(sx, sy, q, t) {
     smile.push(x, y);
   }
   const smileR = SMILE_R * (1 - 0.12 * qc) * (1 - so) + 0.21 * so;    // ...while the brush fattens into the O
-  const wide = 1 + 0.07 * q + 0.10 * infl, tall = sy * (1 + STRETCH * q);
+  const wide = 1 + 0.07 * q + 0.32 * infl, tall = sy * (1 + STRETCH * q);
 
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {

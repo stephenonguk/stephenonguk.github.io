@@ -161,7 +161,7 @@
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js"></script>
-<script src="smiley.js?v=30"></script>
+<script src="smiley.js?v=31"></script>
 <script data-goatcounter="https://stephenong.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -218,10 +218,10 @@
         (function step(now) {
           var t = now - t0;
           if (t < SLOW) { var u = t / SLOW; window.smileyInflate(u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2); window.faceZoomX = window.faceZoomY = 1; }   // inflates: eased, heavy on the in
-          else if (t < SLOW + HOLD) { window.smileyInflate(1); var p = (t - SLOW) / HOLD; window.faceZoomX = window.faceZoomY = 1 + 0.05 * p; }
+          else if (t < SLOW + HOLD) { window.smileyInflate(1); window.faceZoomX = window.faceZoomY = 1; }
           else if (t < SLOW + HOLD + CRASH) {   // crash zoom back: scales down fast (ease-out 75) and deflates into a sphere
             var v = (t - SLOW - HOLD) / CRASH, e = 1 - Math.pow(1 - v, 4);
-            window.smileyInflate(1 - e); window.faceZoomX = window.faceZoomY = 1.05 - 0.5 * e;
+            window.smileyInflate(1 - e); window.faceZoomX = window.faceZoomY = 1 - 0.45 * e;
           }
           else {
             window.faceZoomX = window.faceZoomY = 1; window.smileyInflate(0); card.classList.remove('zoom');
