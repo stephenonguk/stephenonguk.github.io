@@ -31,8 +31,8 @@ let jelly = 0, jellyV = 0;      // click bounce
 let q = 0, qV = 0;              // squeeze amount (springy: overshoots a little)
 let blink = 1, nextBlink = 1800, blinkT = -1;
 let lastMove = -99999;
-let gx = 1, gy = 1, so = 0, gr = 0;   // gr: green tint amount (eases to 1 while hovered)
-const GREEN = [47, 224, 90];   // pointer position over the whole window (0..1); 'o' surprise amount
+let gx = 1, gy = 1, so = 0, gr = 0;   // gr: accent tint amount (eases to 1 while hovered)
+const ACCENT = [255, 214, 10];   // smiley yellow;   // pointer position over the whole window (0..1); 'o' surprise amount
 let pX = -1, pY = -1, pointerOn = false;   // pointer in canvas coordinates
 
 function setup() {
@@ -193,8 +193,8 @@ function render(sx, sy, q, t) {
         const x2 = Xd * cyw - z1 * syw, z2 = Xd * syw + z1 * cyw;
         if (z2 > 0.04 && isFeature(x2, y1, eyeR, eyeHalf, smile, smileR, so)) v = 0;
       }
-      const k = v / 255;   // lit pixels tint toward green on hover
-      px[i] = v + (GREEN[0] * k - v) * gr; px[i + 1] = v + (GREEN[1] * k - v) * gr; px[i + 2] = v + (GREEN[2] * k - v) * gr;
+      const k = v / 255;   // lit pixels tint toward the accent on hover
+      px[i] = v + (ACCENT[0] * k - v) * gr; px[i + 1] = v + (ACCENT[1] * k - v) * gr; px[i + 2] = v + (ACCENT[2] * k - v) * gr;
       px[i + 3] = 255;
     }
   }
