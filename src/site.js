@@ -188,6 +188,20 @@
       var lx = null, ly = null, side = 0, bx = null, by = null, sl = null;
       function bez(x1, y1, x2, y2, x) { var lo = 0, hi = 1, u = x; for (var n = 0; n < 24; n++) { u = (lo + hi) / 2; var bx_ = 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u; if (bx_ < x) lo = u; else hi = u; } return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u; }
       function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+      // classic cartoon tail: both edges bow the same way into a curled horn that ends in a point
+      function tailPts(e0, e1, by0, bv, tx, ty) {
+        var mx = (e0 + e1) / 2, dx = tx - mx, dy = ty - by0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;   // unit perpendicular
+        var s = dx >= 0 ? 1 : -1, k = Math.min(L * 0.32, 26) * s;
+        var A = [e0, by0], B = [e1, bv - 2], out = [];
+        function curve(p, bow, rev) {
+          var cxp = (p[0] + tx) / 2 + nx * bow, cyp = (p[1] + ty) / 2 + ny * bow, pts = [];
+          for (var i = 0; i <= 8; i++) { var t = i / 8, u = 1 - t; pts.push([u * u * p[0] + 2 * u * t * cxp + t * t * tx, u * u * p[1] + 2 * u * t * cyp + t * t * ty]); }
+          return rev ? pts.reverse() : pts;
+        }
+        out = curve(A, k, false).concat(curve(B, k * 0.35, true));
+        out.push([e1, by0]);
+        return out;
+      }
       (function frame() {
         var mf = window.mouthFrac;
         if (window.exitHold) {
@@ -229,7 +243,7 @@
           if (!(tt2 > 14)) tt2 = Math.min(dl * 0.5, 40);
           var tipx = p0x + dx * tt2, tipy = Math.max(p0y + dy * tt2, bv + 11);
           var by0 = bv - 11;   // base buried well inside the bubble (same colour) so tilt / scale can't open a gap
-          var px = [[e0, by0], [e1, by0], [e1, bv - 2], [tipx, tipy]], x0 = Math.min(e0, e1, tipx), x1 = Math.max(e0, e1, tipx), y0 = by0, y1 = Math.max(tipy, bv);
+          var px = tailPts(e0, e1, by0, bv, tipx, tipy), xs = px.map(function (p) { return p[0]; }), ys = px.map(function (p) { return p[1]; }), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = by0, y1 = Math.max(Math.max.apply(null, ys), bv);
           tl.style.left = x0.toFixed(1) + 'px'; tl.style.top = y0.toFixed(1) + 'px'; tl.style.width = (x1 - x0).toFixed(1) + 'px'; tl.style.height = (y1 - y0).toFixed(1) + 'px';
           tl.style.clipPath = 'polygon(' + px.map(function (p) { return (p[0] - x0).toFixed(1) + 'px ' + (p[1] - y0).toFixed(1) + 'px'; }).join(',') + ')';
         }

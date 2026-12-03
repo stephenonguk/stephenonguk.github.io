@@ -100,7 +100,7 @@
     // Paint the page first, then bring in p5 and the scripts one after another (they're heavy on slow phones).
     (function () {
       // smiley.js first: p5 only starts its global mode if setup() already exists when it loads
-      var q = ['smiley.min.js?v=52', 'https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js', 'site.min.js?v=11'];
+      var q = ['smiley.min.js?v=52', 'https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js', 'site.min.js?v=12'];
       function next() { var u = q.shift(); if (!u) return; var s = document.createElement('script'); s.src = u; s.onload = next; document.body.appendChild(s); }
       requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(next, 100); }); });
     })();
