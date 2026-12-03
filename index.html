@@ -283,14 +283,11 @@
     (function () {
       var svg = document.querySelector('#hint svg'); if (!svg) return;
       for (var v = 0; v < 3; v++) {
-        var d = 'M', x = 2, y = 15, dir = 1, passes = 34;
-        d += x + ' ' + y;
-        for (var i = 0; i < passes; i++) {
-          var nx = dir > 0 ? 98 - Math.random() * 6 : 2 + Math.random() * 6;
-          var ny = 2 + Math.random() * 26;
-          d += ' Q ' + (50 + (Math.random() - .5) * 60) + ' ' + (ny + (Math.random() - .5) * 14) + ' ' + nx + ' ' + ny;
-          dir = -dir;
-        }
+        var d = 'M10 15', R = function (lo, hi) { return lo + Math.random() * (hi - lo); };
+        // horizontal back-and-forth passes that run past the box, then vertical and diagonal ones, so it reads as a loose messy scribble
+        for (var i = 0; i < 26; i++) { var dx = i % 2 ? R(-14, -2) : R(102, 114); d += ' Q ' + R(20, 80) + ' ' + R(-20, 50) + ' ' + dx + ' ' + R(-14, 44); }
+        for (var j = 0; j < 22; j++) { var vy = j % 2 ? R(-26, -8) : R(38, 56); d += ' Q ' + R(-20, 120) + ' ' + R(5, 25) + ' ' + R(-10, 110) + ' ' + vy; }
+        for (var k = 0; k < 10; k++) { d += ' Q ' + R(0, 100) + ' ' + R(-10, 40) + ' ' + R(-12, 112) + ' ' + R(-20, 50); }
         var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); svg.appendChild(p);
       }
     })();
