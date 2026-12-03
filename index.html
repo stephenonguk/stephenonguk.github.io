@@ -113,9 +113,17 @@
   .card.go video { opacity: 1; }
   #smiley { cursor: pointer; touch-action: manipulation; transition: transform .15s cubic-bezier(.3, 0, .1, 1); }
   #smiley canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated; display: block; }
-  #hint { position: absolute; left: 50%; bottom: 22px; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: translateX(-50%) perspective(420px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hs)); transform-origin: 50% 60%; padding: 10px 24px; border-radius: 0; background: #fff; color: #000; font-size: 11px; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: .6; clip-path: polygon(0.0% 0.0%,3.1% 0.0%,6.2% 0.0%,9.4% 0.0%,12.5% 0.0%,15.6% 0.0%,18.8% 0.0%,21.9% 0.0%,25.0% 0.0%,28.1% 0.0%,31.2% 0.0%,34.4% 0.0%,37.5% 0.0%,40.6% 0.0%,43.8% 0.0%,46.9% 0.0%,50.0% 0.0%,53.1% 0.0%,56.2% 0.0%,59.4% 0.0%,62.5% 0.0%,65.6% 0.0%,68.8% 0.0%,71.9% 0.0%,75.0% 0.0%,78.1% 0.0%,81.2% 0.0%,84.4% 0.0%,87.5% 0.0%,90.6% 0.0%,93.8% 0.0%,96.9% 0.0%,100.0% 0.0%,100.0% 12.5%,100.0% 25.0%,100.0% 37.5%,100.0% 50.0%,100.0% 62.5%,100.0% 75.0%,100.0% 87.5%,100.0% 100.0%,96.9% 100.0%,93.8% 100.0%,90.6% 100.0%,87.5% 100.0%,84.4% 100.0%,81.2% 100.0%,78.1% 100.0%,75.0% 100.0%,71.9% 100.0%,68.8% 100.0%,65.6% 100.0%,62.5% 100.0%,59.4% 100.0%,56.2% 100.0%,53.1% 100.0%,50.0% 100.0%,46.9% 100.0%,43.8% 100.0%,40.6% 100.0%,37.5% 100.0%,34.4% 100.0%,31.2% 100.0%,28.1% 100.0%,25.0% 100.0%,21.9% 100.0%,18.8% 100.0%,15.6% 100.0%,12.5% 100.0%,9.4% 100.0%,6.2% 100.0%,3.1% 100.0%,0.0% 100.0%,0.0% 87.5%,0.0% 75.0%,0.0% 62.5%,0.0% 50.0%,0.0% 37.5%,0.0% 25.0%,0.0% 12.5%); transition: clip-path .25s, transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
+  #hint { position: absolute; left: 50%; bottom: 22px; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: translateX(-50%) perspective(420px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hs)); transform-origin: 50% 60%; padding: 10px 24px; border-radius: 0; background: #fff; color: #000; overflow: visible; font-size: 11px; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: .6; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
   #hint { isolation: isolate; }
-  .card:not(.in):hover #hint { --hs: 1.45; opacity: 1; clip-path: polygon(0.0% 0.0%,3.1% 28.0%,6.2% 0.0%,9.4% 28.0%,12.5% 0.0%,15.6% 28.0%,18.8% 0.0%,21.9% 28.0%,25.0% 0.0%,28.1% 28.0%,31.2% 0.0%,34.4% 28.0%,37.5% 0.0%,40.6% 28.0%,43.8% 0.0%,46.9% 28.0%,50.0% 0.0%,53.1% 28.0%,56.2% 0.0%,59.4% 28.0%,62.5% 0.0%,65.6% 28.0%,68.8% 0.0%,71.9% 28.0%,75.0% 0.0%,78.1% 28.0%,81.2% 0.0%,84.4% 28.0%,87.5% 0.0%,90.6% 28.0%,93.8% 0.0%,96.9% 28.0%,100.0% 0.0%,93.0% 12.5%,100.0% 25.0%,93.0% 37.5%,100.0% 50.0%,93.0% 62.5%,100.0% 75.0%,93.0% 87.5%,100.0% 100.0%,96.9% 72.0%,93.8% 100.0%,90.6% 72.0%,87.5% 100.0%,84.4% 72.0%,81.2% 100.0%,78.1% 72.0%,75.0% 100.0%,71.9% 72.0%,68.8% 100.0%,65.6% 72.0%,62.5% 100.0%,59.4% 72.0%,56.2% 100.0%,53.1% 72.0%,50.0% 100.0%,46.9% 72.0%,43.8% 100.0%,40.6% 72.0%,37.5% 100.0%,34.4% 72.0%,31.2% 100.0%,28.1% 72.0%,25.0% 100.0%,21.9% 72.0%,18.8% 100.0%,15.6% 72.0%,12.5% 100.0%,9.4% 72.0%,6.2% 100.0%,3.1% 72.0%,0.0% 100.0%,7.0% 87.5%,0.0% 75.0%,7.0% 62.5%,0.0% 50.0%,7.0% 37.5%,0.0% 25.0%,7.0% 12.5%); }
+.card:not(.in):hover #hint { --hs: 1.45; opacity: 1; background: transparent; color: #000; text-shadow: 0 0 2px #fff, 0 0 4px #fff, 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; }
+  #hint span { position: relative; z-index: 1; }
+  #hint svg { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); opacity: 0; pointer-events: none; overflow: visible; }
+  #hint svg path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: 0; }
+  .card:not(.in):hover #hint svg { opacity: 1; }
+  .card:not(.in):hover #hint svg path { animation: boil .36s steps(1) infinite; }
+  .card:not(.in):hover #hint svg path:nth-child(2) { animation-delay: -.24s; }
+  .card:not(.in):hover #hint svg path:nth-child(3) { animation-delay: -.12s; }
+  @keyframes boil { 0% { opacity: 1; } 33.4%, 100% { opacity: 0; } }
   .card.in #smiley { opacity: 0; transition: none; pointer-events: none; }   /* hard cuts both ways, no fades */
   .card.in #hint { opacity: 0; }
   .card.in { cursor: pointer; }
@@ -175,7 +183,7 @@
     <div class="card" id="reel">
       <video id="video" src="reel.mp4" poster="poster.jpg" muted loop playsinline preload="auto" aria-label="Stephen Ong mini reel"></video>
       <div id="smiley" aria-label="Play with the smiley, click to enter the reel"></div>
-      <div id="hint">Squeeze for fresh reel</div>
+      <div id="hint"><svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg><span>Squeeze for fresh reel</span></div>
     </div>
   </div>
 
@@ -267,6 +275,24 @@
         });
         requestAnimationFrame(frame);
       })();
+    })();
+  </script>
+
+  <script>
+    // dense messy scribble that fills the button area; three variants flicker for a hand-drawn "boil"
+    (function () {
+      var svg = document.querySelector('#hint svg'); if (!svg) return;
+      for (var v = 0; v < 3; v++) {
+        var d = 'M', x = 2, y = 15, dir = 1, passes = 34;
+        d += x + ' ' + y;
+        for (var i = 0; i < passes; i++) {
+          var nx = dir > 0 ? 98 - Math.random() * 6 : 2 + Math.random() * 6;
+          var ny = 2 + Math.random() * 26;
+          d += ' Q ' + (50 + (Math.random() - .5) * 60) + ' ' + (ny + (Math.random() - .5) * 14) + ' ' + nx + ' ' + ny;
+          dir = -dir;
+        }
+        var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); svg.appendChild(p);
+      }
     })();
   </script>
 </body>
