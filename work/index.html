@@ -25,6 +25,11 @@
 
   .frame { position: absolute; inset: 0; display: grid; place-items: center; }
   .frame > video, .frame > img { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+
+  .bigplay { position: absolute; left: 50%; top: 50%; width: 9cqw; height: 9cqw; transform: translate(-50%, -50%); border-radius: 50%; border: 0; background: rgba(255,255,255,.94); cursor: pointer; display: grid; place-items: center; box-shadow: 0 1cqw 3cqw rgba(0,0,0,.35); transition: transform .25s cubic-bezier(.3,1.6,.5,1), opacity .25s; z-index: 2; }
+  .bigplay:hover { transform: translate(-50%, -50%) scale(1.1); }
+  .bigplay svg { width: 3.4cqw; height: 3.4cqw; margin-left: .5cqw; fill: #0b0b0b; }
+  .bigplay.hide { opacity: 0; pointer-events: none; transform: translate(-50%, -50%) scale(.7); }
   .miss { display: grid; place-items: center; width: 100%; height: 100%; color: #888; font-size: 1.5cqw; text-align: center; padding: 2cqw; border: 1px dashed #444; }
   .miss b { display: block; color: #bbb; margin-bottom: .4cqw; }
 
@@ -50,6 +55,13 @@
   .title p { margin-top: 1cqw; font-size: 1.6cqw; opacity: .6; }
   .caption { position: absolute; left: 2cqw; top: 1.6cqw; font-size: 1.1cqw; opacity: .75; text-shadow: 0 1px 4px rgba(0,0,0,.6); pointer-events: none; }
   .caption b { font-weight: 700; }
+
+
+  /* stickers on a slide (your own artwork, from media/stickers) */
+  .sticker { position: absolute; left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqw); width: calc(var(--w) * 1cqw); z-index: var(--z, 1); transform: translate(var(--px, 0px), var(--py, 0px)) rotate(var(--r, 0deg)) scale(var(--k, 1)); transition: transform .5s cubic-bezier(.3,1.6,.5,1); cursor: grab; touch-action: none; animation: pop .8s cubic-bezier(.3,1.6,.5,1) both; animation-delay: var(--d, .15s); -webkit-user-drag: none; user-select: none; filter: drop-shadow(0 .6cqw 1cqw rgba(0,0,0,.18)); }
+  .sticker:hover { --k: 1.06; }
+  .sticker.drag { transition: none; cursor: grabbing; --k: 1.1; z-index: 3; }
+  @keyframes pop { 0% { opacity: 0; transform: translate(var(--px, 0px), var(--py, 0px)) rotate(calc(var(--r, 0deg) - 30deg)) scale(0); } 100% { opacity: 1; } }
 
   /* bottom bar, like the Pitch player */
   #bar { display: grid; grid-template-rows: 4px 1fr; background: #0e0e12; }
@@ -94,24 +106,34 @@
    Each media item: { src: "file.mp4" }  (video if .mp4/.webm/.mov, otherwise image)
    ========================================================================== */
 var SLIDES = [
-  { type: "text", light: true, heading: "👋🏻 I'm Stephen Ong, a senior motion designer",
+  { type: "text", light: true,
+    /* x, y, w in container-width units (cqw: 100 = full slide width); r = degrees; z = stacking */
+    stickers: [
+      { src: "stickers/youtube.png",   x: 10.4, y: 21.0, w: 9.8, r: -4,  z: 1 },
+      { src: "stickers/meta.png",      x: 5.2,  y: 14.0, w: 8.6, r: -8,  z: 2 },
+      { src: "stickers/ramp.png",      x: 12.8, y: 30.4, w: 6.8, r: 9,   z: 4 },
+      { src: "stickers/apple.png",     x: 4.6,  y: 24.2, w: 7.8, r: -10, z: 3 },
+      { src: "stickers/eye.png",       x: 77.0, y: 30.2, w: 8.6, r: 4,   z: 1 },
+      { src: "stickers/storybots.png", x: 84.6, y: 30.4, w: 9.0, r: 7,   z: 2 },
+      { src: "stickers/koto.png",      x: 80.6, y: 36.4, w: 8.4, r: -6,  z: 3 }
+    ],
+    heading: "👋🏻 I'm Stephen Ong, a senior motion designer",
     body: [
       "Based in the UK working with global brands and studios.<br>I work from concept through to execution on all things that move!",
       "During 2026 I’ve been embedded within the creative team at <b>Ramp</b> on all things moving image, from product launch films to DOOH campaigns.",
       "Prior to this I worked with <b>Notion</b> on their ‘Made with Notion’ conference intro, designed data driven product explainers for <b>Flourish</b> and animated a playful mascot animation for <b>SiriusXM</b> with <b>Uncommon.</b>",
       "I regularly support the incredibly talented team at <b>Koto</b> as a senior motion designer for clients including <b>Meta, Spotify, Microsoft</b> and <b>Amazon Music</b>"
     ] },
-  { type: "video", src: "ramp-01-intro.mp4",        caption: "<b>Ramp</b> · Brand film" },
-  { type: "video", src: "ramp-02-product.mp4",      caption: "<b>Ramp</b> · Product" },
-  { type: "video", src: "ramp-03-dooh.mp4",         caption: "<b>Ramp</b> · DOOH" },
+  { type: "video", src: "ramp-jobs-reel.mp4",       caption: "<b>Ramp</b>" },
   { type: "video", src: "notion-made-with-notion.mp4", caption: "<b>Notion</b> · Made with Notion" },
+  { type: "video", src: "siriusxm-bento.mp4",      caption: "<b>SiriusXM</b> with Uncommon" },
   { type: "image", src: "pi-icons.png",             caption: "<b>Pi</b> · Icon set" },
   { type: "split", heading: "SiriusXM", src: "siriusxm-stella.mp4", caption: "<b>SiriusXM</b> with Uncommon",
     body: ["To get to know Stella I took her for a walk…"] /* add the rest of your slide copy here */ },
   { type: "image", src: "siriusxm-character-sheet.png", caption: "<b>SiriusXM</b> · Character sheet" },
   { type: "grid", cols: 3, items: ["siriusxm-a.png","siriusxm-b.png","siriusxm-c.png","siriusxm-d.png","siriusxm-e.png","siriusxm-f.png"], caption: "<b>SiriusXM</b>" },
   { type: "title", heading: "Interlude", sub: "" },
-  { type: "video", src: "messenger-stickers.mp4",   caption: "<b>Meta Messenger</b> · Sticker pack" }
+  { type: "video", src: "messenger-stickers.mp4",   caption: "<b>Meta</b> · Messenger stickers" }
   /* slides 12 to 17 from the Pitch deck: add them here, same format */
 ];
 </script>
@@ -130,7 +152,17 @@ var SLIDES = [
       el.setAttribute('playsinline', ''); el.setAttribute('controlsList', 'nodownload'); el.dataset.src = MEDIA + src; el.poster = MEDIA + src.replace(/\.\w+$/, '.jpg');   // poster = same name .jpg
     } else { el = document.createElement('img'); el.loading = 'lazy'; el.alt = ''; el.src = MEDIA + src; }
     el.addEventListener('error', function () { f.innerHTML = '<div class="miss"><div><b>' + src + '</b>drop this file in /work/media</div></div>'; });
-    f.appendChild(el); return f;
+    f.appendChild(el);
+    if (el.tagName === 'VIDEO') {
+      var bp = document.createElement('button'); bp.className = 'bigplay'; bp.setAttribute('aria-label', 'Play');
+      bp.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>';
+      bp.onclick = function () { if (!el.src) el.src = el.dataset.src; el.play().catch(function () {}); };
+      el.addEventListener('play', function () { bp.classList.add('hide'); });
+      el.addEventListener('pause', function () { if (!el.seeking) bp.classList.remove('hide'); });
+      el.addEventListener('ended', function () { bp.classList.remove('hide'); });
+      f.appendChild(bp);
+    }
+    return f;
   }
   function textBlock(s) {
     var d = document.createElement('div'); d.className = 'text';
@@ -145,6 +177,16 @@ var SLIDES = [
     else if (s.type === 'split') { var sp = document.createElement('div'); sp.className = 'split'; sp.appendChild(textBlock(s)); var art = document.createElement('div'); art.className = 'art'; art.appendChild(media(s.src)); sp.appendChild(art); sec.appendChild(sp); }
     else if (s.type === 'grid') { var g = document.createElement('div'); g.className = 'grid'; g.style.setProperty('--cols', s.cols || 3); s.items.forEach(function (it) { g.appendChild(media(it)); }); sec.appendChild(g); }
     else sec.appendChild(media(s.src));
+
+    (s.stickers || []).forEach(function (st, k) {
+      var im = document.createElement('img'); im.className = 'sticker'; im.src = MEDIA + st.src; im.alt = ''; im.draggable = false;
+      im.style.cssText = '--x:' + st.x + ';--y:' + st.y + ';--w:' + st.w + ';--r:' + st.r + 'deg;--z:' + (st.z || 1) + ';--d:' + (0.25 + k * 0.22) + 's';
+      im.dataset.depth = k ? 1 : 0.6; sec.appendChild(im);
+      var sx, sy, ox = 0, oy = 0;
+      im.addEventListener('pointerdown', function (e) { e.stopPropagation(); im.setPointerCapture(e.pointerId); im.classList.add('drag'); sx = e.clientX - ox; sy = e.clientY - oy; });
+      im.addEventListener('pointermove', function (e) { if (!im.classList.contains('drag')) return; ox = e.clientX - sx; oy = e.clientY - sy; im.style.setProperty('--px', ox + 'px'); im.style.setProperty('--py', oy + 'px'); });
+      im.addEventListener('pointerup', function () { im.classList.remove('drag'); });
+    });
     if (s.caption) { var c = document.createElement('div'); c.className = 'caption'; c.innerHTML = s.caption; sec.appendChild(c); }
     stage.appendChild(sec); secs.push(sec);
     var b = document.createElement('button'); b.setAttribute('aria-label', 'Slide ' + (i + 1)); b.onclick = function () { go(i); }; prog.appendChild(b);
