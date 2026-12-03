@@ -213,13 +213,16 @@
         // slow zoom while he squeezes wide (like the first frames of the reel), then a quick crash zoom, then a hard cut to the video
         card.classList.add('zoom');
         if (window.smileyZoom) smileyZoom(1500);
-        // 1) he swells to nearly the full width of the card, wide and flattened, uncropped  2) peak  3) crash zoom  4) hard cut to the reel
-        var t0 = performance.now(), SLOW = 1150, HOLD = 220, CRASH = 170, ZS = 1.08;
+        // 1) he inflates to nearly the full card width  2) peak  3) crash zoom back: scales down + deflates fast  4) hard cut to the reel (he is trapped in the computer)
+        var t0 = performance.now(), SLOW = 1150, HOLD = 220, CRASH = 110;
         (function step(now) {
           var t = now - t0;
-          if (t < SLOW) { var u = t / SLOW; window.smileyInflate(u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2); window.faceZoomX = window.faceZoomY = 1; }   // ease in-out, heavy on the in: he inflates
+          if (t < SLOW) { var u = t / SLOW; window.smileyInflate(u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2); window.faceZoomX = window.faceZoomY = 1; }   // inflates: eased, heavy on the in
           else if (t < SLOW + HOLD) { window.smileyInflate(1); var p = (t - SLOW) / HOLD; window.faceZoomX = window.faceZoomY = 1 + 0.05 * p; }
-          else if (t < SLOW + HOLD + CRASH) { var v = (t - SLOW - HOLD) / CRASH; window.faceZoomX = window.faceZoomY = ZS * (1 + 11 * v * v * v); }
+          else if (t < SLOW + HOLD + CRASH) {   // crash zoom back: scales down fast (ease-out 75) and deflates into a sphere
+            var v = (t - SLOW - HOLD) / CRASH, e = 1 - Math.pow(1 - v, 4);
+            window.smileyInflate(1 - e); window.faceZoomX = window.faceZoomY = 1.05 - 0.5 * e;
+          }
           else {
             window.faceZoomX = window.faceZoomY = 1; window.smileyInflate(0); card.classList.remove('zoom');
             card.classList.add('go'); card.classList.add('in'); video.currentTime = START; video.play(); entering = false;
