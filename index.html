@@ -153,6 +153,7 @@
   .portfolio { transition: background .2s; }
   .portfolio:hover { background: #ffd60a; }
   @media (min-width: 1100px) { .intro { font-size: min(16px, 2.3vh); line-height: 1.35; } }
+  @media (min-width: 1100px) { .intro .clients, .intro .more p { max-width: 30em; text-wrap: balance; } }   /* one shared line length, each paragraph balanced so no ragged short/long lines */
   @media (min-width: 1280px) { .intro { font-size: min(18px, 2.3vh); } }
   @media (min-width: 1360px) { .intro { font-size: min(21px, 2.4vh); } }   /* capped by window height so the opened bio always fits */
   /* desktop with a mouse: just the first line; hover fades the rest of the bio in below it (same size and width, nothing re-wraps) */
