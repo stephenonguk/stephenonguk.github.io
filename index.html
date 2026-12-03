@@ -203,17 +203,8 @@
       sm.addEventListener('click', function () {
         if (touch && window.smileySqueeze) smileySqueeze(600);   // one tap: squeeze and go
         if (entering) return;
-        entering = true; card.classList.add('go');   // reel's first frame (STEPHEN / ONG) shows straight away behind him
-        // he squeezes into the hourglass, shrinks and slides to where the face sits in the reel's first frame, then the reel takes over
-        var b = window.smileyBounds ? smileyBounds() : null;
-        if (window.smileyEnter) smileyEnter(900);
-        if (b) {
-          sm.style.transformOrigin = (b.cx * 100) + '% ' + (b.cy * 100) + '%';
-          sm.style.transform = 'translate(' + ((FACE.cx - b.cx) * 100) + '%, ' + ((FACE.cy - b.cy) * 100) + '%) scale(' + (FACE.w / b.w) + ', ' + (FACE.h / b.h) + ')';
-        }
-        setTimeout(function () {
-          card.classList.add('in'); video.currentTime = 0; video.play(); entering = false;
-        }, b ? 160 : 0);
+        entering = true;
+        card.classList.add('go'); card.classList.add('in'); video.currentTime = 0; video.play(); entering = false;   // straight cut, no transition
       });
       video.addEventListener('click', function () { if (window.smileyReset) smileyReset(); card.classList.remove('in'); card.classList.remove('go'); sm.style.transform = ''; video.pause(); video.currentTime = 0; });
     })();
