@@ -177,7 +177,7 @@ function render(sx, sy, q, t) {
   const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
 
   // ---- face expression for this frame (driven by the squeeze) ----
-  const pulse = 0.5 + 0.5 * Math.sin(t / 1000 * EYE_PULSE_HZ * Math.PI * 2);       // 0..1
+  const pulse = 0.6;   // eyes hold steady while squeezed (no pulsing)
   const qp = Math.max(q, 0), qi = 0.9 * infl, qc = qp + qi;   // qp pulses the eyes; the inflate (qi) holds them steady
   const eyeR = EYE_R * (1 + 0.14 * qp * pulse + 0.07 * qi + 0.25 * so);
   const eyeHalf = EYE_HALF * (1 + EYE_TALL * (qp * (0.35 + 0.65 * pulse) + qi * 0.95)) * (1 - 0.85 * so);
