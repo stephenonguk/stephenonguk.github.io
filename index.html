@@ -369,10 +369,10 @@
           var roomR = innerWidth - s.left - (hx + R0), roomL = hx + s.left - R0;
           if (side === 0) side = 1;
           var yw = mf.yaw || 0;
-          if (side === 1 && yw < -0.2) side = -1; else if (side === -1 && yw > -0.08) side = 1;   // when he turns to face his right (our left) the bubble hops over to that side
+          if (side === 1 && yw < -0.04) side = -1; else if (side === -1 && yw > 0.04) side = 1;   // when he turns to face his right (our left) the bubble hops over to that side
           var wantSide = side; if (side === 1 && roomR < W * 0.6 && roomL > roomR + 20) side = -1; else if (side === -1 && roomL < W * 0.6 && roomR > roomL + 20) side = 1;
           var left = side === 1 ? hx + R0 + gap : hx - R0 - gap - W;
-          if (sl === null) sl = left; sl += (left - sl) * 0.16; left = sl;
+          if (sl === null) sl = left; sl += (left - sl) * 0.32; left = sl;
           left = clamp(left + fx, 8 - s.left, innerWidth - s.left - W - 8);
           var top = clamp(by - r.height * 0.07 + fy - H / 2, 0, s.height - H);
           h.style.left = left.toFixed(1) + 'px'; h.style.top = top.toFixed(1) + 'px';
