@@ -118,7 +118,7 @@
 .card:not(.in):hover #hint { --hs: 1.45; opacity: 1; background: transparent; color: #000; text-shadow: none; }
   #hint span { position: relative; z-index: 1; }
   #hint svg { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); opacity: 0; pointer-events: none; overflow: visible; }
-  #hint svg path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: 0; }
+  #hint svg path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: 0; }
   .card:not(.in):hover #hint svg { opacity: 1; }
   .card:not(.in):hover #hint svg path { animation: boil 1s steps(1) infinite; }
   #hint svg path:nth-child(2) { animation-delay: -.8333s !important; } #hint svg path:nth-child(3) { animation-delay: -.6667s !important; }
@@ -285,11 +285,11 @@
       for (var v = 0; v < 6; v++) {
         // kid-style scribble: a fast looping random walk with momentum that bounces around a region a bit bigger than the button
         var R = function (lo, hi) { return lo + Math.random() * (hi - lo); };
-        var X0 = 0, X1 = 100, Y0 = 1, Y1 = 29;
+        var X0 = 8, X1 = 92, Y0 = 8, Y1 = 22;
         var x = R(0, 100), y = R(0, 30), ang = R(0, 6.28), pts = [];
-        for (var n = 0; n < 130; n++) {
+        for (var n = 0; n < 160; n++) {
           ang += R(-2.4, 2.4);                        // wobbly turns => loops
-          var sp = R(14, 34);
+          var sp = R(10, 26);
           x += Math.cos(ang) * sp; y += Math.sin(ang) * sp * .7;
           if (x < X0 || x > X1) { ang = Math.PI - ang; x = Math.max(X0, Math.min(X1, x)); }
           if (y < Y0 || y > Y1) { ang = -ang; y = Math.max(Y0, Math.min(Y1, y)); }
