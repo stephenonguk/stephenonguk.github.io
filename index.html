@@ -279,9 +279,9 @@
         window.smileyInflate(0); window.faceZoomX = window.faceZoomY = 0.25;
         sm.style.transform = 'translateY(-6%) scale(0.25, 0.25)';   // cut straight to the resting face at 25%
         if (window.redraw) redraw();
-        var t0 = performance.now(), FR = 42, SETTLE = 220;
+        var t0 = performance.now(), FR = 42, SETTLE = 500;
         // the entry crash played backwards, in held frames: 25% > 35% > 90% > overshoot 110%, then settle back down and deflate; the type un-stretches in step
-        var ZF = [0.25, 0.35, 0.90, 1.10], SMEAR = [1, 0.7, 0.4, 0], CRASH = [0.9, 0.94, 0.97, 1];
+        var ZF = [0.25, 0.35, 0.90, 1.20], SMEAR = [1, 0.7, 0.4, 0], CRASH = [0.9, 0.94, 0.97, 1];
         (function step(now) {
           var t = now - t0, fi_ = Math.floor(t / FR);
           if (fi_ < 4) {
@@ -289,7 +289,7 @@
             window.typeSmear = SMEAR[fi_]; window.typeCrash = CRASH[fi_];
           } else if (t < 4 * FR + SETTLE) {
             var w = (t - 4 * FR) / SETTLE, ew = 1 - Math.pow(1 - w, 3);
-            window.faceZoomX = window.faceZoomY = 1.10 + (1 - 1.10) * ew; window.smileyInflate(0);
+            window.faceZoomX = window.faceZoomY = 1.20 + (1 - 1.20) * ew; window.smileyInflate(0);
             window.typeSmear = 0; window.typeCrash = 1;
           } else { window.faceZoomX = window.faceZoomY = 1; window.typeSmear = 0; window.typeCrash = 1; window.smileyInflate(0); card.classList.remove('zoomout'); entering = false; return; }
           requestAnimationFrame(step);
