@@ -96,9 +96,10 @@ function smileyBounds() {
   }
   return { cx: (x0 + x1 + 1) / 2 / N, cy: (y0 + y1 + 1) / 2 / N, w: (x1 - x0 + 1) / N, h: (y1 - y0 + 1) / N };
 }
-let tintOffUntil = 0, zoomUntil = 0, infl = 0, sadOn = false;
+let tintOffUntil = 0, zoomUntil = 0, infl = 0, blob = 0, sadOn = false;
 function smileySad(on) { sadOn = !!on; }   // hard flip to the sad face (frown), used on the crash frames
 function smileyInflate(k) { infl = k; window.faceInfl = k; }   // 0..1: he inflates like a balloon (bigger, wider, eyes and smile stretch)
+function smileyBlob(k) { blob = k; }   // 0..1: loosens the outline into a soft wobbling blob (no squaring, features stay put)
 function smileyZoom(ms) { zoomUntil = millis() + ms; tintOffUntil = 0; }   // click zoom: no hover squeeze or tint, he just goes wide
 function smileyEnter(ms) { holdUntil = millis() + ms; tintOffUntil = holdUntil + 400; jellyV += 0.12; }   // squeeze + lose the hover tint on the way into the reel
 function smileyReset() { boomed = false; parts = []; q = 0; qV = 0; jelly = 0; jellyV = 0; }
@@ -207,6 +208,13 @@ function render(sx, sy, q, t) {
         const pw = 2 + 0.55 * infl, ax = Math.abs(Xd), ay = Math.abs(Yd);
         let rr = Math.pow(Math.pow(ax, pw) + Math.pow(ay, pw), 1 / pw);
         rr *= 1 + 0.02 * infl * Math.sin(3 * Math.atan2(Yd, Xd) + t / 260) + 0.015 * infl * Math.sin(2 * Math.atan2(Yd, Xd) - t / 340);
+        r2 = rr * rr;
+      }
+
+      if (blob > 0.001 && infl <= 0.001) {   // blobby: a looser, quicker wobble in the outline, a hint of squareness
+        const pw = 2 + 0.3 * blob, ax = Math.abs(Xd), ay = Math.abs(Yd), th = Math.atan2(Yd, Xd);
+        let rr = Math.pow(Math.pow(ax, pw) + Math.pow(ay, pw), 1 / pw);
+        rr *= 1 + blob * (0.055 * Math.sin(3 * th + t / 70) + 0.04 * Math.sin(2 * th - t / 95) + 0.03 * Math.sin(5 * th + t / 55));
         r2 = rr * rr;
       }
 

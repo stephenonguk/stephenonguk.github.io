@@ -185,7 +185,7 @@
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js"></script>
-<script src="smiley.js?v=48"></script>
+<script src="smiley.js?v=49"></script>
 <script data-goatcounter="https://stephenong.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -299,10 +299,10 @@
             window.exitHold = false;   // face is up: the bubble pops in on the same beat
             var w = (t - HELD * FR) / SETTLE, u = up(w), d = down(w);
             var zz = w < 0.4 ? 0.35 + 0.85 * u : 1.2 - 0.2 * d, st = w < 0.4 ? u : 1 - d;   // st: stretch amount, full at the high point
-            window.faceZoomX = zz * (1 - 0.07 * st); window.faceZoomY = zz * (1 + 0.16 * st);   // 35 > 120 > 100, stretched tall at the top then back to round
+            window.faceZoomX = zz * (1 + 0.20 * st); window.faceZoomY = zz * (1 - 0.06 * st); if (window.smileyBlob) smileyBlob(st);   // 35 > 120 > 100, stretched wide and blobby at the top then back to round
             window.typeCrash = w < 0.4 ? 0.94 + 0.16 * u : 1.10 - 0.10 * d;                       // type: 94 > 110 > 100
             window.typeSmear = 0.7 * (1 - u);                                                      // the stretch lets go as it rises
-          } else { window.faceZoomX = window.faceZoomY = 1; window.typeSmear = 0; window.typeCrash = 1; card.classList.remove('zoomout'); window.exitHold = false; entering = false; return; }
+          } else { window.faceZoomX = window.faceZoomY = 1; window.typeSmear = 0; window.typeCrash = 1; card.classList.remove('zoomout'); window.exitHold = false; if (window.smileyBlob) smileyBlob(0); entering = false; return; }
           requestAnimationFrame(step);
         })(t0);
       });
