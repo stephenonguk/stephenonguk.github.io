@@ -118,7 +118,7 @@
   .card.go video { opacity: 1; }
   #smiley { cursor: pointer; touch-action: manipulation; }
   #smiley canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated; display: block; }
-  #hint { position: absolute; left: 0; top: 0; z-index: 3; display: block; width: max-content; margin: 0; cursor: pointer; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: scale(var(--hs)); transform-origin: 50% 60%; padding: 19px 28px; border-radius: 0; background: #fff; color: #000; overflow: visible; font-size: 19.3px; font-weight: 700; white-space: nowrap; pointer-events: auto; opacity: 1;  transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
+  #hint { position: absolute; left: 0; top: 0; z-index: 3; display: block; width: max-content; margin: 0; cursor: pointer; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: perspective(420px) rotateX(calc(var(--rx) * .3)) rotateY(calc(var(--ry) * .3)) scale(var(--hs)); transform-origin: 50% 60%; padding: 19px 28px; border-radius: 0; background: #fff; color: #000; overflow: visible; font-size: 19.3px; font-weight: 700; white-space: nowrap; pointer-events: auto; opacity: 1;  transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
   #hint.back, #hint.back:hover { --hs: .86 !important; background: #404040 !important; }   /* knocked back = a solid dark grey (same as 25% white), so bubble and tail never show through each other */
   #hint { isolation: isolate; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s, background .2s; }
   .card:not(.in):hover + #hint, #hint:hover { background: #ffd60a; }
