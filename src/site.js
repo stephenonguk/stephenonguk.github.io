@@ -30,7 +30,7 @@
       var FACE = { cx: 0.502, cy: 0.443, w: 0.421, h: 0.29 };   // the face in the reel's first frame (poster.jpg), as fractions of the card
       sm.addEventListener('pointerdown', function (e) { touch = e.pointerType === 'touch'; try { video.muted = true; var wp = video.play(); if (wp && wp.then) wp.then(function () { video.pause(); video.currentTime = START; }).catch(function () {}); } catch (_) {}
       });   // iOS only loads / allows play inside a touch: unlock it now (play then pause on shot two), so the cut can start from there
-      if (window.matchMedia('(hover: none)').matches) document.getElementById('hint').textContent = 'Squeeze for reel';
+      if (window.matchMedia('(hover: none)').matches) document.getElementById('hint').textContent = 'Play reel';
       sm.addEventListener('click', function () {
         if (entering) return;
         entering = true;
