@@ -212,9 +212,9 @@ function render(sx, sy, q, t) {
       }
 
       if (blob > 0.001 && infl <= 0.001) {   // blobby: a looser, quicker wobble in the outline, a hint of squareness
-        const pw = 2 + 0.3 * blob, ax = Math.abs(Xd), ay = Math.abs(Yd), th = Math.atan2(Yd, Xd);
+        const pw = 2 + 0.15 * blob, ax = Math.abs(Xd), ay = Math.abs(Yd), th = Math.atan2(Yd, Xd);
         let rr = Math.pow(Math.pow(ax, pw) + Math.pow(ay, pw), 1 / pw);
-        rr *= 1 + blob * (0.055 * Math.sin(3 * th + t / 70) + 0.04 * Math.sin(2 * th - t / 95) + 0.03 * Math.sin(5 * th + t / 55));
+        rr *= 1 + blob * blob * (0.022 * Math.sin(3 * th + 1.3) + 0.016 * Math.sin(2 * th - 0.7));   // a fixed, gentle lumpiness (no waving), only felt near the full stretch
         r2 = rr * rr;
       }
 
