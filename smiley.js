@@ -33,6 +33,7 @@ let blink = 1, nextBlink = 1800, blinkT = -1;
 let lastMove = -99999;
 let gx = 1, gy = 1, so = 0, gr = 0;   // gr: accent tint amount (eases to 1 while hovered)
 const ACCENT = [255, 214, 10];   // smiley yellow;   // pointer position over the whole window (0..1); 'o' surprise amount
+let onBtn = false;   // pointer is over the button under him
 let pX = -1, pY = -1, pointerOn = false;   // pointer in canvas coordinates
 
 function setup() {
@@ -41,7 +42,7 @@ function setup() {
   noSmooth();
   img = createImage(N, N);
   window.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') pointer(e.clientX, e.clientY); }, { passive: true });
-  document.addEventListener('mouseleave', () => { pointerOn = false; });
+  document.addEventListener('mouseleave', () => { pointerOn = false; onBtn = false; });
   window.addEventListener('blur', () => { pointerOn = false; });
 }
 
@@ -62,6 +63,8 @@ function pointer(cx, cy) {
   const r = document.getElementById('smiley').getBoundingClientRect();
   pX = (cx - r.left) * (width / r.width);
   pY = (cy - r.top) * (height / r.height);
+  const hb = document.getElementById('hint');
+  if (hb) { const b = hb.getBoundingClientRect(); onBtn = cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom; }
   pointerOn = true;
 }
 function mouseMoved(e) { if (e && e.pointerType === "touch") return; pointer(e.clientX, e.clientY); }
@@ -112,7 +115,7 @@ function draw() {
 
   // is the pointer on him?
   const R = width * SPHERE;
-  const over = (pointerOn && Math.hypot(pX - width / 2, pY - height / 2) < R * 1.05) || t < holdUntil;
+  const over = (pointerOn && Math.hypot(pX - width / 2, pY - height / 2) < R * 1.05) || (pointerOn && onBtn) || t < holdUntil;
 
   // top-left of the screen -> surprised  :o
   // pointer anywhere up and to the left of him, starting right at his edge -> surprised  :O
