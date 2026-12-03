@@ -207,7 +207,10 @@ function render(sx, sy, q, t) {
         // light stays fixed in the room while he turns. Mostly white, falling to a sparse dither on the shadow side.
         const b = Xd * LIGHT[0] + Yd * LIGHT[1] + Z * LIGHT[2];
         const k = Math.min(1, Math.max(0, (b + 0.72) / 0.95));
-        const shade = 0.06 + 0.94 * (k * k * (3 - 2 * k));
+        const sphereShade = 0.06 + 0.94 * (k * k * (3 - 2 * k));
+        // like the ONG type: solid white across the top, then a long dither fade to almost nothing at the bottom edge
+        const uy = Math.min(1, Math.max(0, (Yd + 1) / 2)), vShade = uy < 0.42 ? 1 : Math.max(0.03, 1 - Math.pow((uy - 0.42) / 0.58, 1.1));
+        const shade = 0.78 * vShade + 0.22 * sphereShade;
         v = shade > (BAYER[y & 3][x & 3] + 0.5) / 16 ? 255 : 0;
 
         // into object space (undo pitch, then yaw) to find where the features are
