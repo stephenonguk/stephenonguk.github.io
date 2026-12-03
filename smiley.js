@@ -97,7 +97,7 @@ function smileyBounds() {
 }
 let tintOffUntil = 0, zoomUntil = 0, infl = 0;
 function smileyInflate(k) { infl = k; window.faceInfl = k; }   // 0..1: he inflates like a balloon (bigger, wider, eyes and smile stretch)
-function smileyZoom(ms) { zoomUntil = millis() + ms; tintOffUntil = zoomUntil + 400; }   // click zoom: no hover squeeze or tint, he just goes wide
+function smileyZoom(ms) { zoomUntil = millis() + ms; tintOffUntil = 0; }   // click zoom: no hover squeeze or tint, he just goes wide
 function smileyEnter(ms) { holdUntil = millis() + ms; tintOffUntil = holdUntil + 400; jellyV += 0.12; }   // squeeze + lose the hover tint on the way into the reel
 function smileyReset() { boomed = false; parts = []; q = 0; qV = 0; jelly = 0; jellyV = 0; }
 function smileyPress() { jellyV += 0.2; }
@@ -125,7 +125,7 @@ function draw() {
   const soT = 0;   // 'O' surprise face disabled (set from the pointer position to bring it back)
   so += (soT - so) * 0.55;      // snaps in a few frames
 
-  gr += ((over && t > tintOffUntil ? 1 : 0) - gr) * 0.18;
+  gr += (((over || t < zoomUntil) && t > tintOffUntil ? 1 : 0) - gr) * 0.18;
 
   // squeeze spring: underdamped, so it overshoots and wobbles like jelly
   const target = over ? 1 + 0.05 * Math.sin(t / 130) : 0;
