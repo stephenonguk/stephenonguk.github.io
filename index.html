@@ -212,7 +212,7 @@
     // Play with the smiley, click him to jump into the reel; click the reel to go back to him.
     (function () {
       var card = document.getElementById('reel'), video = document.getElementById('video'), sm = document.getElementById('smiley');
-      var START = 2.67;   // the reel starts at its second shot; the title shot is now the poster on the page
+      var START = 0;   // reel.mp4 is now trimmed to begin on the second shot; the title shot is the poster on the page
       video.addEventListener('ended', function () { video.currentTime = START; video.play(); });   // loop from shot two, not shot one
       var touch = false, armed = false, armT, entering = false;
       var FACE = { cx: 0.502, cy: 0.443, w: 0.421, h: 0.29 };   // the face in the reel's first frame (poster.jpg), as fractions of the card
