@@ -83,6 +83,17 @@ function smileyExplode() {
   }
   boomT = millis(); boomed = true;
 }
+// where the lit part of the ball sits right now, as fractions of the canvas (for the hand-off into the reel)
+function smileyBounds() {
+  img.loadPixels();
+  let x0 = N, x1 = 0, y0 = N, y1 = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (img.pixels[(y * N + x) * 4] > 127) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  return { cx: (x0 + x1 + 1) / 2 / N, cy: (y0 + y1 + 1) / 2 / N, w: (x1 - x0 + 1) / N, h: (y1 - y0 + 1) / N };
+}
+let tintOffUntil = 0;
+function smileyEnter(ms) { holdUntil = millis() + ms; tintOffUntil = holdUntil + 400; jellyV += 0.12; }   // squeeze + lose the hover tint on the way into the reel
 function smileyReset() { boomed = false; parts = []; q = 0; qV = 0; jelly = 0; jellyV = 0; }
 function smileyPress() { jellyV += 0.2; }
 function smileySqueeze(ms) { holdUntil = millis() + ms; jellyV += 0.12; }
@@ -109,7 +120,7 @@ function draw() {
   const soT = 0;   // 'O' surprise face disabled (set from the pointer position to bring it back)
   so += (soT - so) * 0.55;      // snaps in a few frames
 
-  gr += ((over ? 1 : 0) - gr) * 0.18;
+  gr += ((over && t > tintOffUntil ? 1 : 0) - gr) * 0.18;
 
   // squeeze spring: underdamped, so it overshoots and wobbles like jelly
   const target = over ? 1 + 0.05 * Math.sin(t / 130) : 0;
