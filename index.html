@@ -213,7 +213,7 @@
       video.addEventListener('ended', function () { video.currentTime = START; video.play(); });   // loop from shot two, not shot one
       var touch = false, armed = false, armT, entering = false;
       var FACE = { cx: 0.502, cy: 0.443, w: 0.421, h: 0.29 };   // the face in the reel's first frame (poster.jpg), as fractions of the card
-      sm.addEventListener('pointerdown', function (e) { touch = e.pointerType === 'touch'; try { if (video.readyState < 2) { var wp = video.play(); if (wp && wp.then) wp.then(function () { video.pause(); video.currentTime = START; }).catch(function () {}); } else video.currentTime = START; } catch (_) {} });
+      sm.addEventListener('pointerdown', function (e) { touch = e.pointerType === 'touch'; try { video.muted = true; var wp = video.play(); if (wp && wp.catch) wp.catch(function () {}); } catch (_) {}   // iOS only loads / allows play inside a touch: start it hidden now, seek to shot two at the cut });
       if (window.matchMedia('(hover: none)').matches) document.getElementById('hint').textContent = 'Squeeze for fresh reel';
       sm.addEventListener('click', function () {
         if (entering) return;
@@ -223,7 +223,7 @@
         if (touch && window.smileySqueeze) { smileySqueeze(700); delay = 700; }
         setTimeout(function () {
         card.classList.add('zoom');
-        video.pause(); video.currentTime = START;   // pre-seek so the first frame is decoded before the cut
+        video.currentTime = START;   // pre-seek (it keeps playing hidden so iOS Safari has the data)
         if (window.smileyZoom) smileyZoom(1500);
         // 1) he inflates to nearly the full card width  2) peak  3) crash zoom back: scales down + deflates fast  4) hard cut to the reel (he is trapped in the computer)
         var t0 = performance.now(), SLOW = 800, HOLD = 40, FR = 1000 / 24;
