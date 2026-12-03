@@ -210,7 +210,10 @@
       sm.addEventListener('click', function () {
         if (entering) return;
         entering = true;
-        // slow zoom while he squeezes wide (like the first frames of the reel), then a quick crash zoom, then a hard cut to the video
+        // on touch he first squishes into the yellow hourglass, then the zoom up / crash down plays
+        var delay = 0;
+        if (touch && window.smileySqueeze) { smileySqueeze(700); delay = 700; }
+        setTimeout(function () {
         card.classList.add('zoom');
         video.pause(); video.currentTime = START;   // pre-seek so the first frame is decoded before the cut
         if (window.smileyZoom) smileyZoom(1500);
@@ -231,6 +234,7 @@
           }
           requestAnimationFrame(step);
         })(t0);
+        }, delay);
       });
       document.getElementById('hint').addEventListener('click', function () { sm.click(); });
       video.addEventListener('click', function () {
