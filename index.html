@@ -216,8 +216,8 @@
       video.addEventListener('ended', function () { video.currentTime = START; video.play(); });   // loop from shot two, not shot one
       var touch = false, armed = false, armT, entering = false;
       var FACE = { cx: 0.502, cy: 0.443, w: 0.421, h: 0.29 };   // the face in the reel's first frame (poster.jpg), as fractions of the card
-      sm.addEventListener('pointerdown', function (e) { touch = e.pointerType === 'touch'; try { video.muted = true; var wp = video.play(); if (wp && wp.catch) wp.catch(function () {}); } catch (_) {}
-      });   // iOS only loads / allows play inside a touch: start it hidden now, seek to shot two at the cut
+      sm.addEventListener('pointerdown', function (e) { touch = e.pointerType === 'touch'; try { video.muted = true; var wp = video.play(); if (wp && wp.then) wp.then(function () { video.pause(); video.currentTime = START; }).catch(function () {}); } catch (_) {}
+      });   // iOS only loads / allows play inside a touch: unlock it now (play then pause on shot two), so the cut can start from there
       if (window.matchMedia('(hover: none)').matches) document.getElementById('hint').textContent = 'Squeeze for fresh reel';
       sm.addEventListener('click', function () {
         if (entering) return;
@@ -227,7 +227,7 @@
         if (touch && window.smileySqueeze) { smileySqueeze(700); delay = 700; }
         setTimeout(function () {
         card.classList.add('zoom');
-        video.currentTime = START;   // pre-seek (it keeps playing hidden so iOS Safari has the data)
+        video.pause(); video.currentTime = START;   // pre-seek so shot two is decoded and waiting
         if (window.smileyZoom) smileyZoom(1500);
         // 1) he inflates to nearly the full card width  2) peak  3) crash zoom back: scales down + deflates fast  4) hard cut to the reel (he is trapped in the computer)
         var t0 = performance.now(), SLOW = 800, HOLD = 40, FR = 1000 / 24;
@@ -243,7 +243,7 @@
           }
           else {
             window.faceZoomX = window.faceZoomY = 1; window.faceSmear = 0; window.typeCrash = 1; window.typeSmear = 0; window.smileyInflate(0); if (window.smileySad) smileySad(false); card.classList.remove('zoom');
-            card.classList.add('go'); card.classList.add('in'); if (Math.abs(video.currentTime - START) > 0.3) video.currentTime = START; var pp = video.play(); if (pp && pp.catch) pp.catch(function () {}); entering = false;
+            card.classList.add('go'); card.classList.add('in'); if (Math.abs(video.currentTime - START) > 0.05) video.currentTime = START; var pp = video.play(); if (pp && pp.catch) pp.catch(function () {}); entering = false;
             void video.offsetWidth;
             if (video.animate) video.animate([{ transform: 'scale(1)' }, { transform: 'scale(.85)', offset: .5, easing: 'ease-in-out' }, { transform: 'scale(1)' }], { duration: 250, easing: 'cubic-bezier(.2,0,.2,1)' });   // scale push on the reel: 100 > 85 > 100 over ~6 frames
             return;
