@@ -120,6 +120,7 @@
   .card:not(.in):hover + #hint, #hint:hover { --hs: 1.3; opacity: 1; }
   .card .type { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
   .card.go .type { display: none; }
+  .card.zoom { clip-path: inset(0 round 12px); }
   .card.in #smiley { opacity: 0; transition: none; pointer-events: none; }   /* hard cuts both ways, no fades */
   .card.in + #hint { opacity: 0; pointer-events: none; }
   .card.in { cursor: pointer; }
@@ -207,10 +208,23 @@
       sm.addEventListener('pointerdown', function (e) { touch = e.pointerType === 'touch'; });
       if (window.matchMedia('(hover: none)').matches) document.getElementById('hint').textContent = 'Squeeze for fresh reel';
       sm.addEventListener('click', function () {
-        if (touch && window.smileySqueeze) smileySqueeze(600);   // one tap: squeeze and go
         if (entering) return;
         entering = true;
-        card.classList.add('go'); card.classList.add('in'); video.currentTime = START; video.play(); entering = false;   // straight cut, no transition
+        // slow zoom while he squeezes wide (like the first frames of the reel), then a quick crash zoom, then a hard cut to the video
+        card.classList.add('zoom');
+        if (window.smileyEnter) smileyEnter(1100);
+        var t0 = performance.now(), SLOW = 1000, CRASH = 170;
+        (function step(now) {
+          var t = now - t0;
+          if (t < SLOW) { var u = t / SLOW; window.faceZoom = 1 + 0.9 * u * u * (3 - 2 * u); }
+          else if (t < SLOW + CRASH) { var v = (t - SLOW) / CRASH; window.faceZoom = 1.9 + 11 * v * v * v; }
+          else {
+            window.faceZoom = 1; card.classList.remove('zoom');
+            card.classList.add('go'); card.classList.add('in'); video.currentTime = START; video.play(); entering = false;
+            return;
+          }
+          requestAnimationFrame(step);
+        })(t0);
       });
       document.getElementById('hint').addEventListener('click', function () { sm.click(); });
       video.addEventListener('click', function () { if (window.smileyReset) smileyReset(); card.classList.remove('in'); card.classList.remove('go'); sm.style.transform = ''; video.pause(); video.currentTime = 0; });
@@ -253,7 +267,7 @@
         hint.style.setProperty('--ey', (3 - py * 2.5).toFixed(2) + 'px');
         // depth inside the reel: the type sits far back and slides against the cursor, the face floats forward and slides with it
         if (typeEl) typeEl.style.transform = 'translate(' + (-nx * 22).toFixed(2) + 'px,' + (-ny * 22).toFixed(2) + 'px)';
-        if (faceEl) faceEl.style.transform = 'translate(' + (nx * 9).toFixed(2) + 'px,' + (ny * 9).toFixed(2) + 'px) translateY(-6%)';
+        if (faceEl) faceEl.style.transform = 'translate(' + (nx * 9).toFixed(2) + 'px,' + (ny * 9).toFixed(2) + 'px) translateY(-6%) scale(' + (window.faceZoom || 1).toFixed(3) + ')';
         layers.forEach(function (l, i) {
           // f: 1 = pushed forward, -1 = receded, 0 = rest (eased)
           var target = active < 0 ? 0 : (active === i ? 1 : -1);
