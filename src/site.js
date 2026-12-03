@@ -188,19 +188,24 @@
       var lx = null, ly = null, side = 0, bx = null, by = null, sl = null;
       function bez(x1, y1, x2, y2, x) { var lo = 0, hi = 1, u = x; for (var n = 0; n < 24; n++) { u = (lo + hi) / 2; var bx_ = 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u; if (bx_ < x) lo = u; else hi = u; } return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u; }
       function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-      // classic cartoon tail: both edges bow the same way into a curled horn that ends in a point
+      // classic cartoon tail: one curved, tapering stroke from the bubble to his mouth with a round cap at the end (no sharp twist)
       function tailPts(e0, e1, by0, bv, tx, ty) {
-        var mx = (e0 + e1) / 2, dx = tx - mx, dy = ty - by0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;   // unit perpendicular
-        var s = dx >= 0 ? 1 : -1, k = Math.min(L * 0.32, 26) * s;
-        var A = [e0, by0], B = [e1, bv - 2], out = [];
-        function curve(p, bow, rev) {
-          var cxp = (p[0] + tx) / 2 + nx * bow, cyp = (p[1] + ty) / 2 + ny * bow, pts = [];
-          for (var i = 0; i <= 8; i++) { var t = i / 8, u = 1 - t; pts.push([u * u * p[0] + 2 * u * t * cxp + t * t * tx, u * u * p[1] + 2 * u * t * cyp + t * t * ty]); }
-          return rev ? pts.reverse() : pts;
+        var mx = (e0 + e1) / 2, hw0 = Math.abs(e1 - e0) / 2, r = 4.5;
+        var dx = tx - mx, dy = ty - by0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, s = dx >= 0 ? 1 : -1;
+        var k = Math.min(L * 0.3, 24) * s, ux = dx / L, uy = dy / L;
+        var ex = tx - ux * r, ey = ty - uy * r;          // centre of the round end, so the cap just reaches the tip
+        var cx = (mx + ex) / 2 + nx * k, cy = (by0 + ey) / 2 + ny * k, left = [], right = [], N = 12, tgx = 0, tgy = 1;
+        for (var i = 0; i <= N; i++) {
+          var t = i / N, u = 1 - t;
+          var px = u * u * mx + 2 * u * t * cx + t * t * ex, py = u * u * by0 + 2 * u * t * cy + t * t * ey;
+          var vx = 2 * u * (cx - mx) + 2 * t * (ex - cx), vy = 2 * u * (cy - by0) + 2 * t * (ey - cy), vl = Math.hypot(vx, vy) || 1;
+          tgx = vx / vl; tgy = vy / vl;
+          var w = hw0 + (r - hw0) * Math.pow(t, 0.7);   // tapers from the bubble's width down to the cap radius
+          left.push([px - tgy * w, py + tgx * w]); right.push([px + tgy * w, py - tgx * w]);
         }
-        out = curve(A, k, false).concat(curve(B, k * 0.35, true));
-        out.push([e1, by0]);
-        return out;
+        var cap = [], a0 = Math.atan2(tgx, -tgy);        // from the left side round the end to the right side
+        for (var j = 1; j < 8; j++) { var an = a0 - Math.PI * j / 8; cap.push([ex + Math.cos(an) * r, ey + Math.sin(an) * r]); }
+        return left.concat(cap, right.reverse());
       }
       (function frame() {
         var mf = window.mouthFrac;
