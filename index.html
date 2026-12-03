@@ -237,7 +237,8 @@
         if (window.smileyZoom) smileyZoom(1400);
         card.classList.remove('in'); card.classList.remove('go'); card.classList.add('zoom');
         window.smileyInflate(1); window.faceZoomX = window.faceZoomY = 12;
-        var t0 = performance.now(), DOWN = 110, DEFL = 650;
+        sm.style.transform = 'translateY(-6%) scale(12, 12)';   // blown up on the very first frame
+        if (window.redraw) redraw();                              // and the canvas already holds the inflated face        var t0 = performance.now(), DOWN = 110, DEFL = 650;
         (function step(now) {
           var t = now - t0;
           if (t < DOWN) { var u = t / DOWN, e = 1 - Math.pow(1 - u, 4); window.faceZoomX = window.faceZoomY = 12 + (1.08 - 12) * e; }
