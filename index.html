@@ -69,8 +69,6 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap"></noscript>
 <link rel="stylesheet" href="style.min.css?v=2">
-<script defer src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js"></script>
-<script defer src="smiley.min.js?v=51"></script>
 <script data-goatcounter="https://stephenong.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -86,7 +84,7 @@
 
   <div class="stage">
     <div class="card" id="reel">
-      <video id="video" src="reel.mp4" poster="poster.jpg" muted playsinline preload="none" aria-label="Stephen Ong mini reel"><track kind="captions" src="captions.vtt" srclang="en" label="No dialogue (silent reel)"></video>
+      <video id="video" src="reel.mp4" muted playsinline preload="none" aria-label="Stephen Ong mini reel"><track kind="captions" src="captions.vtt" srclang="en" label="No dialogue (silent reel)"></video>
       <div class="type" aria-hidden="true"><img class="th t1" src="type.png" alt=""></div>
       <div id="smiley" role="button" aria-label="Play with the smiley, click to enter the reel"></div><div class="type top" aria-hidden="true"><img class="th t2" src="type.png" alt=""></div>
     </div>
@@ -98,7 +96,15 @@
   <a class="portfolio" href="https://pitch.com/v/stephenong-psuyq8" aria-label="View Stephen Ong's motion design portfolio" rel="me">Portfolio➜</a>
 
 
-  <script defer src="site.min.js?v=3"></script>
+  <script>
+    // Paint the page first, then bring in p5 and the scripts one after another (they're heavy on slow phones).
+    (function () {
+      // smiley.js first: p5 only starts its global mode if setup() already exists when it loads
+      var q = ['smiley.min.js?v=52', 'https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js', 'site.min.js?v=5'];
+      function next() { var u = q.shift(); if (!u) return; var s = document.createElement('script'); s.src = u; s.onload = next; document.body.appendChild(s); }
+      requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(next, 100); }); });
+    })();
+  </script>
 
 
 

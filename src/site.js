@@ -6,7 +6,7 @@
 (function () {
   var v = document.getElementById('video'), card = document.getElementById('reel');
   if (!v || !card) return;
-  function warm() { if (v.preload !== 'auto' && v.paused && !card.classList.contains('in')) { v.preload = 'auto'; v.load(); } }
+  function warm() { if (v.preload !== 'auto' && v.paused && !card.classList.contains('in')) { v.poster = 'poster.jpg'; v.preload = 'auto'; v.load(); } }
   if (document.readyState === 'complete') setTimeout(warm, 1500); else window.addEventListener('load', function () { setTimeout(warm, 1500); });
 })();
 
