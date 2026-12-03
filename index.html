@@ -115,6 +115,7 @@
   #smiley { cursor: pointer; touch-action: manipulation; }
   #smiley canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated; display: block; }
   #hint { position: relative; display: block; width: max-content; margin: 22px auto 0; cursor: pointer; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: perspective(420px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hs)); transform-origin: 50% 60%; padding: 19px 18px; border-radius: 0; background: #fff; color: #000; overflow: visible; font-size: 19.3px; font-weight: 700; white-space: nowrap; pointer-events: auto; opacity: 1;  transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
+  #hint.back, #hint.back:hover { --hs: .86 !important; opacity: .25 !important; background: #fff !important; }
   #hint { isolation: isolate; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s, background .2s; }
   .card:not(.in):hover + #hint, #hint:hover { background: #ffd60a; }
   #hint i { display: inline-block; font-style: normal; white-space: pre; transform-origin: 50% 55%; will-change: transform; }
@@ -322,6 +323,7 @@
         if (faceEl) faceEl.style.transform = 'translate(' + (lf.x * 9).toFixed(2) + 'px,' + (lf.y * 9).toFixed(2) + 'px) translateY(-6%) scale(' + (window.faceZoomX || 1).toFixed(3) + ',' + (window.faceZoomY || 1).toFixed(3) + ')';
         layers.forEach(function (l, i) {
           // f: 1 = pushed forward, -1 = receded, 0 = rest (eased)
+          if (i === 0) hint.classList.toggle('back', active > 0);   // the squeeze button knocks back when the intro or Portfolio is hovered
           var target = active < 0 ? 0 : (active === i ? 1 : -1);
           l.f += (target - l.f) * 0.09;
           var fwd = Math.max(l.f, 0), back = Math.max(-l.f, 0);
