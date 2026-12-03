@@ -117,6 +117,3 @@
   }
 
 #hint.off { pointer-events: none; }
-
-/* TEMP: speech bubble hidden - delete this rule to bring it back */
-#hint, #tail { display: none !important; }
