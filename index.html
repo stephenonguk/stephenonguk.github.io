@@ -258,7 +258,8 @@
           }
           else {
             window.faceZoomX = window.faceZoomY = 1; window.faceSmear = 0; window.typeCrash = 1; window.typeSmear = 0; window.smileyInflate(0); if (window.smileySad) smileySad(false); card.classList.remove('zoom');
-            card.classList.add('go'); card.classList.add('in'); if (Math.abs(video.currentTime - START) > 0.05) video.currentTime = START; var pp = video.play(); if (pp && pp.catch) pp.catch(function () { document.addEventListener('pointerdown', function () { video.play(); }, { once: true }); });   // Low Power Mode blocks autoplay: the next tap starts it entering = false;
+            card.classList.add('go'); card.classList.add('in'); if (Math.abs(video.currentTime - START) > 0.05) video.currentTime = START; var pp = video.play(); if (pp && pp.catch) pp.catch(function () { document.addEventListener('pointerdown', function () { video.play(); }, { once: true }); });   // Low Power Mode blocks autoplay: the next tap starts it
+            entering = false;
             void video.offsetWidth;
             if (video.animate) video.animate([{ transform: 'scale(1)' }, { transform: 'scale(.85)', offset: .5, easing: 'ease-in-out' }, { transform: 'scale(1)' }], { duration: 250, easing: 'cubic-bezier(.2,0,.2,1)' });   // scale push on the reel: 100 > 85 > 100 over ~6 frames
             return;
