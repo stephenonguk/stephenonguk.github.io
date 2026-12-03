@@ -88,7 +88,8 @@
   .intro .clients { margin-top: .35em; }
   .intro .more { display: grid; grid-template-rows: 1fr; }
   .intro .more > div { overflow: hidden; min-height: 0; }
-  .links { margin: 16px 0 0; color: #fff; }
+  .links { margin: 28px 0 0; color: #fff; }
+  .links svg { width: 39px; height: 39px; }   /* 50% bigger than before */
   .links a { color: inherit; }
   .intro .peek { display: none; }
   @media (min-width: 1100px) and (hover: hover) {
@@ -102,7 +103,7 @@
   .intro a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
   .links a.mail { display: inline-block; text-decoration: none; line-height: 0; transition: transform .2s, color .2s; }
   .links a.mail:hover { transform: scale(1.15); color: #ffd60a; }
-  .links { display: flex; gap: 14px; align-items: center; }
+  .links { display: flex; gap: 22px; align-items: center; }
   .links a.social { display: inline-block; color: #fff; text-decoration: none; line-height: 0; transition: transform .2s, color .2s; }
   .links a.social:hover { transform: scale(1.15); color: #ffd60a; }
   body { position: relative; }
@@ -164,7 +165,7 @@
     /* the reel itself sits dead centre in the window, the button hangs below it */
     .stage { position: relative; }
   }
-  @media (min-width: 1100px) { .stage .links { position: absolute; left: 0; right: 0; top: 100%; margin-top: 18px; justify-content: center; } }
+  @media (min-width: 1100px) { .stage .links { position: absolute; left: 0; right: 0; top: 100%; margin-top: 36px; justify-content: center; } }
   @media (min-width: 1100px) { .portfolio { font-size: 28px; padding: 18px 32px; } }   /* a bigger Portfolio button on desktop so it isn't lost out on the right */
   @media (min-width: 1100px) { body { padding: 24px 40px; } .card { width: min(100%, 760px, calc(100svh - 130px)); margin-inline: auto; } }   /* on short windows the smiley shrinks to fit instead of cropping */
   @media (max-width: 1099px) {
