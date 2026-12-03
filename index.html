@@ -104,9 +104,9 @@
   .card.go video { opacity: 1; }
   #smiley { cursor: pointer; touch-action: manipulation; transition: opacity .3s ease, transform .15s cubic-bezier(.3, 0, .1, 1); }
   #smiley canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated; display: block; }
-  #hint { position: absolute; left: 50%; bottom: 12px; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: translateX(-50%) perspective(420px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hs)); transform-origin: 50% 60%; padding: 6px 14px; border-radius: 999px; background: #000; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; pointer-events: none; opacity: .6; box-shadow: 0 0 0 1px #fff, calc(var(--ex) * .25) calc(var(--ey) * .25) 0 #fff, calc(var(--ex) * .5) calc(var(--ey) * .5) 0 #fff, calc(var(--ex) * .75) calc(var(--ey) * .75) 0 #fff, var(--ex) var(--ey) 0 #fff; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
+  #hint { position: absolute; left: 50%; bottom: 22px; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: translateX(-50%) perspective(420px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hs)); transform-origin: 50% 60%; padding: 6px 14px; border-radius: 999px; background: #000; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; pointer-events: none; opacity: .6; box-shadow: 0 0 0 1px #fff, calc(var(--ex) * .25) calc(var(--ey) * .25) 0 #fff, calc(var(--ex) * .5) calc(var(--ey) * .5) 0 #fff, calc(var(--ex) * .75) calc(var(--ey) * .75) 0 #fff, var(--ex) var(--ey) 0 #fff; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
   #hint { isolation: isolate; }
-  .card:not(.in):hover #hint { --hs: 1.88; opacity: 1; }
+  .card:not(.in):hover #hint { --hs: 1.45; opacity: 1; }
   .card.in #smiley { opacity: 0; transition: opacity .25s ease; pointer-events: none; }
   .card.in #hint { opacity: 0; }
   .card.in { cursor: pointer; }
