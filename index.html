@@ -183,7 +183,7 @@
     <div class="card" id="reel">
       <video id="video" src="reel.mp4" poster="poster.jpg" muted loop playsinline preload="auto" aria-label="Stephen Ong mini reel"></video>
       <div id="smiley" aria-label="Play with the smiley, click to enter the reel"></div>
-      <div id="hint"><svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg><span>Squeeze for fresh reel</span></div>
+      <div id="hint">Squeeze for fresh reel</div>
     </div>
   </div>
 
@@ -278,28 +278,5 @@
     })();
   </script>
 
-  <script>
-    // dense messy scribble that fills the button area; three variants flicker for a hand-drawn "boil"
-    (function () {
-      var svg = document.querySelector('#hint svg'); if (!svg) return;
-      for (var v = 0; v < 6; v++) {
-        // kid-style scribble: a fast looping random walk with momentum that bounces around a region a bit bigger than the button
-        var R = function (lo, hi) { return lo + Math.random() * (hi - lo); };
-        var X0 = -12, X1 = 112, Y0 = -22, Y1 = 52;
-        var x = R(0, 100), y = R(0, 30), ang = R(0, 6.28), pts = [];
-        for (var n = 0; n < 150; n++) {
-          ang += R(-1.5, 1.5);                        // wobbly turns => loops
-          var sp = R(9, 20);
-          x += Math.cos(ang) * sp; y += Math.sin(ang) * sp * .7;
-          if (x < X0 || x > X1) { ang = Math.PI - ang; x = Math.max(X0, Math.min(X1, x)); }
-          if (y < Y0 || y > Y1) { ang = -ang; y = Math.max(Y0, Math.min(Y1, y)); }
-          pts.push([x, y]);
-        }
-        var d = 'M' + pts[0][0] + ' ' + pts[0][1];
-        for (var m = 1; m < pts.length - 1; m++) { d += ' Q ' + pts[m][0] + ' ' + pts[m][1] + ' ' + (pts[m][0] + pts[m + 1][0]) / 2 + ' ' + (pts[m][1] + pts[m + 1][1]) / 2; }
-        var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); svg.appendChild(p);
-      }
-    })();
-  </script>
 </body>
 </html>
