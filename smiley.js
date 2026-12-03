@@ -166,7 +166,7 @@ function draw() {
 
 function render(sx, sy, q, t) {
   img.loadPixels();
-  const px = img.pixels, R = N * SPHERE * (1 + 0.72 * infl), c = N / 2;
+  const px = img.pixels, R = N * SPHERE * (1 + 0.52 * infl), c = N / 2;
   const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
 
   // ---- face expression for this frame (driven by the squeeze) ----
@@ -182,7 +182,7 @@ function render(sx, sy, q, t) {
     smile.push(x, y);
   }
   const smileR = SMILE_R * (1 - 0.12 * qc) * (1 - so) + 0.21 * so;    // ...while the brush fattens into the O
-  const wide = 1 + 0.07 * q + 0.22 * infl, tall = sy * (1 + STRETCH * q);
+  const wide = 1 + 0.07 * q + 0.10 * infl, tall = sy * (1 + STRETCH * q);
 
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
@@ -198,7 +198,7 @@ function render(sx, sy, q, t) {
       if (infl > 0.001) {   // inflating: the sphere squares off like he is being pushed into a box, with a slow blobby wobble
         const pw = 2 + 2.4 * infl, ax = Math.abs(Xd), ay = Math.abs(Yd);
         let rr = Math.pow(Math.pow(ax, pw) + Math.pow(ay, pw), 1 / pw);
-        rr *= 1 + 0.06 * infl * Math.sin(3 * Math.atan2(Yd, Xd) + t / 260) + 0.04 * infl * Math.sin(2 * Math.atan2(Yd, Xd) - t / 340);
+        rr *= 1 + 0.045 * infl * Math.sin(3 * Math.atan2(Yd, Xd) + t / 260) + 0.03 * infl * Math.sin(2 * Math.atan2(Yd, Xd) - t / 340);
         r2 = rr * rr;
       }
 
