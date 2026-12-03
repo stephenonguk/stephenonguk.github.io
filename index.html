@@ -199,12 +199,7 @@
       sm.addEventListener('pointerdown', function (e) { touch = e.pointerType === 'touch'; });
       if (window.matchMedia('(hover: none)').matches) document.getElementById('hint').textContent = 'Squeeze for fresh reel';
       sm.addEventListener('click', function () {
-        if (touch && !armed) {          // first tap squeezes him, second tap enters
-          armed = true; clearTimeout(armT); armT = setTimeout(function () { armed = false; }, 2500);
-          if (window.smileySqueeze) smileySqueeze(1200);
-          return;
-        }
-        armed = false;
+        if (touch && window.smileySqueeze) smileySqueeze(600);   // one tap: squeeze and go
         if (entering) return;
         entering = true; card.classList.add('go');   // reel's first frame (STEPHEN / ONG) shows straight away behind him
         // he squeezes into the hourglass, shrinks and slides to where the face sits in the reel's first frame, then the reel takes over
