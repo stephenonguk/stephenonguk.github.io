@@ -89,6 +89,7 @@
   .intro .more { display: grid; grid-template-rows: 1fr; }
   .intro .more > div { overflow: hidden; min-height: 0; }
   .links { margin: 0; color: #fff; }
+  .links a { color: inherit; }
   .intro .peek { display: none; }
   @media (min-width: 1100px) and (hover: hover) {
     .intro .peek { display: block; height: 28px; margin-top: .5em; color: #ffd60a; overflow: hidden; transition: opacity .5s ease, height .7s cubic-bezier(.45, .05, .25, 1), margin .7s cubic-bezier(.45, .05, .25, 1); }
@@ -157,7 +158,7 @@
     .stage { position: relative; }
     #hint { position: absolute; left: 50%; top: calc(100% + 6px); margin: 0; transform: translateX(-50%) perspective(420px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hs)); }
   }
-  @media (min-width: 1100px) { .links { position: fixed; left: 72px; bottom: 24px; z-index: 5; } }   /* pinned to the bottom-left of the window on desktop */
+  @media (min-width: 1100px) { .links { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 5; } }   /* pinned to the bottom-left of the window on desktop */
   @media (min-width: 1100px) { body { padding: 24px 40px; } .card { width: min(100%, calc(100svh - 130px)); margin-inline: auto; } }   /* on short windows the smiley shrinks to fit instead of cropping */
   @media (max-width: 1099px) {
     body { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 24px; padding: 24px 20px 40px; align-content: start; }
