@@ -366,7 +366,10 @@
       function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
       (function frame() {
         var mf = window.mouthFrac;
-        if (mf && !card.classList.contains('in') && h.offsetWidth) {
+        if (card.classList.contains('zoomout')) {
+          h.style.visibility = tl.style.visibility = 'hidden'; lx = ly = bx = by = sl = null;   // the face is crashing back in: hold the bubble back, then snap it into place
+        } else if (mf && !card.classList.contains('in') && h.offsetWidth) {
+          if (h.style.visibility) h.style.visibility = tl.style.visibility = '';
           var s = st.getBoundingClientRect(), r = sm.getBoundingClientRect(), W = h.offsetWidth, H = h.offsetHeight;
           var tx = r.left - s.left + mf.x * r.width, ty = r.top - s.top + mf.y * r.height;
           if (lx === null) { lx = tx; ly = ty; }
