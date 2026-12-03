@@ -186,9 +186,10 @@
       var tx = 0, ty = 0, cx = 0, cy = 0;
       var layers = [
         { el: document.getElementById('reel'),       drift: 0,  tilt: 1,    f: 0, z: 0 },
-        { el: document.querySelector('.intro'),      drift: 10, tilt: 0.7, f: 0, z: 0, rest: -50, dy: 16, grow: 0.28 },
-        { el: document.querySelector('.portfolio'),  drift: 14, tilt: 0.7,  f: 0, z: 0, grow: 0.28 }
+        { el: document.querySelector('.intro'),      drift: 10, tilt: 0.7, f: 0, z: 0, rest: -50, dy: 16, grow: 0.28, inward: 1 },
+        { el: document.querySelector('.portfolio'),  drift: 14, tilt: 0.7,  f: 0, z: 0, grow: 0.28, inward: -1 }
       ];
+      var wide = window.matchMedia('(min-width: 768px)');   // side by side: side pieces only lean inward, toward the reel
       var active = -1;              // index of the hovered layer, or -1
       layers.forEach(function (l, i) {
         l.el.addEventListener('pointerenter', function () { active = i; });
@@ -211,10 +212,12 @@
           var fwd = Math.max(l.f, 0), back = Math.max(-l.f, 0);
           var z = fwd * 70 - back * 150 + (l.rest || 0) * (1 - fwd);
           var scale = 1 + fwd * (l.grow || 0.05) - back * 0.05;
+          var ry = cy * l.tilt;
+          if (l.inward && wide.matches) ry = Math.abs(ry) * l.inward;   // +: inner (right) edge recedes
           l.el.style.opacity = (1 - back * 0.75).toFixed(3);        // receded layers knock out
           l.el.style.transform = 'perspective(900px) translate(' + (-nx * l.drift).toFixed(2) + 'px,' +
             (-ny * l.drift * 0.7 + (l.dy || 0)).toFixed(2) + 'px) translateZ(' + z.toFixed(1) + 'px) scale(' + scale.toFixed(3) +
-            ') rotateX(' + (cx * l.tilt).toFixed(2) + 'deg) rotateY(' + (cy * l.tilt).toFixed(2) + 'deg)';
+            ') rotateX(' + (cx * l.tilt).toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
         });
         requestAnimationFrame(frame);
       })();
