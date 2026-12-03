@@ -31,8 +31,9 @@
       "@type": "Person",
       "@id": "https://stephenong.co.uk/#person",
       "name": "Stephen Ong",
-      "jobTitle": "Freelance Senior Motion Designer",
-      "description": "Stephen Ong is a freelance senior motion designer with 15+ years of experience in animation, motion design and 3D. He works with brands like Notion, YouTube, Discord and Ramp, using After Effects, Cavalry and Blender.",
+      "jobTitle": "Freelance Motion Designer",
+      "alumniOf": { "@type": "CollegeOrUniversity", "name": "Norwich University of the Arts" },
+      "description": "Stephen Ong is a freelance motion designer based in Norwich, UK, currently contracting for Ramp. His previous clients include studios such as Koto and Uncommon, and brands including Notion, Meta, Apple Music and YouTube. His work has been featured on Motionographer, Cartoon Brew and Brands in Motion.",
       "url": "https://stephenong.co.uk/",
       "image": "https://stephenong.co.uk/poster.jpg",
       "email": "mailto:hello@stephenong.co.uk",
@@ -80,10 +81,13 @@
     padding: 24px;
     min-height: 100vh;
   }
-  .intro { justify-self: start; max-width: 100%; font-size: 17px; line-height: 1.4; padding-left: 32px; will-change: transform; transform-origin: 0 50%; }
+  .intro { justify-self: start; width: 100%; font-size: 17px; line-height: 1.4; padding-left: 32px; position: relative; z-index: 2; border-radius: 16px; transition: width .45s cubic-bezier(.2, .8, .2, 1), font-size .45s cubic-bezier(.2, .8, .2, 1), padding .3s, margin .3s, background-color .3s; will-change: transform; transform-origin: 0 50%; }
   .intro p { text-wrap: pretty; }
-  @media (max-width: 767px) and (min-width: 440px) { .intro p:first-child { white-space: nowrap; } }   /* one line in the vertical stack only */
-  .intro p + p { margin-top: 1em; }
+  .intro .more p { margin-top: 1em; }
+  .intro .more p:first-child { margin-top: .35em; }
+  .intro .more { display: grid; grid-template-rows: 1fr; }
+  .intro .more > div { overflow: hidden; min-height: 0; }
+  .intro .links { margin-top: 1em; }
   .intro strong { text-decoration: underline; text-decoration-color: #ffd60a; text-decoration-thickness: 2px; text-underline-offset: 3px; }   /* green underline on the name */
   .intro a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
   .intro a.mail { display: inline-block; text-decoration: none; line-height: 0; transition: transform .2s, color .2s; }
@@ -123,6 +127,15 @@
   @media (min-width: 1100px) { .intro { font-size: 22px; line-height: 1.35; } }
   @media (min-width: 1280px) { .intro { font-size: 28px; line-height: 1.3; } }
   @media (min-width: 1360px) { .intro { font-size: 32px; } }
+  /* desktop with a mouse: just the first line, hover opens the whole bio out bigger over the smiley */
+  @media (min-width: 768px) and (hover: hover) {
+    .intro .more { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+    .intro:hover { width: min(680px, 50vw); z-index: 6; background: #000; padding: 26px 40px 26px 32px; margin: -26px 0; font-size: 16px; }
+    .intro:hover .more { grid-template-rows: 1fr; opacity: 1; }
+  }
+  @media (min-width: 768px) and (hover: hover) and (min-width: 1100px) { .intro:hover { font-size: 18px; } }
+  @media (min-width: 768px) and (hover: hover) and (min-width: 1280px) { .intro:hover { font-size: 20px; } }
+  @media (min-width: 768px) and (hover: hover) and (min-width: 1360px) { .intro:hover { font-size: 22px; } }
   @media (min-width: 768px) { body { padding: 24px 40px; } .portfolio { padding-right: 32px; } }
   @media (max-width: 767px) {
     body { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 24px; padding: 24px 20px 40px; align-content: center; }
@@ -131,7 +144,7 @@
     .intro { justify-self: center; max-width: 440px; font-size: 15px; padding-left: 0; transform-origin: 50% 50%; }
     .portfolio { transform-origin: 50% 50%; }
     .intro .links { justify-content: center; }
-    .intro p + p { max-width: 360px; margin-left: auto; margin-right: auto; text-wrap: balance; }
+    .intro .more p, .intro .lead { max-width: 360px; margin-left: auto; margin-right: auto; text-wrap: balance; }
     .portfolio { justify-self: center; font-size: 30px; }
   }
 </style>
@@ -141,8 +154,12 @@
 </head>
 <body>
   <div class="intro">
-    <p role="heading" aria-level="1"><strong>Stephen&nbsp;Ong</strong> is a freelance senior motion&nbsp;designer.</p>
-    <p>With 15+ years in animation, motion design and 3D, he works with brands like Notion, YouTube, Discord&nbsp;&amp;&nbsp;Ramp, using After Effects, Cavalry and Blender.</p>
+    <p class="lead" role="heading" aria-level="1"><strong>Stephen&nbsp;Ong</strong> is a freelance motion designer, he is currently contracting for&nbsp;RAMP.</p>
+    <div class="more"><div>
+      <p>His previous clients include studios such as Koto and Uncommon, and he's also worked directly with brands including Notion, Meta, Apple Music and&nbsp;YouTube.</p>
+      <p>His work has been featured on Motionographer, Cartoon Brew, Brands in Motion. He has exhibited work at Paris Pompidou Centre, CAVEHOUSE in Seoul, BeComing Art in Jeju and Demo Festival 2026. His latest work will feature in Demo Festival 2027 in&nbsp;January!</p>
+      <p>He graduated from NUA in 2010 with a bachelors degree in Graphic design and he now works remotely from Norwich UK, he enjoys exploring the mountains of Europe, snowboarding and&nbsp;art.</p>
+    </div></div>
     <p class="links"><a class="mail" href="mailto:hello@stephenong.co.uk?subject=hello!" aria-label="Email hello@stephenong.co.uk" title="hello@stephenong.co.uk"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg></a><a class="social" href="https://www.instagram.com/stephenonguk/" target="_blank" rel="me noopener" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg></a><a class="social" href="https://www.linkedin.com/in/makeitmove/" target="_blank" rel="me noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10.5V16M8 7.6v.1M12 16v-5.5M12 12.6c0-1.3 1-2.2 2.3-2.2 1.4 0 2.2.9 2.2 2.4V16"/></svg></a></p>
   </div>
 
@@ -206,7 +223,7 @@
       var tx = 0, ty = 0, cx = 0, cy = 0;
       var layers = [
         { el: document.getElementById('reel'),       drift: 0,  tilt: 1,    f: 0, z: 0 },
-        { el: document.querySelector('.intro'),      drift: 10, tilt: 0.7, f: 0, z: 0, rest: -50, dy: 16, grow: 0.28, inward: 1 },
+        { el: document.querySelector('.intro'),      drift: 10, tilt: 0.7, f: 0, z: 0, rest: -50, dy: 16, grow: 0.02, inward: 1 },
         { el: document.querySelector('.portfolio'),  drift: 14, tilt: 0.7,  f: 0, z: 0, grow: 0.28, inward: -1 }
       ];
       var wide = window.matchMedia('(min-width: 768px)');   // side by side: side pieces only lean inward, toward the reel
