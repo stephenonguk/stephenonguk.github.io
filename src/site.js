@@ -190,7 +190,7 @@
       function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
       // classic cartoon tail: one curved, tapering stroke from the bubble to his mouth with a round cap at the end (no sharp twist)
       function tailPts(e0, e1, by0, bv, tx, ty) {
-        var mx = (e0 + e1) / 2, hw0 = Math.abs(e1 - e0) / 2, r = 4.5;
+        var mx = (e0 + e1) / 2, hw0 = Math.abs(e1 - e0) / 2, r = 2.2;
         var dx = tx - mx, dy = ty - by0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, s = dx >= 0 ? 1 : -1;
         var k = Math.min(L * 0.3, 24) * s, ux = dx / L, uy = dy / L;
         var ex = tx - ux * r, ey = ty - uy * r;          // centre of the round end, so the cap just reaches the tip
@@ -245,8 +245,9 @@
           var hy = r.top - s.top + r.height / 2, Rr = R0 * 0.97, p0x = e0, p0y = bv, dx = lx - p0x, dy = ly - p0y, dl = Math.hypot(dx, dy) || 1;
           dx /= dl; dy /= dl;
           var ox = p0x - hx, oy = p0y - hy, bq = dx * ox + dy * oy, cq = ox * ox + oy * oy - Rr * Rr, disc = bq * bq - cq, tt2 = disc >= 0 ? -bq - Math.sqrt(disc) : dl * 0.5;
-          if (!(tt2 > 14)) tt2 = Math.min(dl * 0.5, 40);
-          var tipx = p0x + dx * tt2, tipy = Math.max(p0y + dy * tt2, bv + 11);
+          if (dy < 0.4) { dy = 0.4; dx = (dx >= 0 ? 1 : -1) * 0.9165; }   // always heads downward, so the length stays constant
+          tt2 = Math.min(44, H * 0.9);   // constant tail length
+          var tipx = p0x + dx * tt2, tipy = p0y + dy * tt2;
           var by0 = bv - 11;   // base buried well inside the bubble (same colour) so tilt / scale can't open a gap
           var px = tailPts(e0, e1, by0, bv, tipx, tipy), xs = px.map(function (p) { return p[0]; }), ys = px.map(function (p) { return p[1]; }), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = by0, y1 = Math.max(Math.max.apply(null, ys), bv);
           tl.style.left = x0.toFixed(1) + 'px'; tl.style.top = y0.toFixed(1) + 'px'; tl.style.width = (x1 - x0).toFixed(1) + 'px'; tl.style.height = (y1 - y0).toFixed(1) + 'px';
