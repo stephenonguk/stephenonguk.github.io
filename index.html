@@ -38,7 +38,7 @@
       "email": "mailto:hello@stephenong.co.uk",
       "knowsAbout": ["Motion design", "Animation", "3D", "After Effects", "Cavalry", "Blender"],
       "makesOffer": { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Freelance motion design" } },
-      "sameAs": ["https://pitch.com/v/stephenong-psuyq8"]
+      "sameAs": ["https://pitch.com/v/stephenong-psuyq8", "https://www.instagram.com/stephenonguk/", "https://www.linkedin.com/in/makeitmove/"]
     },
     {
       "@type": "WebSite",
@@ -88,6 +88,9 @@
   .intro a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
   .intro a.mail { display: inline-block; text-decoration: none; line-height: 0; transition: transform .2s; }
   .intro a.mail:hover { transform: scale(1.15); }
+  .intro .links { display: flex; gap: 14px; align-items: center; }
+  .intro a.social { display: inline-block; color: #fff; text-decoration: none; line-height: 0; transition: transform .2s; }
+  .intro a.social:hover { transform: scale(1.15); }
   body { position: relative; }
   .about { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(560px, calc(100% - 48px)); text-align: center; font-size: 11px; line-height: 1.5; color: #fff; opacity: .4; text-wrap: balance; }
   .stage { width: 100%; }
@@ -122,6 +125,7 @@
     .about { position: static; transform: none; width: 100%; max-width: 360px; }
     .intro { justify-self: center; max-width: 440px; font-size: 15px; padding-left: 0; transform-origin: 50% 50%; }
     .portfolio { transform-origin: 50% 50%; }
+    .intro .links { justify-content: center; }
     .intro p + p { max-width: 360px; margin-left: auto; margin-right: auto; text-wrap: balance; }
     .portfolio { justify-self: center; font-size: 30px; }
   }
@@ -134,7 +138,7 @@
   <div class="intro">
     <p role="heading" aria-level="1"><strong>Stephen&nbsp;Ong</strong> is a freelance senior motion&nbsp;designer.</p>
     <p>With 15+ years in animation, motion design and 3D, he works with brands like Notion, YouTube, Discord&nbsp;&amp;&nbsp;Ramp, using After Effects, Cavalry and Blender.</p>
-    <p><a class="mail" href="mailto:hello@stephenong.co.uk?subject=hello!" aria-label="Email hello@stephenong.co.uk" title="hello@stephenong.co.uk"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg></a></p>
+    <p class="links"><a class="mail" href="mailto:hello@stephenong.co.uk?subject=hello!" aria-label="Email hello@stephenong.co.uk" title="hello@stephenong.co.uk"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg></a><a class="social" href="https://www.instagram.com/stephenonguk/" target="_blank" rel="me noopener" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg></a><a class="social" href="https://www.linkedin.com/in/makeitmove/" target="_blank" rel="me noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10.5V16M8 7.6v.1M12 16v-5.5M12 12.6c0-1.3 1-2.2 2.3-2.2 1.4 0 2.2.9 2.2 2.4V16"/></svg></a></p>
   </div>
 
   <div class="stage">
