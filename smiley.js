@@ -155,7 +155,7 @@ function draw() {
     return;
   }
   render(sx, sy, q, t);
-  background(0);
+  clear();   // transparent: only the lit pixels draw, so nothing black covers the reel underneath
   image(img, 0, 0, width, height);
 }
 
@@ -206,7 +206,7 @@ function render(sx, sy, q, t) {
       }
       const k = v / 255;   // lit pixels tint toward the accent on hover
       px[i] = v + (ACCENT[0] * k - v) * gr; px[i + 1] = v + (ACCENT[1] * k - v) * gr; px[i + 2] = v + (ACCENT[2] * k - v) * gr;
-      px[i + 3] = 255;
+      px[i + 3] = v > 0 ? 255 : 0;
     }
   }
   img.updatePixels();
