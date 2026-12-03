@@ -275,23 +275,24 @@
         video.pause(); video.currentTime = 0;
         if (window.smileyReset) smileyReset();
         if (window.smileyZoom) smileyZoom(1400);
-        card.classList.remove('in'); card.classList.remove('go'); card.classList.add('zoomout');
+        card.classList.remove('in'); card.classList.remove('go'); card.classList.add('zoomout'); window.exitHold = true;
         window.smileyInflate(0); window.faceZoomX = window.faceZoomY = 0.25;
         sm.style.transform = 'translateY(-6%) scale(0.25, 0.25)';   // cut straight to the resting face at 25%
         if (window.redraw) redraw();
         var t0 = performance.now(), FR = 42, SETTLE = 500;
         // the entry crash played backwards, in held frames: 25% > 35% > 90% > overshoot 110%, then settle back down and deflate; the type un-stretches in step
-        var ZF = [0.25, 0.35, 0.90, 1.20], SMEAR = [1, 0.7, 0.4, 0], CRASH = [0.9, 0.94, 0.97, 1];
+        var ZF = [0.25, 0.35, 0.90, 1.00], SMEAR = [1, 0.7, 0.4, 0], CRASH = [0.9, 0.94, 0.97, 1];
         (function step(now) {
           var t = now - t0, fi_ = Math.floor(t / FR);
+          if (fi_ >= 4) window.exitHold = false;   // face is up: the bubble pops in now
           if (fi_ < 4) {
             window.faceZoomX = window.faceZoomY = ZF[fi_]; window.smileyInflate(0);
             window.typeSmear = SMEAR[fi_]; window.typeCrash = CRASH[fi_];
           } else if (t < 4 * FR + SETTLE) {
             var w = (t - 4 * FR) / SETTLE, ew = 1 - Math.pow(1 - w, 3);
-            window.faceZoomX = window.faceZoomY = 1.20 + (1 - 1.20) * ew; window.smileyInflate(0);
+            var ov = w < 0.4 ? 1 + 0.2 * (1 - Math.pow(1 - w / 0.4, 3)) : 1.2 - 0.2 * (1 - Math.pow(1 - (w - 0.4) / 0.6, 3)); window.faceZoomX = window.faceZoomY = ov; window.smileyInflate(0);
             window.typeSmear = 0; window.typeCrash = 1;
-          } else { window.faceZoomX = window.faceZoomY = 1; window.typeSmear = 0; window.typeCrash = 1; window.smileyInflate(0); card.classList.remove('zoomout'); entering = false; return; }
+          } else { window.faceZoomX = window.faceZoomY = 1; window.typeSmear = 0; window.typeCrash = 1; window.smileyInflate(0); card.classList.remove('zoomout'); window.exitHold = false; entering = false; return; }
           requestAnimationFrame(step);
         })(t0);
       });
@@ -379,7 +380,7 @@
       function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
       (function frame() {
         var mf = window.mouthFrac;
-        if (card.classList.contains('zoomout')) {
+        if (window.exitHold) {
           h.style.visibility = tl.style.visibility = 'hidden'; h.style.setProperty('--hs', '0'); tl.style.opacity = '0'; lx = ly = bx = by = sl = null;   // the face is crashing back in: hold the bubble back, then snap it into place
         } else if (mf && !card.classList.contains('in') && h.offsetWidth) {
           if (h.style.visibility) {   // back from the reel: pop out of the tail's corner, quick and springy
