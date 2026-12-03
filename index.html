@@ -276,17 +276,22 @@
         if (window.smileyReset) smileyReset();
         if (window.smileyZoom) smileyZoom(1400);
         card.classList.remove('in'); card.classList.remove('go'); card.classList.add('zoomout');
-        window.smileyInflate(1); window.faceZoomX = window.faceZoomY = 12;
-        sm.style.transform = 'translateY(-6%) scale(12, 12)';   // blown up on the very first frame
-        if (window.redraw) redraw();                              // and the canvas already holds the inflated face
-        var t0 = performance.now(), DOWN = 130, DEFL = 260;   // a few frames: crash in to 110%, then settle
+        window.smileyInflate(1); window.faceZoomX = window.faceZoomY = 1.16 * 0.25;
+        sm.style.transform = 'translateY(-6%) scale(0.29, 0.29)';   // cut straight to the inflated face at 25%
+        if (window.redraw) redraw();
+        var t0 = performance.now(), FR = 42, SETTLE = 380;
+        // the entry crash played backwards, in held frames: 25% > 35% > 90% > overshoot 110%, then settle back down and deflate; the type un-stretches in step
+        var ZF = [0.25, 0.35, 0.90, 1.10], SMEAR = [1, 0.7, 0.4, 0], CRASH = [0.9, 0.94, 0.97, 1];
         (function step(now) {
-          var t = now - t0;
-          var rf = Math.min(3, Math.floor(t / 42));   // the type lets go in held frames: stretched > less > less > rest
-          window.typeSmear = [1, 0.6, 0.3, 0][rf]; window.typeCrash = 1;   // the type only un-smears: it must not scale up
-          if (t < DOWN) { var u = t / DOWN, e = 1 - Math.pow(1 - u, 4); window.faceZoomX = window.faceZoomY = 12 + (1.10 - 12) * e; window.smileyInflate(1); }
-          else if (t < DOWN + DEFL) { var w = (t - DOWN) / DEFL, ew = 1 - Math.pow(1 - w, 3); window.faceZoomX = window.faceZoomY = 1.10 - 0.10 * ew; var k = 1 - ew; window.smileyInflate(k * k * (3 - 2 * k)); }
-          else { window.faceZoomX = window.faceZoomY = 1; window.typeSmear = 0; window.typeCrash = 1; window.smileyInflate(0); card.classList.remove('zoomout'); entering = false; return; }
+          var t = now - t0, fi_ = Math.floor(t / FR);
+          if (fi_ < 4) {
+            window.faceZoomX = window.faceZoomY = 1.16 * ZF[fi_]; window.smileyInflate(1);
+            window.typeSmear = SMEAR[fi_]; window.typeCrash = CRASH[fi_];
+          } else if (t < 4 * FR + SETTLE) {
+            var w = (t - 4 * FR) / SETTLE, ew = 1 - Math.pow(1 - w, 3);
+            window.faceZoomX = window.faceZoomY = 1.16 * 1.10 + (1 - 1.16 * 1.10) * ew; var k = 1 - ew; window.smileyInflate(k * k * (3 - 2 * k));
+            window.typeSmear = 0; window.typeCrash = 1;
+          } else { window.faceZoomX = window.faceZoomY = 1; window.typeSmear = 0; window.typeCrash = 1; window.smileyInflate(0); card.classList.remove('zoomout'); entering = false; return; }
           requestAnimationFrame(step);
         })(t0);
       });
