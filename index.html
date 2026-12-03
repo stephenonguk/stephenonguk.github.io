@@ -137,8 +137,6 @@
   .type .t2 { clip-path: inset(50% 0 0 0); transform-origin: 50% 100%; }   /* ONG */
   .card .type.top { z-index: 2; }   /* ONG sits in front of the face, STEPHEN behind it */
   .card.go .type { display: none; }
-  .links { transition: transform .35s cubic-bezier(.2,0,.2,1), opacity .3s; }
-  .card.in ~ .links { transform: translateY(24px); opacity: 0; pointer-events: none; }   /* icons drop back and fade while the reel plays */
   .card.zoomout { clip-path: inset(0 round 12px); }   /* only while he zooms down from huge on exit */
   .card.in #smiley { opacity: 0; transition: none; pointer-events: none; }   /* hard cuts both ways, no fades */
   .card.in + #hint { opacity: 0; pointer-events: none; }
@@ -309,6 +307,7 @@
       var lf = { x: 0, y: 0 }, lt = { x: 0, y: 0 };   // extra lag so the face and the type each trail the cursor a little, at different rates
       var hv = 0, card0 = document.getElementById('reel');   // hover amount: the type draws in toward the head
       var typeEl = document.querySelector('#reel .type'), typeEl2 = document.querySelector('#reel .type.top'), t1El = document.querySelector('#reel .t1'), t2El = document.querySelector('#reel .t2'), faceEl = document.getElementById('smiley');
+      var linksEl = document.querySelector('.links'), lkv = 0;
       var active = -1;              // index of the hovered layer, or -1
       layers.forEach(function (l, i) {
         l.el.addEventListener('pointerenter', function (e) { if (e.pointerType === 'touch') return; active = i; });   // touch has no hover: scrolling past must not knock the other layers back
@@ -353,6 +352,11 @@
             (-ny * l.drift * 0.7 + (l.dy || 0)).toFixed(2) + 'px) translateZ(' + z.toFixed(1) + 'px) scale(' + scale.toFixed(3) +
             ') rotateX(' + (cx * l.tilt).toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
         });
+        if (linksEl) {   // while the reel plays the icons recede like the other side items: pushed back, opacity knocked down
+          lkv += ((card0.classList.contains('in') ? 1 : 0) - lkv) * 0.12;
+          linksEl.style.opacity = (1 - lkv * 0.75).toFixed(3);
+          linksEl.style.transform = lkv > 0.002 ? 'perspective(900px) translateZ(' + (-150 * lkv).toFixed(1) + 'px) scale(' + (1 - 0.05 * lkv).toFixed(3) + ')' : '';
+        }
         requestAnimationFrame(frame);
       })();
     })();
