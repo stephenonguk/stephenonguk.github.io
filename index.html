@@ -113,17 +113,9 @@
   .card.go video { opacity: 1; }
   #smiley { cursor: pointer; touch-action: manipulation; transition: transform .15s cubic-bezier(.3, 0, .1, 1); }
   #smiley canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated; display: block; }
-  #hint { position: absolute; left: 50%; bottom: 22px; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: translateX(-50%) scale(var(--hs)); transform-origin: 50% 60%; padding: 10px 24px; border-radius: 0; background: #fff; color: #000; overflow: visible; font-size: 11px; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 1; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
+  #hint { position: absolute; left: 50%; bottom: 22px; --rx: 0deg; --ry: 0deg; --hs: 1; --ex: 0px; --ey: 3px; transform: translateX(-50%) scale(var(--hs)); transform-origin: 50% 60%; padding: 9px 22px; border-radius: 999px; background: #fff; color: #000; overflow: visible; font-size: 14px; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 1; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
   #hint { isolation: isolate; }
-.card:not(.in):hover #hint { --hs: 1.45; opacity: 1; background: transparent; color: #000; text-shadow: none; }
-  #hint span { position: relative; z-index: 1; }
-  #hint svg { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); opacity: 0; pointer-events: none; overflow: visible; }
-  #hint svg path { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: 0; }
-  .card:not(.in):hover #hint svg { opacity: 1; }
-  .card:not(.in):hover #hint svg path { animation: boil 1s steps(1) infinite; }
-  #hint svg path:nth-child(2) { animation-delay: -.8333s !important; } #hint svg path:nth-child(3) { animation-delay: -.6667s !important; }
-  #hint svg path:nth-child(4) { animation-delay: -.5s !important; } #hint svg path:nth-child(5) { animation-delay: -.3333s !important; } #hint svg path:nth-child(6) { animation-delay: -.1667s !important; }
-  @keyframes boil { 0% { opacity: 1; } 16.67%, 100% { opacity: 0; } }
+  .card:not(.in):hover #hint { --hs: 1.3; opacity: 1; }
   .card.in #smiley { opacity: 0; transition: none; pointer-events: none; }   /* hard cuts both ways, no fades */
   .card.in #hint { opacity: 0; }
   .card.in { cursor: pointer; }
