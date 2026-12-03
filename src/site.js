@@ -261,7 +261,7 @@
       }
       function tick() {
         if (!h.offsetWidth) { requestAnimationFrame(tick); return; }   // hidden (reel playing on mobile)
-        var on = (card.matches(':hover') || h.matches(':hover')) && !card.classList.contains('in');
+        var on = false;   // squeeze removed: the bubble stays a plain round bubble (it still tints yellow and scales on hover via CSS)
         qV += ((on ? 1 + .05 * Math.sin(performance.now() / 130) : 0) - q) * .14 - qV * .20; q += qV;
         if (!cx.length || W !== h.offsetWidth) measure();
         if (Math.abs(q) < .002 && Math.abs(qV) < .002 && !on) {
