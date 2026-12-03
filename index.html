@@ -161,6 +161,7 @@
     /* the reel itself sits dead centre in the window, the button hangs below it */
     .stage { position: relative; }
   }
+  @media (min-width: 1100px) { .portfolio { font-size: 28px; padding: 18px 32px; } }   /* a bigger Portfolio button on desktop so it isn't lost out on the right */
   @media (min-width: 1100px) { body { padding: 24px 40px; } .card { width: min(100%, 760px, calc(100svh - 130px)); margin-inline: auto; } }   /* on short windows the smiley shrinks to fit instead of cropping */
   @media (max-width: 1099px) {
     body { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 24px; padding: 24px 20px 40px; align-content: start; }
