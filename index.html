@@ -168,7 +168,9 @@
     .portfolio { transform-origin: 50% 50%; }
     .intro .links { justify-content: center; }
     .intro .more p, .intro .lead, .intro .clients { max-width: 360px; margin-left: auto; margin-right: auto; text-wrap: balance; }
-    .portfolio { justify-self: center; font-size: 19.3px; }
+    .portfolio { justify-self: center; font-size: 15px; padding: 8px 14px; }
+    #hint { font-size: 15px; padding: 16px 14px; margin-top: 12px; }
+    .card.in + #hint { display: none; }   /* while the reel plays the button's space closes up and Portfolio slides into its place */
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js"></script>
@@ -363,6 +365,7 @@
         return 'polygon(' + top.concat(bot.reverse()).join(',') + ')';
       }
       function tick() {
+        if (!h.offsetWidth) { requestAnimationFrame(tick); return; }   // hidden (reel playing on mobile)
         var on = (card.matches(':hover') || h.matches(':hover')) && !card.classList.contains('in');
         qV += ((on ? 1 + .05 * Math.sin(performance.now() / 130) : 0) - q) * .14 - qV * .20; q += qV;
         if (!cx.length || W !== h.offsetWidth) measure();
