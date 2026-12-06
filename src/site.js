@@ -34,6 +34,7 @@
       sm.addEventListener('click', function () {
         if (entering) return;
         entering = true;
+        if (window.bubbleOut) bubbleOut();   // the speech bubble pops out on the click itself, not at the cut
         // on touch he first squishes into the yellow hourglass, then the zoom up / crash down plays
         var delay = 0;
         if (touch && window.smileySqueeze) { smileySqueeze(700); delay = 700; }
@@ -207,17 +208,37 @@
         for (var j = 1; j < 8; j++) { var an = a0 - Math.PI * j / 8; cap.push([ex + Math.cos(an) * r, ey + Math.sin(an) * r]); }
         return left.concat(cap, right.reverse());
       }
+      var gone = false, anim = 0;   // gone: popped out on click, stays hidden until he's back from the reel; anim: the newest pop in / out, so an older one stops
+      // on click: pop straight out into the tail's corner (a quick swell, then shrink to nothing) instead of waiting for the cut to the reel
+      window.bubbleOut = function () {
+        if (gone) return;
+        gone = true;
+        if (h.style.visibility) return;   // not on screen yet: just keep it from popping in
+        // s0: the size it's drawn at right now (1.3 once hovered, or partway through the hover's spring), read from the live transform rather than the hover's target, so it never jumps
+        var m = getComputedStyle(h).transform, mv = m && m !== 'none' ? m.slice(m.indexOf('(') + 1, -1).split(',').map(parseFloat) : null;
+        var my = ++anim, s0 = (mv ? Math.hypot(mv[0], mv[1], mv.length === 16 ? mv[2] : 0) : 1) || 1, pt0 = performance.now();
+        h.style.transformOrigin = side === -1 ? '100% 100%' : '0% 100%'; h.style.transition = 'none'; tl.style.opacity = '0';   // the tail fades out alongside (0.3s, in the CSS)
+        (function out(now) {   // 100% > 112% > 0 over 0.3s: eases up over the first 30%, then speeds up into the corner
+          if (my !== anim) return;
+          var w = Math.min(1, (now - pt0) / 300);
+          var v = w < 0.3 ? s0 * (1 + 0.12 * bez(0, 0, 0.25, 1, w / 0.3)) : s0 * 1.12 * (1 - bez(0.5, 0, 1, 1, (w - 0.3) / 0.7));
+          h.style.setProperty('--hs', v.toFixed(3));
+          if (w >= 1) { h.style.visibility = tl.style.visibility = 'hidden'; h.style.transition = ''; return; }
+          requestAnimationFrame(out);
+        })(pt0);
+      };
       (function frame() {
         var mf = window.mouthFrac;
         if (window.exitHold) {
-          h.style.visibility = tl.style.visibility = 'hidden'; h.style.setProperty('--hs', '0'); tl.style.opacity = '0'; lx = ly = bx = by = sl = null;   // the face is crashing back in: hold the bubble back, then snap it into place
+          h.style.visibility = tl.style.visibility = 'hidden'; h.style.setProperty('--hs', '0'); tl.style.opacity = '0'; lx = ly = bx = by = sl = null; gone = false;   // the face is crashing back in: hold the bubble back, then snap it into place
         } else if (mf && !card.classList.contains('in') && h.offsetWidth) {
-          if (h.style.visibility) {   // first appearance (index.html starts it hidden, so it never shows unplaced in the corner) or back from the reel: pop out of the tail's corner, quick and springy
+          if (h.style.visibility && !gone) {   // first appearance (index.html starts it hidden, so it never shows unplaced in the corner) or back from the reel: pop out of the tail's corner, quick and springy
             h.style.visibility = tl.style.visibility = '';
             h.style.transformOrigin = side === -1 ? '100% 100%' : '0% 100%';
             tl.style.opacity = ''; h.style.transition = 'none';
-            var pt0 = performance.now();   // pop: 0 > 120% > 100% over 0.5s, keys (in 0, out 100) > (in 75, out 75)
+            var pt0 = performance.now(), my = ++anim;   // pop: 0 > 120% > 100% over 0.5s, keys (in 0, out 100) > (in 75, out 75)
             (function pop(now) {
+              if (my !== anim) return;   // clicked mid-pop: the pop-out has taken over
               var w = Math.min(1, (now - pt0) / 500);
               var v = w < 0.4 ? 1.2 * bez(0, 0, 0.25, 1, w / 0.4) : 1.2 - 0.2 * bez(0.5, 0, 0.25, 1, (w - 0.4) / 0.6);
               if (w >= 1) { h.style.removeProperty('--hs'); h.style.transition = ''; h.style.transformOrigin = ''; return; }
