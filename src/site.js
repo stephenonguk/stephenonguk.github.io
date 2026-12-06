@@ -212,7 +212,7 @@
         if (window.exitHold) {
           h.style.visibility = tl.style.visibility = 'hidden'; h.style.setProperty('--hs', '0'); tl.style.opacity = '0'; lx = ly = bx = by = sl = null;   // the face is crashing back in: hold the bubble back, then snap it into place
         } else if (mf && !card.classList.contains('in') && h.offsetWidth) {
-          if (h.style.visibility) {   // back from the reel: pop out of the tail's corner, quick and springy
+          if (h.style.visibility) {   // first appearance (index.html starts it hidden, so it never shows unplaced in the corner) or back from the reel: pop out of the tail's corner, quick and springy
             h.style.visibility = tl.style.visibility = '';
             h.style.transformOrigin = side === -1 ? '100% 100%' : '0% 100%';
             tl.style.opacity = ''; h.style.transition = 'none';
@@ -279,22 +279,25 @@
         }
         return 'polygon(' + top.concat(bot.reverse()).join(',') + ')';
       }
+      var running = false;
       function tick() {
-        if (!h.offsetWidth) { requestAnimationFrame(tick); return; }   // hidden (reel playing on mobile)
         var on = false;   // squeeze removed: the bubble stays a plain round bubble (it still tints yellow and scales on hover via CSS)
         qV += ((on ? 1 + .05 * Math.sin(performance.now() / 130) : 0) - q) * .14 - qV * .20; q += qV;
-        if (!cx.length || W !== h.offsetWidth) measure();
         if (Math.abs(q) < .002 && Math.abs(qV) < .002 && !on) {
           q = 0; qV = 0;
           if (!rest) { h.style.clipPath = pts(0); L.forEach(function (i) { i.style.transform = ''; }); rest = true; }
-        } else {
-          rest = false;
-          h.style.clipPath = pts(Math.max(q, 0));
-          for (var n = 0; n < L.length; n++) { var g = gs(cx[n]), sy = Math.max(.5, 1 - .2 * q * g + .06 * q * ends(cx[n])); L[n].style.transform = 'scale(' + (1 + .05 * q * g).toFixed(3) + ',' + sy.toFixed(3) + ')'; }
+          running = false; return;   // at rest nothing moves, so stop asking for frames (reading its size every frame forced an extra layout per frame on phones)
         }
+        rest = false;
+        h.style.clipPath = pts(Math.max(q, 0));
+        for (var n = 0; n < L.length; n++) { var g = gs(cx[n]), sy = Math.max(.5, 1 - .2 * q * g + .06 * q * ends(cx[n])); L[n].style.transform = 'scale(' + (1 + .05 * q * g).toFixed(3) + ',' + sy.toFixed(3) + ')'; }
         requestAnimationFrame(tick);
       }
-      (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { measure(); tick(); });
+      function wake() { if (!running) { running = true; requestAnimationFrame(tick); } }   // to bring the squeeze back, call wake() when it starts
+      // the outline is redrawn whenever the bubble changes size (first layout, the web font arriving, a resize)
+      function resized() { if (!h.offsetWidth) return; measure(); wake(); }   // 0 wide: hidden (reel playing on mobile)
+      if (window.ResizeObserver) new ResizeObserver(resized).observe(h); else window.addEventListener('resize', resized);
+      (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(resized);
     })();
   
 

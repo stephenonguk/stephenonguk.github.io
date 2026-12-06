@@ -173,7 +173,9 @@ function draw() {
 }
 
 function render(sx, sy, q, t) {
-  img.loadPixels();
+  // every pixel he can cover is rewritten below and the rest stay clear, so the image is read back only once:
+  // reading it back each frame (getImageData) is a slow GPU readback on phones
+  if (img.pixels.length !== N * N * 4) img.loadPixels();
   const px = img.pixels, R = N * SPHERE * (1 + 0.58 * infl), c = N / 2;
   const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
 
@@ -192,17 +194,31 @@ function render(sx, sy, q, t) {
   }
   const smileR = SMILE_R * (1 - 0.12 * qc) * (1 - so) + 0.21 * so;    // ...while the brush fattens into the O
   const wide = 1 + 0.07 * q + 0.26 * infl, tall = sy * (1 + STRETCH * q);
+  const fz = features(eyeR, eyeHalf, smile, smileR);
+
+  // how far out (in sphere units) the outline can reach: 1 for the ball, a touch more when squared off or wobbling.
+  // Pixels beyond it are always clear, so they're just zeroed instead of shaded one by one (most of the grid, every frame).
+  const wob = infl > 0.001 ? 0.035 * infl : blob > 0.001 ? 0.038 * blob * blob : 0;
+  const lim = wob < 0.5 ? 1.001 / (1 - wob) : Infinity;
 
   for (let y = 0; y < N; y++) {
-    for (let x = 0; x < N; x++) {
-      const i = (y * N + x) * 4;
+    const row = y * N * 4;
+    // screen position -> unit sphere space, with the hourglass pinch folded in (all of it depends only on the row)
+    const Yd = (y + 0.5 - c) / (R * tall);
+    if (!(Math.abs(Yd) < lim)) { px.fill(0, row, row + N * 4); continue; }
+    const g = (Yd - WAIST_Y) / WAIST_W;
+    const w = 1 - PINCH * q * Math.exp(-g * g) + FLARE * q * Yd * Yd;
+    const xs = R * sx * wide * Math.max(w, 0.2), half = lim * Math.abs(xs);
+    let x0 = 0, x1 = N;
+    if (half < N) { x0 = Math.max(0, Math.floor(c - 0.5 - half)); x1 = Math.min(N, Math.ceil(c - 0.5 + half) + 1); }
+    px.fill(0, row, row + x0 * 4); px.fill(0, row + x1 * 4, row + N * 4);
+    const bay = BAYER[y & 3];
+
+    for (let x = x0; x < x1; x++) {
+      const i = row + x * 4;
       let v = 0, feat = false;
 
-      // screen position -> unit sphere space, with the hourglass pinch folded in
-      const Yd = (y + 0.5 - c) / (R * tall);
-      const g = (Yd - WAIST_Y) / WAIST_W;
-      const w = 1 - PINCH * q * Math.exp(-g * g) + FLARE * q * Yd * Yd;
-      const Xd = (x + 0.5 - c) / (R * sx * wide * Math.max(w, 0.2));
+      const Xd = (x + 0.5 - c) / xs;
       let r2 = Xd * Xd + Yd * Yd;
       if (infl > 0.001) {   // inflating: the sphere squares off like he is being pushed into a box, with a slow blobby wobble
         const pw = 2 + 0.55 * infl, ax = Math.abs(Xd), ay = Math.abs(Yd);
@@ -227,12 +243,12 @@ function render(sx, sy, q, t) {
         // like the ONG type: solid white across the top, then a long dither fade to almost nothing at the bottom edge
         const uy = Math.min(1, Math.max(0, (Yd + 1) / 2)), vShade = uy < 0.62 ? 1 : Math.max(0.03, 1 - Math.pow((uy - 0.62) / 0.38, 1.2));
         const shade = sphereShade * (0.45 + 0.55 * vShade);   // sphere lighting stays, the ONG-style fade only takes over low down
-        v = shade > (BAYER[y & 3][x & 3] + 0.5) / 16 ? 255 : 0;
+        v = shade > (bay[x & 3] + 0.5) / 16 ? 255 : 0;
 
         // into object space (undo pitch, then yaw) to find where the features are
         const y1 = Yd * cp + Z * sp, z1 = -Yd * sp + Z * cp;
         const x2 = Xd * cyw - z1 * syw, z2 = Xd * syw + z1 * cyw;
-        if (z2 > 0.04 && isFeature(x2, y1, eyeR, eyeHalf, smile, smileR, so)) { v = 0; feat = true; }   // eyes and mouth stay solid black, the type never shows through them
+        if (z2 > 0.04 && isFeature(x2, y1, fz)) { v = 0; feat = true; }   // eyes and mouth stay solid black, the type never shows through them
       }
       const k = v / 255;   // lit pixels tint toward the accent on hover
       px[i] = v + (ACCENT[0] * k - v) * gr; px[i + 1] = v + (ACCENT[1] * k - v) * gr; px[i + 2] = v + (ACCENT[2] * k - v) * gr;
@@ -242,14 +258,25 @@ function render(sx, sy, q, t) {
   img.updatePixels();
 }
 
-function isFeature(x, y, eyeR, eyeHalf, smile, smileR, so) {
+// this frame's eyes and smile, plus a box around each, so most of the face skips the exact tests
+function features(eyeR, eyeHalf, smile, smileR) {
+  const pad = r => Math.abs(r) * 1.001 + 1e-9;   // boxes err on the big side: they only ever skip pixels that can't hit
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let k = 0; k < smile.length; k += 2) { x0 = Math.min(x0, smile[k]); x1 = Math.max(x1, smile[k]); y0 = Math.min(y0, smile[k + 1]); y1 = Math.max(y1, smile[k + 1]); }
+  const sr = pad(smileR);
+  return { eyeX: EYE_X * (1 + 0.24 * infl), eyeR, eyeLim: pad(eyeR), eyeHalf, smile, rr: smileR * smileR, x0: x0 - sr, x1: x1 + sr, y0: y0 - sr, y1: y1 + sr };
+}
+
+function isFeature(x, y, f) {
   // eyes: vertical pills (blink squashes them flat, the squeeze stretches + pulses them)
-  for (const s of [-1, 1]) {
-    const dy = Math.max(0, Math.abs((y - EYE_Y) / blink) - eyeHalf);
-    if (Math.hypot(x - s * EYE_X * (1 + 0.24 * infl), dy) < eyeR) return true;
+  const dy = Math.max(0, Math.abs((y - EYE_Y) / blink) - f.eyeHalf);
+  if (dy < f.eyeLim) {
+    if (Math.abs(x + f.eyeX) < f.eyeLim && Math.hypot(x + f.eyeX, dy) < f.eyeR) return true;
+    if (Math.abs(x - f.eyeX) < f.eyeLim && Math.hypot(x - f.eyeX, dy) < f.eyeR) return true;
   }
   // smile: thick arc with round ends
-  const rr = smileR * smileR;
+  if (x < f.x0 || x > f.x1 || y < f.y0 || y > f.y1) return false;
+  const smile = f.smile, rr = f.rr;
   for (let k = 0; k < smile.length; k += 2) {
     const dx = x - smile[k], dy = y - smile[k + 1];
     if (dx * dx + dy * dy < rr) return true;
