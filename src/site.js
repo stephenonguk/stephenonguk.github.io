@@ -168,7 +168,7 @@
           var scale = 1 + fwd * (l.grow || 0.05) - back * 0.05;
           var ry = cy * l.tilt;
           if (l.inward && wide.matches) ry = Math.abs(ry) * l.inward;   // +: inner (right) edge recedes
-          l.el.style.opacity = (1 - Math.max(back, i > 0 ? rpv : 0) * 0.75).toFixed(3);        // receded layers knock out; while the reel plays the bio and Portfolio knock out too, like the icons
+          l.el.style.opacity = (1 - Math.max(back, i > 0 ? rpv * (1 - fwd) : 0) * 0.75).toFixed(3);   // receded layers knock out; while the reel plays the bio and Portfolio knock out too, like the icons, until you hover one: it comes back up and the reel carries on, knocked out behind it
           l.el.style.transform = 'perspective(900px) translate(' + (-nx * l.drift).toFixed(2) + 'px,' +
             (-ny * l.drift * 0.7 + (l.dy || 0)).toFixed(2) + 'px) translateZ(' + z.toFixed(1) + 'px) scale(' + scale.toFixed(3) +
             ') rotateX(' + (cx * l.tilt).toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';

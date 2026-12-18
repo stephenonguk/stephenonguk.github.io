@@ -39,7 +39,7 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 
 /* ---- arrows: the same white block as the Portfolio button ---- */
 .arrow { position: absolute; z-index: 5; top: calc(var(--top) + (100vh - var(--top) - var(--tabs) - var(--cap)) / 2); top: calc(var(--top) + (100svh - var(--top) - var(--tabs) - var(--cap)) / 2);
-  width: 64px; height: 64px; margin: -32px 0 0; padding: 0; border: 0; border-radius: 0; background: #fff; color: #000; font: 700 28px/64px "Poppins", sans-serif; text-align: center; cursor: pointer; touch-action: manipulation; transition: background .2s; }
+  width: 80px; height: 80px; margin: -40px 0 0; padding: 0; border: 0; border-radius: 0; background: #fff; color: #000; font: 700 28px/64px "Poppins", sans-serif; text-align: center; cursor: pointer; touch-action: manipulation; transition: background .2s; }
 .arrow[hidden] { display: none; }
 /* just the white arrow, no box: the landing arrow and the slide arrows alike; it turns yellow on hover */
 .arrow, .arrow:hover, .home .portfolio, .home .portfolio:hover { background: none !important; color: #fff; font-size: 34px; }
@@ -47,11 +47,11 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 /* the gothic arrow: a wedge shaft into a sharp head with swept-back barbs, drawn, not a font glyph */
 .arrow, .home .portfolio { display: flex; align-items: center; justify-content: center; }
 .arrow span, .home .portfolio span { display: block; line-height: 0; }
-.arrow svg, .home .portfolio svg { display: block; width: 46px; height: 28px; fill: currentColor; }
-@media (max-width: 1099px) { .arrow svg, .home .portfolio svg { width: 38px; height: 23px; } }
-.home .portfolio { width: 64px; height: 64px; padding: 0; font-size: 28px; line-height: 64px; text-align: center; }   /* the landing page's way in: the same arrow block as the slides' next arrow */
+.arrow svg, .home .portfolio svg { display: block; width: 69px; height: 42px; fill: currentColor; }   /* 50% up on the first size */
+@media (max-width: 1099px) { .arrow svg, .home .portfolio svg { width: 57px; height: 35px; } }
+.home .portfolio { width: 80px; height: 80px; padding: 0; font-size: 28px; line-height: 80px; text-align: center; }   /* the landing page's way in: the same arrow block as the slides' next arrow */
 @media (max-width: 1099px) { .home .portfolio { width: 52px; height: 52px; font-size: 22px; line-height: 52px; } }
-@media (min-width: 700px) { .home .portfolio { position: absolute; z-index: 5; right: 30px; top: calc(var(--top) + (100vh - var(--top) - var(--tabs) - var(--cap)) / 2); top: calc(var(--top) + (100svh - var(--top) - var(--tabs) - var(--cap)) / 2); margin-top: -32px; transform: none; } }   /* sits exactly where the next arrow will be, so it reads as one arrow carrying on */
+@media (min-width: 700px) { .home .portfolio { position: absolute; z-index: 5; right: 30px; top: calc(var(--top) + (100vh - var(--top) - var(--tabs) - var(--cap)) / 2); top: calc(var(--top) + (100svh - var(--top) - var(--tabs) - var(--cap)) / 2); margin-top: -40px; transform: none; } }   /* sits exactly where the next arrow will be, so it reads as one arrow carrying on */
 @media (min-width: 700px) and (max-width: 1099px) { .home .portfolio { right: 20px; margin-top: -26px; } }
 .arrow.next { right: 30px; }
 .arrow.prev { left: 30px; }
@@ -73,7 +73,7 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 .at-home:has(.card.in) .tabs:not(:hover):not(:focus-within) .row { opacity: .25; }   /* the labels, not the bar: on a phone the bio scrolls behind it */
 .arrow:focus-visible, .tabs a:focus-visible, .portfolio:focus-visible { outline: 3px solid #ffd60a; outline-offset: -3px; }
 
-@media (max-width: 1099px) { :root { --side: 92px; } .arrow { width: 52px; height: 52px; margin-top: -26px; font-size: 22px; line-height: 52px; } .arrow.next { right: 20px; } .arrow.prev { left: 20px; } }
+@media (max-width: 1099px) { :root { --side: 92px; } .arrow { width: 66px; height: 66px; margin-top: -33px; font-size: 22px; line-height: 66px; } .arrow.next { right: 20px; } .arrow.prev { left: 20px; } }
 
 /* phones: the film runs edge to edge, words under it, arrows in the bottom corners above the tabs */
 @media (max-width: 699px) {
