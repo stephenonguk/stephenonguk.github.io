@@ -69,6 +69,7 @@
     document.body.classList.toggle('at-home', i === 0);
     history.replaceState(null, '', i ? '#' + names[i] : location.pathname + location.search);
     if (films[i]) { films[i].preload = 'auto'; play(films[i]); }
+    arrive(i);
     wakeUp(i);
     if (i === 0) { if (window.loop) window.loop(); if (card.classList.contains('in')) play(reel); }   // back to the landing page as it was left
 
@@ -95,17 +96,24 @@
   $$('.home .links a').forEach(function (a) { mouthOn(a, 'o'); });   // email, Instagram, LinkedIn: an o
   $$('.contact a').forEach(function (a) { mouthOn(a, 'o'); });   // the same three, kept bottom right on every slide: an o too
 
-  // ---- sound: films with a soundtrack play silently as a preview (browsers won't autoplay sound); the play icon starts them again from the top with sound ----
+  // ---- sound: films with a soundtrack play silently (browsers won't autoplay sound). A music-note button sits in the middle;
+  // after 3s on the slide (or once it's used) it moves to the bottom right of the player and stays there as a sound on/off switch ----
+  var NOTES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.4 18V5.6L20 3.2v12.4" /><path class="beam" d="M8.4 5.6L20 3.2v2.6L8.4 8.2z"/><ellipse cx="5.6" cy="18.2" rx="3.1" ry="2.5" transform="rotate(-20 5.6 18.2)"/><ellipse cx="17.2" cy="15.8" rx="3.1" ry="2.5" transform="rotate(-20 17.2 15.8)"/><path class="off" d="M3 3l18 18"/></svg>';
+  var CORNER_AFTER = 3000, cornerT = 0;
   var sounds = films.map(function (v) {
     if (!v || !v.hasAttribute('data-sound')) return null;
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'sound'; b.setAttribute('aria-label', 'Play with sound');
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
-    b.addEventListener('click', function () { v.currentTime = 0; v.muted = false; play(v); b.hidden = true; });
-    v.parentNode.appendChild(b);
+    b.type = 'button'; b.className = 'sound'; b.innerHTML = NOTES;
+    b.addEventListener('click', function () { v.muted = !v.muted; if (v.paused) play(v); label(b, v); b.classList.add('corner'); });
+    v.parentNode.appendChild(b); label(b, v);
     return b;
   });
-  function hush(i) { var v = films[i], b = sounds[i]; if (b) { v.muted = true; b.hidden = false; } }   // left the slide: back to the silent preview, icon back
+  function label(b, v) { b.setAttribute('aria-pressed', v.muted ? 'false' : 'true'); b.setAttribute('aria-label', v.muted ? 'Sound on' : 'Sound off'); }
+  function arrive(i) {   // on the slide: the button starts in the middle, then moves to the corner
+    clearTimeout(cornerT); var b = sounds[i]; if (!b) return;
+    cornerT = setTimeout(function () { if (cur === i) b.classList.add('corner'); }, CORNER_AFTER);
+  }
+  function hush(i) { var v = films[i], b = sounds[i]; if (b) { v.muted = true; label(b, v); b.classList.add('cut'); b.classList.remove('corner'); b.offsetWidth; b.classList.remove('cut'); } }   // left the slide: silent again, button back in the middle (a cut, off screen)
 
   // ---- ways to move ----
   next.addEventListener('click', function () { go(cur + 1); });

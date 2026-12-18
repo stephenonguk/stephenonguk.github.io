@@ -132,12 +132,18 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 .cap .portfolio { transform-origin: 50% 50%; transition: transform .25s cubic-bezier(.25, 0, 0, 1); }
 @media (hover: hover) { .cap .portfolio:hover { transform: scale(.94); } }
 
-/* ---- play with sound: a white disc in the middle of films that have a soundtrack ---- */
+/* ---- sound: music notes in a white disc, in the middle of films with a soundtrack; after 3s it eases down to the player's bottom right ---- */
 .work .frame { position: relative; }
-.frame .sound { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border: 0; padding: 0; border-radius: 50%;
-  background: #fff; color: #000; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .25s cubic-bezier(.25, 0, 0, 1); }
-.frame .sound[hidden] { display: none; }
-.frame .sound svg { width: 30px; height: 30px; margin-left: 4px; fill: currentColor; }   /* nudged right: a triangle looks centred a touch past the middle */
-@media (hover: hover) { .frame .sound:hover { transform: scale(.94); } }   /* like Full portfolio: eases down, no colour */
+.frame .sound { position: absolute; z-index: 2; left: 50%; top: 50%; width: 96px; height: 96px; border: 0; padding: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .75); color: #000; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transform: translate(-50%, -50%); --ease: cubic-bezier(.25, 0, 0, 1);
+  transition: left .35s var(--ease), top .35s var(--ease), transform .35s var(--ease), width .35s var(--ease), height .35s var(--ease); }
+.frame .sound.corner { left: calc(100% - 16px); top: calc(100% - 16px); width: 52px; height: 52px; transform: translate(-100%, -100%); }
+.frame .sound.cut { transition: none; }
+.frame .sound svg { width: 75%; height: 75%; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.frame .sound svg path { fill: none; } .frame .sound svg .beam { fill: currentColor; stroke: none; }
+.frame .sound svg .off { display: none; }
+.frame .sound[aria-pressed="false"].corner svg .off { display: inline; }   /* in the corner and still silent: the notes are struck through */
+@media (hover: hover) { .frame .sound:hover { transform: translate(-50%, -50%) scale(.94); } .frame .sound.corner:hover { transform: translate(-100%, -100%) scale(.94); } }
 .frame .sound:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-@media (max-width: 699px) { .frame .sound { width: 56px; height: 56px; margin: -28px 0 0 -28px; } .frame .sound svg { width: 24px; height: 24px; } }
+@media (max-width: 699px) { .frame .sound { width: 68px; height: 68px; } .frame .sound.corner { left: calc(100% - 10px); top: calc(100% - 10px); width: 40px; height: 40px; } }
