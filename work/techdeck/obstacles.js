@@ -6,7 +6,7 @@
 // 5-0), across it a boardslide (nose or tail on it: a noseslide or tailslide), at an angle a crooked or smith grind.
 // It runs to the end and drops off, or a flick off a tail pops out. Sizes are in deck lengths; both are sticker-bombed.
 const BAG_ON = RACK_ON;
-const KICK = { len: 0.6, wide: 0.5, high: 0.18, curve: 2.1, pop: 2.3 };   // pop: the lift off the lip, deck lengths per second (enough to clear the rail)
+const KICK = { len: 0.6, wide: 0.85, high: 0.18, curve: 2.1, pop: 2.3 };   // pop: the lift off the lip, deck lengths per second (enough to clear the rail)
 const RAIL = { len: 2.07, high: 0.2, bar: 0.07, thick: 0.045, legIn: 0.16 };   // len: about half the big face painted on the floor
 const GRIND_DRAG = 0.3, SLIDE_DRAG = 0.8;   // how quickly a grind and a slide slow along the rail (per second)
 const STICKERS = ['clients-a', 'clients-b', 'clients-row', 'portflio', 'mail', 'eye'];
@@ -337,7 +337,7 @@ function drawKicker(o, L) {
   for (let i = 0; i <= N; i++) {
     const t = i / N, u = -hl + 2 * hl * t, sl = H * KICK.curve * Math.pow(t, KICK.curve - 1) / (2 * hl), n = Math.hypot(sl, 1);
     normal(-sl / n, 0, 1 / n); vertex(u, -hw, z(t), t * 0.62, 0);
-    normal(-sl / n, 0, 1 / n); vertex(u, hw, z(t), t * 0.62, 0.52);
+    normal(-sl / n, 0, 1 / n); vertex(u, hw, z(t), t * 0.62, Math.min(1, 1.04 * KICK.wide));
   }
   endShape();
   fill(112, 78, 42);                                               // the sides and back: bare ply, darker, so the wedge reads
