@@ -13,6 +13,7 @@
     #hud { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
     .back { position: fixed; z-index: 5; top: 24px; left: 24px; }
     .embedded .back, .embedded:not(.folio) .ui { display: none; }   /* in the folio: everything but the Playground's nav */
+    .phone .ui { display: none !important; }   /* on a phone: none of it */
     .ui { position: fixed; z-index: 4; font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--black); pointer-events: none; user-select: none; }
     #score { top: 30px; right: 28px; text-align: right; line-height: 1.5; }
     #score b { font-weight: 400; font-size: 28px; letter-spacing: 0; display: block; }
@@ -51,6 +52,8 @@
   <script>
     if (window.top !== window) document.documentElement.classList.add('embedded');
     if (/[?&]folio\b/.test(location.search)) document.documentElement.classList.add('folio');
+    // a phone, either way up: just the board. No quiver, score, hint, calls, kicker or rail (sketch.js reads this too)
+    if (Math.min(screen.width, screen.height) < 600) document.documentElement.classList.add('phone');
   </script>
 </head>
 <body>
@@ -64,7 +67,7 @@
   <canvas id="hud"></canvas>
   <script src="https://cdn.jsdelivr.net/npm/p5@1.11.10/lib/p5.min.js"></script>
   <script src="art.js?v=11"></script>
-  <script src="sketch.js?v=52"></script>
+  <script src="sketch.js?v=53"></script>
   <script src="obstacles.js?v=5"></script>
   <script>
     // In the folio's slideshow: the arrow keys still change slides once the board has been clicked

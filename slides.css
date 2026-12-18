@@ -75,6 +75,8 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 
 @media (max-width: 1099px) { :root { --side: 92px; } .arrow { width: 66px; height: 66px; margin-top: -33px; font-size: 22px; line-height: 66px; } .arrow.next { right: 20px; } .arrow.prev { left: 20px; } }
 
+.cap .phone { display: none; }   /* a caption's phone wording (Tech Deck: no quiver or streak there, so how to play instead) */
+@media (max-width: 699px) { .cap .phone { display: inline; } .cap .not-phone { display: none; } }
 /* phones: the film runs edge to edge, words under it, arrows in the bottom corners above the tabs */
 @media (max-width: 699px) {
   :root { --tabs: 60px; --cap: 150px; --side: 0px; --top: 0px; }
