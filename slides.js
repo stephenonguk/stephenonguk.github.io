@@ -37,7 +37,7 @@
     var t = tabAt(P); block.style.transform = 'translate3d(' + t.x.toFixed(2) + 'px,0,0) scaleX(' + t.w.toFixed(2) + ')';
   }
 
-  function posters() { films.forEach(function (v) { if (v && !v.poster) v.poster = v.dataset.poster; }); }
+  function posters() { films.forEach(function (v, n) { if (v && !v.poster && Math.abs(n - cur) <= 1) v.poster = v.dataset.poster; }); }   // only this slide's and its neighbours' stills, not all of them up front
   function wakeUp(i) {
     var f = live[i]; if (!f) return;
     if (!f.src) { f.src = f.dataset.src; f.addEventListener('load', function () { if (live.indexOf(f) !== cur) rest(f); }); }   // loaded a slide early: hold still until it's on screen
