@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hi, Hey…Hi stickers</title>
+<meta name="claude:search" content="A plain grid of sixteen animated cartoon stickers on an off-white background, with no text. Each sticker rests still and plays its Lottie animation while you hover over it, or once when you tap it. A sticker sheet or motion design showcase.">
+<style>
+:root{color-scheme:light;--bg:#f5f5f5;--pad:clamp(12px,3vw,40px);--gap:clamp(8px,3.5vw,40px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg)}
+body{min-height:100svh;display:grid;place-items:center;padding:var(--pad)}
+button{border:0;background:none;padding:0;margin:0;display:block;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus{outline:none}
+button{position:relative;transform-origin:50% 50%;will-change:transform}
+button.on{z-index:2}
+button{transition:opacity .25s cubic-bezier(.25,0,0,1)}
+.grid.hovering>button:not(.on){opacity:.33}
+button:focus-visible{outline:2px solid #0866ff;outline-offset:-2px;border-radius:24px}
+/* Landscape: rows of 5, 6, 5 on a 12-column grid, each sticker two columns wide; the 5-rows start one column in so they sit centred.
+   Three rows of height H make the grid 2H + gap wide, so the width cap keeps it inside short frames too (the folio slide is 16:9). */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gap);width:min(100%,calc(2 * (100svh - 2 * var(--pad)) + var(--gap)),1600px)}
+.grid>*{grid-column:span 2}
+.grid>:nth-child(1),.grid>:nth-child(12){grid-column:2/span 2}
+.lot{display:block;aspect-ratio:1;width:100%}
+/* Portrait: 4 by 4, sized to fit. Upright phones: 2 across, scrolling. */
+@media(max-aspect-ratio:1/1){.grid{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,calc(100svh - 2 * var(--pad)),900px)}.grid>*,.grid>:nth-child(1),.grid>:nth-child(12){grid-column:auto}}
+@media(max-aspect-ratio:1/1) and (max-width:600px){body{place-items:start center}.grid{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}
+</style>
+</head>
+<body>
+<main class="grid" id="grid"></main>
+
+<script src="../stella/lib/lottie.min.js"></script>
+<script>
+{
+const S = [
+  ['shy-hi', 'Shy Hi'],
+  ['hi-hi-hi', 'Hi Hi Hi'],
+  ['hi-here-hi-there', 'Hi Here Hi There!'],
+  ['im-back', 'I’m Back'],
+  ['bring-it-in', 'Bring It In'],
+  ['coffee-time', 'Coffee Time'],
+  ['i-have-questions', 'I Have Questions'],
+  ['is-this-thing-on', 'Is This Thing On?'],
+  ['all-eyes-on-me', 'All Eyes On Me'],
+  ['i-gotchu', 'I Gotchu'],
+  ['waiting', 'Waiting'],
+  ['weedy-wait', 'Weedy Wait'],
+  ['been-a-while', 'Been a While'],
+  ['sorry', 'Sorry'],
+  ['heavy-heart', 'Heavy Heart'],
+  ['im-outta-here', 'I’m Outta Here']
+].map(([id, name]) => ({ id, name }));
+
+const grid = document.getElementById('grid');
+const touch = matchMedia('(hover: none)').matches;
+
+grid.innerHTML = S.map((s, i) =>
+  `<button data-i="${i}" aria-label="${s.name}"><span class="lot" aria-hidden="true"></span></button>`
+).join('');
+
+const anims = [];
+const ready = (a, f) => a.isLoaded ? f() : a.addEventListener('DOMLoaded', f);
+
+function mount(i, json) {
+  const a = lottie.loadAnimation({
+    container: grid.children[i].firstElementChild,
+    renderer: 'svg', loop: false, autoplay: false,
+    animationData: JSON.parse(json)
+  });
+  anims[i] = a;
+  // A loop that ends with no one hovering settles back on frame 0.
+  a.addEventListener('complete', () => a.goToAndStop(0, true));
+  ready(a, () => a.goToAndStop(0, true));
+}
+
+// Loop while hovered; on leave, finish the current loop and stop.
+function hold(i) {
+  const a = anims[i];
+  if (!a || !a.isLoaded) return;
+  a.loop = true;
+  if (a.isPaused) a.goToAndPlay(0, true);
+}
+function release(i) {
+  if (anims[i]) anims[i].loop = false;
+}
+// The folio slideshow calls this when the slide goes off screen: anything still looping finishes and stops.
+window.release = () => anims.forEach((a, i) => release(i));
+function once(i) {
+  const a = anims[i];
+  if (!a || !a.isLoaded) return;
+  a.loop = false;
+  if (a.isPaused) a.goToAndPlay(0, true);
+}
+
+if (typeof lottie !== 'undefined') {
+  S.forEach((s, i) => {
+    fetch(`lottie/${s.id}.json`)
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(t => mount(i, t))
+      .catch(() => {});
+  });
+
+  const tileOf = e => e.target.closest('button');
+  grid.addEventListener('pointerover', e => {
+    const b = tileOf(e);
+    if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget)) hold(+b.dataset.i);
+  });
+  grid.addEventListener('pointerout', e => {
+    const b = tileOf(e);
+    if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget)) release(+b.dataset.i);
+  });
+  // Touch and keyboard: one loop per tap or press.
+  grid.addEventListener('click', e => {
+    const b = tileOf(e);
+    if (b && (touch || !b.matches(':hover'))) once(+b.dataset.i);
+  });
+}
+}
+</script>
+<script>
+// Hover: that sticker scales up and knocks its neighbours out of the way; the rest shuffle off too, less the further they are.
+// Springs, a little overshoot (hover motion may spring). Runs only while something is moving.
+{
+const grid = document.getElementById('grid'), tiles = [...grid.children];
+const UP = 1.45, KNOCK = 0.34, TILT = 9;            // scale of the hovered one; push and tilt (deg) of a direct neighbour, in tile widths
+const K = 320, C = 21;
+const STILL = matchMedia('(prefers-reduced-motion: reduce)');                               // spring stiffness and damping, per second
+const st = tiles.map(() => ({ x: 0, y: 0, s: 1, r: 0, vx: 0, vy: 0, vs: 0, vr: 0, tx: 0, ty: 0, ts: 1, tr: 0 }));
+let on = -1, raf = 0, last = 0;
+
+function aim(i) {
+  on = i;
+  tiles.forEach((b, j) => b.classList.toggle('on', j === i));
+  grid.classList.toggle('hovering', i >= 0);   // the rest fade to 33%
+  if (i < 0) { st.forEach(t => { t.tx = t.ty = t.tr = 0; t.ts = 1; }); return run(); }
+  const c = tiles.map(b => ({ x: b.offsetLeft + b.offsetWidth / 2, y: b.offsetTop + b.offsetHeight / 2 })), w = tiles[i].offsetWidth;
+  st.forEach((t, j) => {
+    if (j === i) { t.tx = t.ty = t.tr = 0; t.ts = UP; return; }
+    const dx = c[j].x - c[i].x, dy = c[j].y - c[i].y, d = Math.hypot(dx, dy) || 1, u = d / w;
+    const f = 1 / Math.pow(Math.max(u, 1), 1.6);  // a neighbour gets the full knock, two along about a third
+    t.tx = dx / d * KNOCK * w * f; t.ty = dy / d * KNOCK * w * f;
+    t.tr = (dx >= 0 ? 1 : -1) * TILT * f; t.ts = 1 - 0.08 * f;
+  });
+  run();
+}
+function run() { if (STILL.matches) { st.forEach((t, j) => { t.x = t.y = t.r = 0; t.s = 1; tiles[j].style.transform = ''; }); return; } if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } }
+function step(now) {
+  const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+  let moving = false;
+  st.forEach((t, j) => {
+    for (const [p, v, g] of [['x', 'vx', 'tx'], ['y', 'vy', 'ty'], ['s', 'vs', 'ts'], ['r', 'vr', 'tr']]) {
+      t[v] += (K * (t[g] - t[p]) - C * t[v]) * dt; t[p] += t[v] * dt;
+      if (Math.abs(t[g] - t[p]) > (p === 's' ? 1e-3 : 0.05) || Math.abs(t[v]) > 0.05) moving = true;
+      else { t[p] = t[g]; t[v] = 0; }
+    }
+    tiles[j].style.transform = t.x || t.y || t.r || t.s !== 1 ? `translate(${t.x.toFixed(2)}px,${t.y.toFixed(2)}px) rotate(${t.r.toFixed(2)}deg) scale(${t.s.toFixed(4)})` : '';
+  });
+  raf = moving ? requestAnimationFrame(step) : 0;
+}
+
+grid.addEventListener('pointerover', e => { const b = e.target.closest('button'); if (b && e.pointerType === 'mouse' && +b.dataset.i !== on) aim(+b.dataset.i); });
+grid.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') aim(-1); });
+// Touch: a tap pops it for a moment, then everything settles back
+let tap = 0;
+grid.addEventListener('pointerup', e => { const b = e.target.closest('button'); if (!b || e.pointerType === 'mouse') return; aim(+b.dataset.i); clearTimeout(tap); tap = setTimeout(() => aim(-1), 1100); });
+// The folio slideshow calls release() when the slide leaves the screen: settle back too
+const rel = window.release; window.release = () => { if (rel) rel(); aim(-1); };
+window.stickerAim = aim;   // for frame checks
+}
+</script>
+</body>
+</html>

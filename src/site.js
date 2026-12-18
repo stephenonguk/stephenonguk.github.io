@@ -139,6 +139,7 @@
       document.addEventListener('pointerleave', function () { tx = 0; ty = 0; active = -1; });
 
       (function frame() {
+        if ((window.slideX || 0) <= -innerWidth) { setTimeout(function () { requestAnimationFrame(frame); }, 200); return; }   // the landing slide is off screen (slides.js): check back 5 times a second instead of drawing every frame
         cx += (tx - cx) * 0.08;
         cy += (ty - cy) * 0.08;
         var nx = cy / MAX, ny = -cx / MAX;
@@ -228,6 +229,7 @@
         })(pt0);
       };
       (function frame() {
+        if ((window.slideX || 0) <= -innerWidth) { setTimeout(function () { requestAnimationFrame(frame); }, 200); return; }   // the landing slide is off screen (slides.js): check back 5 times a second instead of drawing every frame
         var mf = window.mouthFrac;
         if (window.exitHold) {
           h.style.visibility = tl.style.visibility = 'hidden'; h.style.setProperty('--hs', '0'); tl.style.opacity = '0'; lx = ly = bx = by = sl = null; gone = false;   // the face is crashing back in: hold the bubble back, then snap it into place
@@ -257,7 +259,8 @@
           side = 1;   // always sits to the right of the face
           var left = side === 1 ? hx + R0 + gap : hx - R0 - gap - W;
           if (sl === null) sl = left; sl += (left - sl) * 0.32; left = sl;
-          left = clamp(left + fx, 8 - s.left, innerWidth - s.left - W - 8);
+          var sx = s.left - (window.slideX || 0);   // where the stage sits at rest: slides.js reports how far the landing slide has moved, so the bubble travels with it instead of sticking to the window edge
+          left = clamp(left + fx, 8 - sx, innerWidth - sx - W - 8);
           var top = clamp(by - r.height * 0.17 + fy - H / 2, 0, s.height - H);
           h.style.left = left.toFixed(1) + 'px'; h.style.top = top.toFixed(1) + 'px';
           // classic bubble: the tail always springs from the bottom corner on the head's side and points down to the mouth

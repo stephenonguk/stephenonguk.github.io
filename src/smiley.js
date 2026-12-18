@@ -13,6 +13,12 @@ const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 const EYE_X = 0.58, EYE_Y = -0.26, EYE_R = 0.115, EYE_HALF = 0.07;
 const SMILE_R = 0.085;
 const SMILE_END = 0.61, SMILE_DROP = 0.35, SMILE_Y = 0.465;
+// Two more mouths, drawn with the same round brush (SMILE_R) as the smile:
+//   smirk: the smile's right half kept (pulled up a touch), the left half cut short and laid flat
+//   o:     the same line curled round into a ring
+const SMIRK_X = 0.09, SMIRK_W = 0.51, SMIRK_LIFT = 0.39, SMIRK_FLAT = 0.04;
+const O_Y = 0.36, O_R = 0.215;
+const MOUTH_SNAP = 0.4;         // how fast one mouth turns into another (about 4 frames)
 
 // ---- squeeze tuning -------------------------------------------------------------------
 const PINCH = 0.40;             // how much the waist narrows at full squeeze (0..1)
@@ -102,6 +108,10 @@ function smileyInflate(k) { infl = k; window.faceInfl = k; }   // 0..1: he infla
 function smileyBlob(k) { blob = k; }   // 0..1: loosens the outline into a soft wobbling blob (no squaring, features stay put)
 function smileyZoom(ms) { zoomUntil = millis() + ms; tintOffUntil = 0; }   // click zoom: no hover squeeze or tint, he just goes wide
 function smileyEnter(ms) { holdUntil = millis() + ms; tintOffUntil = holdUntil + 400; jellyV += 0.12; }   // squeeze + lose the hover tint on the way into the reel
+let mouth = 'smile', mSmirk = 0, mO = 0;   // which mouth he's asked for, and how far into each shape he is (0..1)
+function smileyMouth(name) { mouth = name || 'smile'; }   // 'smile' | 'smirk' | 'o'
+function smirkAt(u) { const r = Math.max(0, (u + 0.35) / 1.35), l = Math.max(0, (-u - 0.35) / 0.65); return [SMIRK_X + SMIRK_W * u, SMILE_Y - SMIRK_LIFT * r * r - SMIRK_FLAT * l * l]; }
+function oAt(u) { return [O_R * Math.sin(Math.PI * u), O_Y + O_R * Math.cos(Math.PI * u)]; }
 function smileyReset() { boomed = false; parts = []; q = 0; qV = 0; jelly = 0; jellyV = 0; }
 function smileyPress() { jellyV += 0.2; }
 function smileySqueeze(ms) { holdUntil = millis() + ms; jellyV += 0.12; }
@@ -115,8 +125,9 @@ function draw() {
     tYaw = Math.sin(t / 1900) * 0.45;
     tPitch = Math.sin(t / 1300 + 1) * 0.18;
   }
-  yaw += (tYaw * (1 - 0.95 * so) - yaw) * 0.09;     // he faces you more when surprised so the 'o' stays visible
-  pitch += (tPitch * (1 - 0.95 * so) - pitch) * 0.09;
+  const front = (1 - 0.95 * so) * (1 - 0.7 * mO);
+  yaw += (tYaw * front - yaw) * 0.09;     // he faces you more when surprised so the 'o' stays visible
+  pitch += (tPitch * front * (1 - 0.7 * mSmirk) - pitch) * 0.09;   // looking down at the tabs would sink the smirk into the shading
   {   // where his mouth is on screen (as a fraction of the canvas), so the speech-bubble button can follow it
     const cw = Math.cos(yaw), sw = Math.sin(yaw), cpp = Math.cos(pitch), spp = Math.sin(pitch), z2 = Math.sqrt(1 - SMILE_Y * SMILE_Y);
     const z1 = z2 * cw, Xd = z2 * sw, Yd = SMILE_Y * cpp - z1 * spp, Rf = SPHERE * (1 + 0.58 * infl);
@@ -134,6 +145,11 @@ function draw() {
   so += (soT - so) * 0.55;      // snaps in a few frames
 
   gr += (((over || t < zoomUntil) && t > tintOffUntil ? 1 : 0) - gr) * 0.18;
+
+  // the other mouths only show while he's at rest: hovered, clicked, inflating or sad, he always has the smile
+  const m = over || t < zoomUntil || infl > 0.001 || sadOn ? 'smile' : mouth;
+  mSmirk += ((m === 'smirk' ? 1 : 0) - mSmirk) * MOUTH_SNAP; if (mSmirk < 0.004) mSmirk = 0;
+  mO += ((m === 'o' ? 1 : 0) - mO) * MOUTH_SNAP; if (mO < 0.004) mO = 0;
 
   // squeeze spring: underdamped, so it overshoots and wobbles like jelly
   const target = over ? 1 + 0.05 * Math.sin(t / 130) : 0;
@@ -187,9 +203,13 @@ function render(sx, sy, q, t) {
   const smile = [];
   for (let i = 0; i <= 40; i++) {
     const u = -1 + (2 * i) / 40;                                   // -1..1 along the smile
-    const x = u * SMILE_END * (1 + MOUTH_WIDE * (qp + 0.9 * qi)) * (1 - so);          // arc pulls in to the middle...
+    let x = u * SMILE_END * (1 + MOUTH_WIDE * (qp + 0.9 * qi)) * (1 - so);          // arc pulls in to the middle...
     let y = (SMILE_Y * (1 + 0.10 * qc) - SMILE_DROP * (1 + MOUTH_DEEP * (qp + 0.5 * qi)) * u * u * (1 - so)) * (1 - so) + 0.44 * so;
     if (sadOn) y = (SMILE_Y - SMILE_DROP * 0.62) + SMILE_DROP * 0.85 * u * u;   // upside-down arc: a frown
+    if (mSmirk || mO) {   // the 41 points slide from one shape to the other, so it's always one unbroken line
+      const a = smirkAt(u), b = oAt(u), k = 1 - mSmirk - mO;
+      x = x * k + a[0] * mSmirk + b[0] * mO; y = y * k + a[1] * mSmirk + b[1] * mO;
+    }
     smile.push(x, y);
   }
   const smileR = SMILE_R * (1 - 0.12 * qc) * (1 - so) + 0.21 * so;    // ...while the brush fattens into the O
