@@ -1,10 +1,10 @@
 // Slideshow: landing page first, work to the right. One strip of slides moves sideways; everything on screen is drawn from
-// two numbers: P (where the strip is, in slides) and T (where the captions are, trailing P). No CSS transitions drive the move.
+// one number: P (where the strip is, in slides). The captions ride with their slide and fade up as it arrives. No CSS transitions drive the move.
 (function () {
   // ---- tune the feel here ----
   var DUR = 600;                  // ms for one move, however many slides it passes
   var EASE = [0.25, 0, 0, 1];     // 25 in, 100 out
-  var LAG = 1.45;                 // the caption takes this much longer than the film, so the words trail in behind it
+  var LAG = 1;                    // (the captions used to trail the film; they move with it now)
 
   var $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
   var strip = $('#strip'), deck = $('#deck'), slides = $$('.slide'), caps = $$('.cap'), bar = $('.tabs'), block = $('.tabs .block'), links = $$('.tabs a');
@@ -29,7 +29,6 @@
   function draw() {
     strip.style.transform = P ? 'translate3d(' + (-P * W).toFixed(2) + 'px,0,0)' : '';
     window.slideX = -P * W;       // site.js reads this so the speech bubble leaves with the landing page
-    caps.forEach(function (c) { c.style.transform = Math.abs(P - T) > 0.0005 ? 'translate3d(' + ((P - T) * W).toFixed(2) + 'px,0,0)' : ''; });
     // the arrows ride in with the first work slide, stay put between work slides, and the next arrow leaves as the last slide arrives
     var inn = Math.max(0, 1 - P) * W, out = Math.max(0, P - (last - 1)) * W;
     prev.style.transform = inn ? 'translate3d(' + inn.toFixed(2) + 'px,0,0)' : '';
@@ -69,6 +68,7 @@
     document.body.classList.toggle('at-home', i === 0);
     history.replaceState(null, '', i ? '#' + names[i] : location.pathname + location.search);
     if (films[i]) { films[i].preload = 'auto'; play(films[i]); }
+    var cap = slides[i].querySelector('.cap'); if (cap && !cut) { cap.classList.remove('rise'); void cap.offsetWidth; cap.classList.add('rise'); }   // the words fade up a touch as the slide lands
     arrive(i);
     wakeUp(i);
     if (i === 0) { if (window.loop) window.loop(); if (card.classList.contains('in')) play(reel); }   // back to the landing page as it was left

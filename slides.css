@@ -27,7 +27,11 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 .work .frame.techdeck { background: rgb(26, 27, 29); }   /* Tech Deck's own floor colour */   /* the glass icon's own backdrop, so it never flashes black while it loads */
 .work iframe { display: block; width: 100%; height: 100%; border: 0; }
 .work video { position: static; opacity: 1; width: 100%; height: 100%; object-fit: cover; }
-.cap { width: var(--w); height: var(--cap); padding-top: 18px; display: grid; grid-template-columns: 148px minmax(0, 1fr) auto; column-gap: 32px; align-items: start; font-size: 16px; line-height: 1.4; text-align: left; will-change: transform; }
+.cap { width: var(--w); height: var(--cap); padding-top: 18px; display: grid; grid-template-columns: 148px minmax(0, 1fr) auto; column-gap: 32px; align-items: start; font-size: 16px; line-height: 1.4; text-align: left; }
+/* the words move with their slide, then fade up a touch as it lands (slides.js adds .rise) */
+.cap.rise { animation: cap-rise .45s cubic-bezier(.25, 0, 0, 1) .18s both; }
+@keyframes cap-rise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .cap.rise { animation: none; } }
 .cap h2 { font-size: 28px; line-height: 1.1; font-weight: 700; }
 .cap .yr { margin-top: .3em; }
 .cap .txt { max-width: 34em; text-wrap: pretty; padding-top: .35em; }
@@ -78,7 +82,7 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
   .cap { display: block; padding: 20px 20px 0; font-size: 15px; text-align: center; }   /* centred, like the landing page's copy on a phone */
   .cap .txt { padding-top: .6em; }
   .cap .portfolio { display: inline-block; margin-top: 14px; font-size: 15px; padding: 8px 14px; }
-  .arrow { top: auto; bottom: calc(var(--tabs) + 16px); margin: 0; }
+  .arrow { top: calc((100vh - var(--tabs)) / 2 + (100vw * 9 / 16 + var(--cap)) / 2 + 16px); top: calc((100svh - var(--tabs)) / 2 + (100vw * 9 / 16 + var(--cap)) / 2 + 16px); bottom: auto; margin: 0; }   /* just under the words, not down by the tabs */
   .tabs { left: 0; right: 0; bottom: 0; transform: none; padding: 8px 12px; }
   .tabs a { padding: 0 14px; font-size: 15px; --pad: 14px; }
 }
