@@ -48,6 +48,9 @@
     @media (max-width: 1000px) { #bag { bottom: calc(96px + env(safe-area-inset-bottom)); right: 16px; } }
     @media (max-width: 720px) { #bag button { width: 54px; height: 46px; } #bag svg { width: 38px; } }
     @media (max-width: 720px) { .back { top: 16px; left: 16px; } #score { top: 20px; right: 18px; } }
+    /* the folio shows this slide full screen (since 2026-12-18): keep the hint and the bag clear of its tab bar and contact icons */
+    .folio #hint { bottom: 96px; }
+    .folio #bag { right: 92px; bottom: 88px; }
   </style>
   <script>
     if (window.top !== window) document.documentElement.classList.add('embedded');
