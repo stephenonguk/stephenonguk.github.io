@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>Personal work · Stephen Ong</title>
-  <!-- The 'Interlude' wall from the Pitch folio, live: the same pieces at the same spots and angles, at half size.
-       Hover one and it grows to full size, squares up and pushes the others out of its way; the whole wall leans
-       toward the cursor like the landing page's reel. Shown in a slide of the folio (see slides.js). -->
+  <!-- The folio's odd one out: no caption, no box, just a crowded wall of personal loops (the 'Interlude' pieces from the
+       Pitch folio) filling the whole slide and running off its edges. Hover one and it doubles in size, squares up and
+       shoves the others out of its way; the whole wall leans toward the cursor like the landing page's reel. -->
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
-    body { perspective: 1400px; user-select: none; -webkit-user-select: none; }
-    #wall { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
-    .tile { position: absolute; left: 0; top: 0; overflow: hidden; background: #111; cursor: pointer; will-change: transform, opacity;
-      transform-origin: 50% 50%; backface-visibility: hidden; outline: none; }
+    body { perspective: 1600px; user-select: none; -webkit-user-select: none; }
+    #wall { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; pointer-events: none; }   /* only the pieces take the mouse: pieces set behind the wall's plane must still be hoverable */
+    .tile { position: absolute; left: 0; top: 0; overflow: hidden; background: #111; cursor: pointer; pointer-events: auto; will-change: transform, opacity;
+      transform-origin: 50% 50%; backface-visibility: hidden; outline: none; box-shadow: 0 10px 40px rgba(0, 0, 0, .55); }
     .tile video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
     .tile:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   </style>
@@ -23,44 +23,58 @@
   <script>
   (function () {
     // ---- tune the feel here ----
-    var REST = 0.5;        // pieces at rest, as a share of their size in the Pitch slide
-    var GROW = 1.0;        // the hovered piece, same scale (1 = its full Pitch size, so twice its rest size)
-    var SPREAD_X = 0.8, SPREAD_Y = 0.6;   // the Pitch positions, drawn in toward the middle so the half-size pieces still read as one wall
-    var GAP = 26;          // room kept between the hovered piece and its neighbours (Pitch px)
-    var NUDGE = 70;        // a softer push felt further out, so the whole wall breathes, not just the touching pieces
-    var MAX = 9;           // wall tilt toward the cursor, degrees
+    var COPIES = 1;        // each loop appears this many times (2 makes it a much more crowded pile)
+    var SIZE = 0.92;       // a piece's long edge, as a share of its grid cell: over 1 and the pieces overlap
+    var JITTER = 0.34;     // how far a piece strays from its cell, as a share of the cell
+    var GROW = 1.8;        // the hovered piece, times its rest size
+    var GAP = 18;          // room kept between the hovered piece and its neighbours (px)
+    var NUDGE = 60;        // a softer push felt further out, so the whole wall breathes (px)
+    var BLEED = 0;         // the wall runs this far past every edge (0: the pieces keep inside the frame)
+    var DRIFT = 0.16;      // how far a piece wanders from its spot, as a share of its grid cell
+    var DRIFT_SPEED = 1;   // 1 = a slow float, one wander every 15-30s or so
+    var WOBBLE = 3;        // and how far it rocks as it goes, degrees
+    var MAX = 7;           // wall tilt toward the cursor, degrees
     var EASE = 0.14;       // per-frame catch-up at 60fps (made frame-rate independent below)
 
-    // Every piece from the Pitch 'Interlude' slide: centre (x, y) and size (w, h) in its 1920x1080 frame, angle in degrees, corner radius.
-    var PIECES = [
-      { f: 'p04', x: 146,  y: 245, w: 243, h: 432, r: -10, c: 25 },
-      { f: 'p01', x: 410,  y: 245, w: 387, h: 387, r: 10,  c: 25 },
-      { f: 'p11', x: 737,  y: 261, w: 432, h: 432, r: -5,  c: 25 },
-      { f: 'p13', x: 1086, y: 197, w: 333, h: 333, r: 0,   c: 25 },
-      { f: 'p05', x: 1426, y: 247, w: 407, h: 407, r: 0,   c: 25 },
-      { f: 'p03', x: 1745, y: 285, w: 276, h: 371, r: 10,  c: 25 },
-      { f: 'p09', x: 960,  y: 369, w: 244, h: 244, r: 0,   c: '50%' },
-      { f: 'p10', x: 180,  y: 765, w: 270, h: 480, r: -5,  c: 25 },
-      { f: 'p02', x: 488,  y: 850, w: 359, h: 359, r: -20, c: '50%' },
-      { f: 'p06', x: 769,  y: 764, w: 300, h: 380, r: 0,   c: 25 },
-      { f: 'p12', x: 1117, y: 790, w: 379, h: 379, r: -5,  c: 25 },
-      { f: 'p00', x: 1419, y: 720, w: 395, h: 395, r: 0,   c: 100 },
-      { f: 'p08', x: 1688, y: 808, w: 359, h: 359, r: 10,  c: 25 }
+    // The loops, at their own aspect ratio (w / h), with their corner radius (share of the short edge) and angle from the Pitch slide.
+    var CLIPS = [
+      { f: 'p00', a: 1,     c: .25, r: 0 },   { f: 'p01', a: 1,     c: .06, r: 10 },  { f: 'p02', a: 1,     c: .5,  r: -20 },
+      { f: 'p03', a: .743,  c: .09, r: 10 },  { f: 'p04', a: .5625, c: .1,  r: -10 }, { f: 'p05', a: 1,     c: .06, r: 0 },
+      { f: 'p06', a: .79,   c: .08, r: 0 },   { f: 'p08', a: 1,     c: .07, r: 10 },  { f: 'p09', a: 1,     c: .5,  r: 0 },
+      { f: 'p10', a: .5625, c: .09, r: -5 },  { f: 'p11', a: 1,     c: .06, r: -5 },  { f: 'p12', a: 1,     c: .07, r: -5 },
+      { f: 'p13', a: 1,     c: .07, r: 0 }
     ];
+    var ANGLES = [-12, -8, -5, -3, 0, 3, 5, 8, 12];   // the copies' angles, so a loop's two copies don't lean the same way
+
     var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var wall = document.getElementById('wall'), u = 1, active = -1, resting = false, raf = 0, last = 0;
+    var narrow = innerWidth < 700;
+    var wall = document.getElementById('wall'), active = -1, resting = false, raf = 0, last = 0, W = 1, H = 1, CELL = 1;
     var tx = 0, ty = 0, cx = 0, cy = 0;
 
-    var tiles = PIECES.map(function (p, i) {
-      var el = document.createElement('div');
+    var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }   // the same scatter every visit
+
+    // the order: every loop once, then every loop again shuffled, so copies of the same loop land far apart
+    var order = [], n = narrow ? 1 : COPIES;
+    for (var k = 0; k < n; k++) {
+      var pass = CLIPS.map(function (_, i) { return i; });
+      if (k) for (var j = pass.length - 1; j > 0; j--) { var q = Math.floor(rnd() * (j + 1)), t0 = pass[j]; pass[j] = pass[q]; pass[q] = t0; }
+      order = order.concat(pass);
+    }
+
+    var tiles = order.map(function (ci, i) {
+      var c = CLIPS[ci], el = document.createElement('div');
       el.className = 'tile'; el.tabIndex = 0; el.setAttribute('role', 'listitem');
       var v = document.createElement('video');
-      v.src = p.f + '.mp4?v=1'; v.poster = p.f + '.jpg?v=1';
+      v.src = c.f + '.mp4?v=1'; v.poster = c.f + '.jpg?v=1';
       v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none';
       v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
       el.appendChild(v); wall.appendChild(el);
-      // depth: a little in front of or behind the wall, so it has some parallax as it leans
-      var t = { el: el, v: v, p: p, z: ((i * 37) % 7 - 3) * 14, x: 0, y: 0, s: REST, a: p.r, o: 1, dz: 0 };
+      var t = { el: el, v: v, c: c, jx: rnd() * 2 - 1, jy: rnd() * 2 - 1, sz: 0.85 + rnd() * 0.3, layer: rnd(),
+        r: i < CLIPS.length ? c.r : ANGLES[Math.floor(rnd() * ANGLES.length)], z: (rnd() * 2 - 1) * 40,
+        hx: 0, hy: 0, w: 0, h: 0, x: 0, y: 0, s: 1, a: 0, o: 1, dz: 0,
+        // its float: two slow sines per axis at odd speeds, so the path never visibly repeats
+        f: [0.21, 0.33, 0.17, 0.29, 0.13].map(function (b) { return (b + rnd() * 0.12) * DRIFT_SPEED; }), ph: [0, 0, 0, 0, 0].map(function () { return rnd() * 6.283; }) };
+      t.a = t.r;
       el.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') active = i; kick(); });
       el.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch' && active === i) active = -1; kick(); });
       el.addEventListener('focus', function () { active = i; kick(); });
@@ -68,33 +82,54 @@
       el.addEventListener('click', function (e) { if (e.pointerType === 'touch' || e.pointerType === '') { active = active === i ? -1 : i; kick(); } });   // a tap: no hover on a phone, so a tap brings it forward
       return t;
     });
+    // stacking at rest: a random pile, so the overlaps don't run in reading order
+    var stack = tiles.slice().sort(function (a, b) { return a.layer - b.layer; });
+    stack.forEach(function (t, i) { t.zi = 10 + i; });
     document.addEventListener('click', function (e) { if (!e.target.closest('.tile')) { active = -1; kick(); } });
 
-    function home(t) { return { x: 960 + (t.p.x - 960) * SPREAD_X, y: 540 + (t.p.y - 540) * SPREAD_Y }; }
-    function half(t, s) { return Math.max(t.p.w, t.p.h) * s / 2; }
-
     function layout() {
-      u = innerWidth / 1920;
-      tiles.forEach(function (t) {
-        t.el.style.width = (t.p.w * u).toFixed(1) + 'px'; t.el.style.height = (t.p.h * u).toFixed(1) + 'px';
-        t.el.style.borderRadius = typeof t.p.c === 'number' ? (t.p.c * u).toFixed(1) + 'px' : t.p.c;
-        var h = home(t); if (!last) { t.x = h.x; t.y = h.y; }
+      W = innerWidth; H = innerHeight;
+      var bw = W * (1 + 2 * BLEED), bh = H * (1 + 2 * BLEED), N = tiles.length;
+      // rows of near-equal length (5, 4, 4 rather than 5, 5, 3), so no corner is left empty
+      var rows = Math.max(1, Math.round(Math.sqrt(N * bh / bw))), ch = bh / rows, cell = Math.sqrt(bw * bh / N), at = []; CELL = cell;
+      for (var r = 0, done = 0; r < rows; r++) { var cnt = Math.round((N - done) / (rows - r)); for (var c = 0; c < cnt; c++) at.push({ row: r, col: c, cnt: cnt }); done += cnt; }
+      tiles.forEach(function (t, i) {
+        var row = at[i].row, col = at[i].col, cw = bw / at[i].cnt;
+        var off = at[i].cnt % 2 === rows % 2 ? 0 : (row % 2 ? 0.2 : -0.2);  // brick rows, so it never reads as a grid
+        t.hx = -W * BLEED + (col + 0.5 + off + t.jx * JITTER) * cw;
+        t.hy = -H * BLEED + (row + 0.5 + t.jy * JITTER) * ch;
+        var L = cell * SIZE * t.sz;                                          // long edge
+        t.w = t.c.a >= 1 ? L : L * t.c.a; t.h = t.c.a >= 1 ? L / t.c.a : L;
+        t.el.style.width = t.w.toFixed(1) + 'px'; t.el.style.height = t.h.toFixed(1) + 'px';
+        t.el.style.borderRadius = (Math.min(t.w, t.h) * t.c.c).toFixed(1) + 'px';
+        if (!last) { t.x = t.hx; t.y = t.hy; }
       });
     }
 
-    function targets() {
-      var A = active >= 0 ? tiles[active] : null, ah = A && home(A), ar = A && half(A, GROW);
+    function half(t, s) { return Math.max(t.w, t.h) * s / 2; }
+    // where each piece has floated to by now: around its spot, never past the frame's edge
+    function float(t, sec) {
+      var A = still ? 0 : CELL * DRIFT, f = t.f, p = t.ph;
+      var x = t.hx + A * (Math.sin(sec * f[0] + p[0]) * 0.7 + Math.sin(sec * f[1] + p[1]) * 0.3);
+      var y = t.hy + A * (Math.sin(sec * f[2] + p[2]) * 0.7 + Math.sin(sec * f[3] + p[3]) * 0.3);
+      var mx = t.w * 0.5, my = t.h * 0.5;
+      return { x: Math.max(mx, Math.min(W - mx, x)), y: Math.max(my, Math.min(H - my, y)), a: t.r + (still ? 0 : WOBBLE * Math.sin(sec * f[4] + p[4])) };
+    }
+    function targets(sec) {
+      var F = tiles.map(function (t) { return float(t, sec); });
+      var A = active >= 0 ? tiles[active] : null, ar = A && half(A, GROW), fa = A && F[active];
+      // the hovered piece stops drifting and is pulled inside the frame so it's seen whole; everything else clears out around it
+      tiles.forEach(function (t) { if (t !== A) t.held = null; });
+      if (A && !A.held) A.held = { x: Math.max(ar * 0.75, Math.min(W - ar * 0.75, fa.x)), y: Math.max(ar * 0.6, Math.min(H - ar * 0.6, fa.y)) };
+      var ax = A && A.held.x, ay = A && A.held.y;
       return tiles.map(function (t, i) {
-        var h = home(t);
-        if (!A) return { x: h.x, y: h.y, s: REST, a: t.p.r, o: 1, dz: 0 };
-        if (t === A) return { x: h.x, y: h.y, s: GROW, a: 0, o: 1, dz: 90 };
-        var dx = h.x - ah.x, dy = h.y - ah.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-        var need = ar + half(t, REST) * 0.85 + GAP;                       // clear of the grown piece
-        var push = Math.max(0, need - d) + NUDGE * Math.exp(-d / 520);
-        var x = h.x + dx / d * push, y = h.y + dy / d * push;
-        var r = half(t, REST);                                              // kept inside the frame
-        x = Math.max(r, Math.min(1920 - r, x)); y = Math.max(r * 0.8, Math.min(1080 - r * 0.8, y));
-        return { x: x, y: y, s: REST * 0.92, a: t.p.r * 1.25, o: 0.45, dz: -60 };
+        var h = F[i];
+        if (!A) return { x: h.x, y: h.y, s: 1, a: h.a, o: 1, dz: 0 };
+        if (t === A) return { x: ax, y: ay, s: GROW, a: 0, o: 1, dz: 120 };
+        var dx = h.x - ax, dy = h.y - ay, d = Math.sqrt(dx * dx + dy * dy) || 1;
+        var need = ar + half(t, 1) * 0.6 + GAP;
+        var push = Math.max(0, need - d) + NUDGE * Math.exp(-d / 420);
+        return { x: h.x + dx / d * push, y: h.y + dy / d * push, s: 0.9, a: h.a * 1.3, o: 1, dz: -80 };
       });
     }
 
@@ -105,13 +140,14 @@
       cx += (tx - cx) * k * 0.6; cy += (ty - cy) * k * 0.6;
       if (Math.abs(tx - cx) + Math.abs(ty - cy) > 0.01) moving = true;
       wall.style.transform = still ? '' : 'rotateX(' + cx.toFixed(2) + 'deg) rotateY(' + cy.toFixed(2) + 'deg)';
-      var T = targets();
+      var T = targets(now / 1000);
+      if (!still) moving = true;   // always floating while on screen
       tiles.forEach(function (t, i) {
         var g = T[i];
         ['x', 'y', 's', 'a', 'o', 'dz'].forEach(function (n) { var d = g[n] - t[n]; if (Math.abs(d) > 0.001) { t[n] += d * k; moving = true; } else t[n] = g[n]; });
-        t.el.style.zIndex = i === active ? 50 : 10 + i;
+        t.el.style.zIndex = i === active ? 100 : t.zi;
         t.el.style.opacity = t.o.toFixed(3);
-        t.el.style.transform = 'translate3d(' + ((t.x - t.p.w / 2) * u).toFixed(2) + 'px,' + ((t.y - t.p.h / 2) * u).toFixed(2) + 'px,' + ((t.z + t.dz) * u).toFixed(1) + 'px) rotate(' + t.a.toFixed(2) + 'deg) scale(' + t.s.toFixed(4) + ')';
+        t.el.style.transform = 'translate3d(' + (t.x - t.w / 2).toFixed(2) + 'px,' + (t.y - t.h / 2).toFixed(2) + 'px,' + (t.z + t.dz).toFixed(1) + 'px) rotate(' + t.a.toFixed(2) + 'deg) scale(' + t.s.toFixed(4) + ')';
       });
       if (moving) raf = requestAnimationFrame(frame); else last = 0;
     }
@@ -124,7 +160,7 @@
       kick();
     }, { passive: true });
     document.addEventListener('pointerleave', function () { tx = ty = 0; active = -1; kick(); });
-    addEventListener('resize', function () { layout(); kick(); });
+    addEventListener('resize', function () { layout(); tiles.forEach(function (t) { t.held = null; }); kick(); });
 
     function play(v) { if (v.preload !== 'auto') v.preload = 'auto'; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
     // The slideshow rests a live slide when it's off screen and wakes it when it's back (see slides.js).
