@@ -11,7 +11,7 @@
     html, body { margin: 0; height: 100%; overflow: hidden; background: #0000EB; }   /* SiriusXM blue */
     body { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; user-select: none; -webkit-user-select: none; }
     #stage { position: relative; height: 100%; max-width: 100vw; aspect-ratio: 1; cursor: pointer; touch-action: manipulation; outline: none; }
-    /* the pose buttons, as in the Playground demo: a click queues that pose, it starts when the current move finishes */
+    /* the pose buttons: a click cuts straight to that pose */
     #hud { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 4px 12px 14px; max-width: 560px;
       font: 500 13px/1.2 ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", sans-serif; }
     #hud button { appearance: none; border: 1px solid rgba(255,255,255,.22); background: transparent; color: #fff; font: inherit;
@@ -54,7 +54,7 @@
     var btns = states.map(function (s, i) {
       var b = document.createElement('button');
       b.type = 'button'; b.textContent = s.name; b.setAttribute('aria-pressed', 'false');
-      b.addEventListener('click', function (e) { e.stopPropagation(); if (current < 0) cut(i); else { queued = i === current ? -1 : i; label(); } });
+      b.addEventListener('click', function (e) { e.stopPropagation(); cut(i); });   // straight to that pose, no waiting for the loop
       document.getElementById('hud').appendChild(b);
       return b;
     });
@@ -74,10 +74,10 @@
       label();
     }
 
-    // A click queues a pose; it starts when the current move finishes. Shuffle bag: all nine before any repeats.
+    // A click cuts straight to the next pose. Shuffle bag: all nine before any repeats.
     function nextPose() {
       for (var refill = 0; refill < 2; refill++) {
-        while (bag.length) { var i = bag.pop(); if (i !== current && i !== queued) { queued = i; label(); return; } }
+        while (bag.length) { var i = bag.pop(); if (i !== current) { cut(i); return; } }
         bag = states.map(function (_, n) { return n; });
         for (var j = bag.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)), t = bag[j]; bag[j] = bag[k]; bag[k] = t; }
       }
