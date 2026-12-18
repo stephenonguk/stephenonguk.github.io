@@ -131,3 +131,13 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 .cap .portfolio, .cap .portfolio:hover { background: #fff; color: #000; }
 .cap .portfolio { transform-origin: 50% 50%; transition: transform .25s cubic-bezier(.25, 0, 0, 1); }
 @media (hover: hover) { .cap .portfolio:hover { transform: scale(.94); } }
+
+/* ---- play with sound: a white disc in the middle of films that have a soundtrack ---- */
+.work .frame { position: relative; }
+.frame .sound { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border: 0; padding: 0; border-radius: 50%;
+  background: #fff; color: #000; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .25s cubic-bezier(.25, 0, 0, 1); }
+.frame .sound[hidden] { display: none; }
+.frame .sound svg { width: 30px; height: 30px; margin-left: 4px; fill: currentColor; }   /* nudged right: a triangle looks centred a touch past the middle */
+@media (hover: hover) { .frame .sound:hover { transform: scale(.94); } }   /* like Full portfolio: eases down, no colour */
+.frame .sound:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+@media (max-width: 699px) { .frame .sound { width: 56px; height: 56px; margin: -28px 0 0 -28px; } .frame .sound svg { width: 24px; height: 24px; } }

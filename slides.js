@@ -51,7 +51,8 @@
   function play(v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
 
   function settle() {   // the move has landed
-    films.forEach(function (v, i) { if (v && i !== cur && (!v.paused || v.currentTime)) { v.pause(); if (v.readyState) v.currentTime = 0; } });   // rewound, so it starts on its first frame next time
+    films.forEach(function (v, i) { if (v && i !== cur && (!v.paused || v.currentTime)) { v.pause(); if (v.readyState) v.currentTime = 0; } });
+    films.forEach(function (v, i) { if (v && i !== cur) hush(i); });   // rewound, so it starts on its first frame next time
     if (cur !== 0) { mouth('smile'); reel.pause(); if (window.noLoop) window.noLoop(); }   // nobody is looking at the landing page: rest the reel and the face
     live.forEach(function (f, i) { if (f && i !== cur) rest(f); });
     warm(cur + 1);
@@ -93,6 +94,18 @@
   links.slice(1).forEach(function (a) { mouthOn(a, 'smirk'); });
   $$('.home .links a').forEach(function (a) { mouthOn(a, 'o'); });   // email, Instagram, LinkedIn: an o
   $$('.contact a').forEach(function (a) { mouthOn(a, 'o'); });   // the same three, kept bottom right on every slide: an o too
+
+  // ---- sound: films with a soundtrack play silently as a preview (browsers won't autoplay sound); the play icon starts them again from the top with sound ----
+  var sounds = films.map(function (v) {
+    if (!v || !v.hasAttribute('data-sound')) return null;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'sound'; b.setAttribute('aria-label', 'Play with sound');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+    b.addEventListener('click', function () { v.currentTime = 0; v.muted = false; play(v); b.hidden = true; });
+    v.parentNode.appendChild(b);
+    return b;
+  });
+  function hush(i) { var v = films[i], b = sounds[i]; if (b) { v.muted = true; b.hidden = false; } }   // left the slide: back to the silent preview, icon back
 
   // ---- ways to move ----
   next.addEventListener('click', function () { go(cur + 1); });

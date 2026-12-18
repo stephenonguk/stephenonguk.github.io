@@ -107,7 +107,7 @@ const DECKS = [
   { name: 'chaos', src: 'decks/peep-rainbow.webp', base: [90, 175, 255], pattern: { n: 3, size: 1.25, stagger: 0.1, tilt: 0.3 }, wheel: [[57, 255, 20], [255, 46, 147], [0, 229, 255], [255, 122, 0]], wear: { scuff: 1.3, bald: 6, edge: 1.4, ends: 1.0, scrape: 20, mark: [176, 38, 255] } },
 ];
 let deckIx = Math.max(0, DECKS.findIndex(dk => dk.name === localStorage.getItem('techdeck-deck')));
-const RACK_ON = MODEL && !PREVIEW && window.top === window;
+const RACK_ON = MODEL && !PREVIEW && (window.top === window || QUERY.has('folio'));   // folio: in the portfolio slideshow's frame, the quiver too
 const rackLift = DECKS.map(() => ({ y: 0, v: 0 }));
 let rackHover = -1, rackCache = null;
 
