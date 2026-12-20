@@ -67,9 +67,8 @@
     links.forEach(function (a, n) { if (n === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     document.body.classList.toggle('at-home', i === 0);
     history.replaceState(null, '', i ? '#' + names[i] : location.pathname + location.search);
-    if (films[i]) { films[i].preload = 'auto'; play(films[i]); }
+    if (films[i]) { films[i].preload = 'auto'; if (!sounds[i]) play(films[i]); }   // films with sound wait for their play button
     var cap = slides[i].querySelector('.cap'); if (cap && !cut) { cap.classList.remove('rise'); void cap.offsetWidth; cap.classList.add('rise'); }   // the words fade up a touch as the slide lands
-    arrive(i);
     wakeUp(i);
     if (i === 0) { if (window.loop) window.loop(); if (card.classList.contains('in')) play(reel); }   // back to the landing page as it was left
 
@@ -96,24 +95,34 @@
   $$('.home .links a').forEach(function (a) { mouthOn(a, 'o'); });   // email, Instagram, LinkedIn: an o
   $$('.contact a').forEach(function (a) { mouthOn(a, 'o'); });   // the same three, kept bottom right on every slide: an o too
 
-  // ---- sound: films with a soundtrack play silently (browsers won't autoplay sound). A music-note button sits in the middle;
-  // after 3s on the slide (or once it's used) it moves to the bottom right of the player and stays there as a sound on/off switch ----
-  var NOTES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.4 18V5.6L20 3.2v12.4" /><path class="beam" d="M8.4 5.6L20 3.2v2.6L8.4 8.2z"/><ellipse cx="5.6" cy="18.2" rx="3.1" ry="2.5" transform="rotate(-20 5.6 18.2)"/><ellipse cx="17.2" cy="15.8" rx="3.1" ry="2.5" transform="rotate(-20 17.2 15.8)"/><path class="off" d="M3 3l18 18"/></svg>';
-  var CORNER_AFTER = 3000, cornerT = 0;
+  // ---- play: films with a soundtrack (data-sound) don't play by themselves. They sit on their thumbnail (a frame from the
+  // film) with a standard play button: a white triangle in a soft dark circle. Click it, or anywhere on the film: it plays with
+  // sound, once through, like a normal video. Click again to pause. Leaving the slide stops it and puts the thumbnail back ----
+  var PLAY = '<span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.3 5v14l11.2-7z"/></svg></span>';
   var sounds = films.map(function (v) {
     if (!v || !v.hasAttribute('data-sound')) return null;
+    v.loop = false;
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'sound'; b.innerHTML = NOTES;
-    b.addEventListener('click', function () { v.muted = !v.muted; if (v.paused) play(v); label(b, v); b.classList.add('corner'); });
+    b.type = 'button'; b.className = 'play'; b.innerHTML = PLAY;
+    b.addEventListener('click', function () {
+      if (v.paused) { v.muted = false; play(v); } else v.pause();
+      label(b, v);
+    });
+    ['play', 'pause', 'ended'].forEach(function (e) { v.addEventListener(e, function () { label(b, v); }); });
     v.parentNode.appendChild(b); label(b, v);
     return b;
   });
-  function label(b, v) { b.setAttribute('aria-pressed', v.muted ? 'false' : 'true'); b.setAttribute('aria-label', v.muted ? 'Sound on' : 'Sound off'); }
-  function arrive(i) {   // on the slide: the button starts in the middle, then moves to the corner
-    clearTimeout(cornerT); var b = sounds[i]; if (!b) return;
-    cornerT = setTimeout(function () { if (cur === i) b.classList.add('corner'); }, CORNER_AFTER);
+  function label(b, v) {
+    var on = !v.paused;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-label', on ? 'Pause' : 'Play with sound');
   }
-  function hush(i) { var v = films[i], b = sounds[i]; if (b) { v.muted = true; label(b, v); b.classList.add('cut'); b.classList.remove('corner'); b.offsetWidth; b.classList.remove('cut'); } }   // left the slide: silent again, button back in the middle (a cut, off screen)
+  function hush(i) {   // left the slide: stopped, and back to its thumbnail
+    var v = films[i], b = sounds[i]; if (!b) return;
+    v.pause(); v.muted = true;
+    if (v.played.length) v.load();   // once it has played, only a reload brings the thumbnail back
+    label(b, v);
+  }
 
   // ---- ways to move ----
   next.addEventListener('click', function () { go(cur + 1); });

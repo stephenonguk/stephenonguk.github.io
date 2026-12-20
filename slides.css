@@ -144,18 +144,16 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 .cap .portfolio { transform-origin: 50% 50%; transition: transform .25s cubic-bezier(.25, 0, 0, 1); }
 @media (hover: hover) { .cap .portfolio:hover { transform: scale(.94); } }
 
-/* ---- sound: music notes in a white disc, in the middle of films with a soundtrack; after 3s it eases down to the player's bottom right ---- */
+/* ---- play: films with a soundtrack sit on their thumbnail until played. The button covers the film; its face is a standard
+   play button, a white triangle in a soft dark circle with a thin white ring (so it reads on dark frames and light ones). Playing, the face goes and a click pauses ---- */
 .work .frame { position: relative; }
-.frame .sound { position: absolute; z-index: 2; left: 50%; top: 50%; width: 96px; height: 96px; border: 0; padding: 0; border-radius: 50%;
-  background: rgba(255, 255, 255, .75); color: #000; display: flex; align-items: center; justify-content: center; cursor: pointer;
-  transform: translate(-50%, -50%); --ease: cubic-bezier(.25, 0, 0, 1);
-  transition: left .35s var(--ease), top .35s var(--ease), transform .35s var(--ease), width .35s var(--ease), height .35s var(--ease); }
-.frame .sound.corner { left: calc(100% - 16px); top: calc(100% - 16px); width: 52px; height: 52px; transform: translate(-100%, -100%); }
-.frame .sound.cut { transition: none; }
-.frame .sound svg { width: 75%; height: 75%; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.frame .sound svg path { fill: none; } .frame .sound svg .beam { fill: currentColor; stroke: none; }
-.frame .sound svg .off { display: none; }
-.frame .sound[aria-pressed="false"].corner svg .off { display: inline; }   /* in the corner and still silent: the notes are struck through */
-@media (hover: hover) { .frame .sound:hover { transform: translate(-50%, -50%) scale(.94); } .frame .sound.corner:hover { transform: translate(-100%, -100%) scale(.94); } }
-.frame .sound:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-@media (max-width: 699px) { .frame .sound { width: 68px; height: 68px; } .frame .sound.corner { left: calc(100% - 10px); top: calc(100% - 10px); width: 40px; height: 40px; } }
+.frame .play { position: absolute; z-index: 2; inset: 0; border: 0; padding: 0; margin: 0; background: transparent; color: #fff; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; --ease: cubic-bezier(.25, 0, 0, 1); }
+.frame .play span { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .9); box-sizing: border-box; background: rgba(0, 0, 0, .4); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: transform .35s var(--ease), opacity .2s var(--ease), background .2s; }
+.frame .play svg { display: block; width: 30px; height: 30px; fill: currentColor; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+.frame .play.on span { opacity: 0; transform: scale(.8); }
+@media (hover: hover) { .frame .play:not(.on):hover span { transform: scale(1.06); background: rgba(0, 0, 0, .6); } }
+.frame .play:focus-visible { outline: 3px solid #ffd60a; outline-offset: -3px; }
+@media (max-width: 699px) { .frame .play span { width: 44px; height: 44px; } .frame .play svg { width: 24px; height: 24px; } }
