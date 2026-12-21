@@ -101,8 +101,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const dead = (v, z) => Math.sign(v) * Math.max(0, Math.abs(v) - z);
 
 const QUERY = new URLSearchParams(location.search), PREVIEW = QUERY.has('preview');   // ?preview: the front-page tile plays itself
-const SHARE = +QUERY.get('share') || (PREVIEW ? 0.3 : QUERY.has('folio') ? 0.075 : DECK_SHARE);   // in the slideshow the frame is full screen: half the usual size so there is room to fly   // ?share=0.5 for a close look
-const deckLength = () => clamp(width * SHARE, QUERY.has('folio') ? 60 : 110, 900);
+const SHARE = +QUERY.get('share') || (PREVIEW ? 0.15 : QUERY.has('folio') ? 0.075 : DECK_SHARE);   // in the slideshow the frame is full screen: half the usual size so there is room to fly   // ?share=0.5 for a close look
+const deckLength = () => clamp(width * SHARE, PREVIEW || QUERY.has('folio') ? 50 : 110, 900);
 
 // ---------- decks ----------
 // the peeps: black decks, built from the board's texture in art.js. (The Ramp deck is out for now: { name: 'ramp' },
