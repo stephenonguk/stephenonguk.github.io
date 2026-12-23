@@ -138,15 +138,7 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 .minihead:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (max-width: 1099px) { .minihead { left: 24px; } }
 @media (max-width: 699px) { .minihead { left: 8px; top: 6px; width: 48px; height: 48px; } }
-/* the other three corners; the contact icons make room for them */
-.minihead.tr, .minihead.br { left: auto; right: 30px; }
-.minihead.bl, .minihead.br { top: auto; bottom: 16px; }
-@media (max-width: 1239px) { .minihead.bl, .minihead.br { bottom: 72px; } }
-@media (min-width: 700px) { .contact { flex-direction: column; bottom: calc(16px + 64px + 12px); } }
-@media (min-width: 700px) and (max-width: 1239px) { .contact { bottom: calc(72px + 64px + 12px); } }
-@media (max-width: 1099px) { .minihead.tr, .minihead.br { right: 24px; } }
-@media (max-width: 699px) { .minihead.tr, .minihead.br { right: 8px; } .minihead.bl, .minihead.br { bottom: 66px; } .contact { right: 64px; top: 8px; } }
-@media (max-height: 480px) and (min-width: 700px) { .contact { flex-direction: row; right: 106px; bottom: 4px; } .minihead.bl, .minihead.br { bottom: 4px; } }
+@media (max-height: 480px) and (min-width: 700px) and (max-width: 1239px) { .tabs { left: 24px; right: 182px; max-width: none; transform: none; } }   /* a phone on its side: the tabs stop short of the icons */
 
 /* ---- "Full portfolio" on the last slide: no yellow, it just eases down a touch on hover ---- */
 .cap .portfolio, .cap .portfolio:hover { background: #fff; color: #000; }

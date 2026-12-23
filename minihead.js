@@ -1,7 +1,6 @@
 // The little head: a 64px copy of the landing page's face, top left on the work slides like a logo.
 // Same build as src/smiley.js (lit sphere, 4x4 ordered dither, eyes and smile wrapped onto it) on a 32-cell grid,
 // so every dither cell is a hard 2x2 block. He follows the cursor; with nobody moving, he drifts. Click: back to the start.
-// One in each corner of the screen, each looking toward the cursor from where it sits.
 Array.prototype.forEach.call(document.querySelectorAll('.minihead'), function (link) {
   var cv = link.querySelector('canvas'), cx = cv.getContext('2d');
   var N = 32, SPHERE = 0.47, c = N / 2, R = N * SPHERE;
