@@ -30,8 +30,10 @@
     dollar: ['Drag the $', 'Drag the $'],
     cursors: ['Click to burst', 'Tap to burst'],
     cells: ['Drag to slice', 'Swipe to slice'],
-    bills: ['Hover the stack', 'Tap the stack']
+    bills: ['Hover the stack', 'Tap the stack'],
+    eyes: ['Move through the eyes', 'Drag through the eyes']
   };
+  var here = { eyes: '/work/eyes/' };   // lives in this site, not the playground
   var names = Object.keys(prompts), touch = matchMedia('(hover: none)').matches ? 1 : 0;
   var stage = document.getElementById('stage'), bag = [], current = '', resting = false;
   function pick() {   // shuffled bag: every experiment shows once before any repeats
@@ -39,7 +41,7 @@
     if (bag[bag.length - 1] === current) bag.unshift(bag.pop());
     return bag.pop();
   }
-  function show() { current = pick(); document.body.className = current; document.getElementById('prompt').textContent = prompts[current][touch]; stage.src = '/playground/' + current + '/'; }
+  function show() { current = pick(); document.body.className = current; document.getElementById('prompt').textContent = prompts[current][touch]; stage.src = here[current] || '/playground/' + current + '/'; }
   // slides.js calls these as the slide leaves and returns: unload when off screen, pick a new one on return
   window.noLoop = function () { resting = true; stage.src = 'about:blank'; };
   window.loop = function () { if (resting) { resting = false; show(); } };
