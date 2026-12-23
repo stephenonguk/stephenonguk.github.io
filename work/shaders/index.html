@@ -3,16 +3,20 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Playground experiments</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   iframe { width: 100%; height: 100%; border: 0; display: block; }
-  .bar { position: fixed; top: 24px; right: 16px; left: 16px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; pointer-events: none; font: 600 15px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  .bar > * { height: 44px; box-sizing: border-box; display: flex; align-items: center; padding: 0 18px; border-radius: 22px; box-shadow: 0 2px 14px #0005; white-space: nowrap; }
-  @media (max-width: 699px) { .bar { top: 66px; } }
-  #prompt { margin: 0; background: #000c; color: #fff; border: 1px solid #fff5; }
-  button { pointer-events: auto; gap: 8px; border: 0; cursor: pointer; background: #fff; color: #000; font: inherit; }
+  /* one flat black strip, same as the site's tabs along the bottom */
+  .bar { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); display: flex; width: max-content; background: #000; color: #fff; pointer-events: none; font: 700 16px/1 "Poppins", sans-serif; --pad: 18px; }
+  .bar > * { height: 44px; box-sizing: border-box; display: flex; align-items: center; padding: 0 var(--pad); white-space: nowrap; }
+  #prompt { margin: 0; font-weight: 400; }
+  button { pointer-events: auto; gap: 8px; border: 0; border-radius: 0; cursor: pointer; color: #fff; font: inherit; background: linear-gradient(#fff, #fff) no-repeat var(--pad) calc(100% - 7px) / 0 2px; }
+  @media (hover: hover) { button { transition: background-size .25s cubic-bezier(.25, 0, 0, 1); } button:hover { background-size: calc(100% - 2 * var(--pad)) 2px; } }
+  button:focus-visible { outline: 3px solid #ffd60a; outline-offset: -3px; }
   button svg { width: 18px; height: 18px; transition: transform .5s cubic-bezier(.16,1,.3,1); }
   button:active svg { transform: rotate(180deg); transition-duration: .1s; }
+  @media (max-width: 699px) { .bar { top: 66px; font-size: 14px; --pad: 12px; } }
   /* Bills has a slider along its bottom edge: end it above the site's tabs, on its own background colour */
   body.bills { background: #0e100a; }
   body.bills iframe { height: calc(100% - 72px); }
@@ -33,7 +37,7 @@
     bills: ['Hover the stack', 'Tap the stack'],
     eyes: ['Move through the eyes', 'Drag through the eyes']
   };
-  var here = { eyes: '/work/eyes/' };   // lives in this site, not the playground
+  var here = { eyes: '/work/eyes/?v=2' };   // lives in this site, not the playground
   var names = Object.keys(prompts), touch = matchMedia('(hover: none)').matches ? 1 : 0;
   var stage = document.getElementById('stage'), bag = [], current = '', resting = false;
   function pick() {   // shuffled bag: every experiment shows once before any repeats
