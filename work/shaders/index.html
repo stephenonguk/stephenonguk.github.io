@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Playground experiments</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+  iframe { width: 100%; height: 100%; border: 0; display: block; }
+  button { position: fixed; top: 16px; right: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; background: #fff; color: #000; display: grid; place-items: center; box-shadow: 0 2px 12px #0004; }
+  button svg { width: 20px; height: 20px; transition: transform .5s cubic-bezier(.16,1,.3,1); }
+  button:active svg { transform: rotate(180deg); transition-duration: .1s; }
+</style>
+</head>
+<body>
+<iframe id="stage" title="A random playground experiment"></iframe>
+<button id="next" type="button" aria-label="Show another experiment" title="Another one"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
+<script>
+  var names = ['glass', 'rock', 'latitude', 'dollar', 'cursors', 'cells', 'bills'];
+  var stage = document.getElementById('stage'), bag = [], current = '', resting = false;
+  function pick() {   // shuffled bag: every experiment shows once before any repeats
+    if (!bag.length) bag = names.slice().sort(function () { return Math.random() - .5; });
+    if (bag[bag.length - 1] === current) bag.unshift(bag.pop());
+    return bag.pop();
+  }
+  function show() { current = pick(); stage.src = '/playground/' + current + '/'; }
+  // slides.js calls these as the slide leaves and returns: unload when off screen, pick a new one on return
+  window.noLoop = function () { resting = true; stage.src = 'about:blank'; };
+  window.loop = function () { if (resting) { resting = false; show(); } };
+  document.getElementById('next').addEventListener('click', show);
+  show();
+</script>
+</body>
+</html>
