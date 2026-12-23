@@ -6,23 +6,37 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   iframe { width: 100%; height: 100%; border: 0; display: block; }
-  button { position: fixed; top: 16px; right: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; background: #fff; color: #000; display: grid; place-items: center; box-shadow: 0 2px 12px #0004; }
-  button svg { width: 20px; height: 20px; transition: transform .5s cubic-bezier(.16,1,.3,1); }
+  .bar { position: fixed; bottom: 92px; right: 16px; left: 16px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; pointer-events: none; font: 600 15px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .bar > * { height: 44px; box-sizing: border-box; display: flex; align-items: center; padding: 0 18px; border-radius: 22px; box-shadow: 0 2px 14px #0005; white-space: nowrap; }
+  @media (max-width: 699px) { .bar { bottom: 128px; } }
+  #prompt { margin: 0; background: #000c; color: #fff; border: 1px solid #fff5; }
+  button { pointer-events: auto; gap: 8px; border: 0; cursor: pointer; background: #fff; color: #000; font: inherit; }
+  button svg { width: 18px; height: 18px; transition: transform .5s cubic-bezier(.16,1,.3,1); }
   button:active svg { transform: rotate(180deg); transition-duration: .1s; }
 </style>
 </head>
 <body>
 <iframe id="stage" title="A random playground experiment"></iframe>
-<button id="next" type="button" aria-label="Show another experiment" title="Another one"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
+<div class="bar"><p id="prompt" aria-live="polite"></p><button id="next" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg>Try another</button></div>
 <script>
-  var names = ['glass', 'rock', 'latitude', 'dollar', 'cursors', 'cells', 'bills'];
+  // what to do with each one: [with a mouse, on a touch screen]
+  var prompts = {
+    glass: ['Click it, or drag to turn', 'Tap it, or drag to turn'],
+    rock: ['Click to smash it', 'Tap to smash it'],
+    latitude: ['Move over the rings', 'Drag across the rings'],
+    dollar: ['Drag the $', 'Drag the $'],
+    cursors: ['Click to burst', 'Tap to burst'],
+    cells: ['Drag to slice', 'Swipe to slice'],
+    bills: ['Hover the stack', 'Tap the stack']
+  };
+  var names = Object.keys(prompts), touch = matchMedia('(hover: none)').matches ? 1 : 0;
   var stage = document.getElementById('stage'), bag = [], current = '', resting = false;
   function pick() {   // shuffled bag: every experiment shows once before any repeats
     if (!bag.length) bag = names.slice().sort(function () { return Math.random() - .5; });
     if (bag[bag.length - 1] === current) bag.unshift(bag.pop());
     return bag.pop();
   }
-  function show() { current = pick(); stage.src = '/playground/' + current + '/'; }
+  function show() { current = pick(); document.getElementById('prompt').textContent = prompts[current][touch]; stage.src = '/playground/' + current + '/'; }
   // slides.js calls these as the slide leaves and returns: unload when off screen, pick a new one on return
   window.noLoop = function () { resting = true; stage.src = 'about:blank'; };
   window.loop = function () { if (resting) { resting = false; show(); } };
