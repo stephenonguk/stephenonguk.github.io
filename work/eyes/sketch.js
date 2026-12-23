@@ -12,12 +12,15 @@ const CURSOR = 30;        // size of the dent you make
 const GAP = 6;            // black between eyes
 const SQUISH = 0.32;      // most an eye can be dented, as a share of its thickness. Never flattens past this.
 const SMOOTH = 3;         // rounds the dents off. Higher = cleaner edges
+const KEEP = 0.8;         // how close two middles can get, as a share of where they started
+const HOLD = 0.72;        // most an eye gives up to a neighbour, as a share of the way to its middle
 const FIRM = 0.16;        // how hard they spring back to shape. Lower = floppier
 const DAMP = 0.80;        // higher = wobbles for longer
 const BEND = 0.85;        // how far the long eyes curl round you
 const WRIGGLE = 0.38;     // how much they bend on their own
+const STIFF = [43];       // the wedge in the corner has no room to bend
 const STRETCH = 0.16;     // how much the round ones pull towards what they're looking at
-const SHOVE = 0.30;       // how much a squashed eye passes the push on
+const SHOVE = 0.42;       // how much a squashed eye passes the push on
 const DRIFT = 2.2;        // never quite still
 const BLINK = 0.6;        // height of the shut drawing (fat)
 const INSIDE = 0.66;      // how far pupils go before the edge. 1 = they bite out of it
@@ -29,7 +32,7 @@ const BORED = 3;          // seconds of stillness
 const BODY = '#E3E3FD', SHADE = '#BEBFFA', INK = '#000', GLINT = '#fff';
 
 const ART = 650, WALL = 24, STEPS = 5;
-let crowd, pairs, cur = { x: 325, y: 325 }, prev = cur, trail = [], movedAt = -1e9, awake = false, here = 0;
+let crowd, pairs, keep, cur = { x: 325, y: 325 }, prev = cur, trail = [], movedAt = -1e9, awake = false, here = 0;
 let idle = { x: 325, y: 325 }, nextIdle = 0;
 
 function setup() {
@@ -46,7 +49,7 @@ function setup() {
     const ax = 0.5 * Math.atan2(2 * xy, xx - yy), ux = Math.cos(ax), uy = Math.sin(ax);
     const long = max(rest.map(([x, y]) => abs(x * ux + y * uy))), wide = max(rest.map(([x, y]) => abs(-x * uy + y * ux)));
     return {
-      ux, uy, long, bendy: constrain((long / wide - 1.2) / 0.6, 0, 1), curl: 0, curlV: 0, pull: 0, pullV: 0, pullDir: 0,
+      ux, uy, long, core: core(rest, ux, uy, long, wide, [d.c[0] - cx, d.c[1] - cy]), bendy: STIFF.includes(d.id) ? 0 : constrain((long / wide - 1.2) / 0.6, 0, 1), curl: 0, curlV: 0, pull: 0, pullV: 0, pullDir: 0,
       ...d, i, n, rest, hx: cx, hy: cy, x: cx, y: cy, rot: 0,
       eyeAt: [d.c[0] - cx, d.c[1] - cy],                      // where the pupil swings from
       w: (max(xs) - min(xs)) / 2, h: (max(ys) - min(ys)) / 2, far: max(rest.map(q => Math.hypot(...q))),
@@ -55,8 +58,11 @@ function setup() {
       blinkAt: floor(random(10, 150)), late: floor(random(0, 1.7)), ph: random(TWO_PI),
     };
   });
+  for (const e of crowd) e.near = crowd.filter(b => b !== e && dist(e.hx, e.hy, b.hx, b.hy) < e.far + b.far + 90);
+  keep = [];
+  crowd.forEach((a, i) => crowd.slice(i + 1).forEach(b => { if (a.near.includes(b)) keep.push({ a, b, rest: min(closest(mids(a), mids(b)).d, (a.thick + b.thick) * 1.05) }); }));
   pairs = [];
-  for (const a of crowd) for (const b of crowd) if (a !== b && dist(a.hx, a.hy, b.hx, b.hy) < a.far + b.far + 50) pairs.push([a, b]);
+  for (const a of crowd) for (const b of crowd) if (a !== b && dist(a.hx, a.hy, b.hx, b.hy) < a.far + b.far + 90) pairs.push([a, b]);
   addEventListener('pointermove', track, { passive: true });
   addEventListener('pointerdown', e => { track(e); flinch(); });
   document.addEventListener('pointerleave', () => { movedAt = -1e9; });
@@ -98,7 +104,9 @@ function draw() {
   translate(width / 2, midY());
   scale(zoom());
   translate(-ART / 2, -ART / 2);
-  for (const e of crowd) { look(e); lid(e); paint(e); }
+  for (const e of crowd) { look(e); lid(e); shape(e); }
+  untangle();
+  for (const e of crowd) paint(e);
 }
 
 // ---- soft bodies ----
@@ -116,6 +124,11 @@ function step(m) {
     e.x = lerp(e.x, tx, 0.22); e.y = lerp(e.y, ty, 0.22);
     flex(e, m, room, t);
     e.goal = e.rest.map(q => warp(e, ...q)).map(([x, y]) => [e.x + x * c - y * s, e.y + x * s + y * c]);
+    // the frame slides an eye back in rather than squashing it
+    const gx = e.goal.map(g => g[0]), gy = e.goal.map(g => g[1]);
+    const inX = max(0, WALL - min(gx)) - max(0, max(gx) - ART + WALL), inY = max(0, WALL - min(gy)) - max(0, max(gy) - ART + WALL);
+    e.x += inX; e.y += inY;
+    for (const g of e.goal) { g[0] += inX; g[1] += inY; }
     e.pts.forEach((p, k) => {
       p.vx = (p.vx + (e.goal[k][0] - p.x) * FIRM) * DAMP; p.vy = (p.vy + (e.goal[k][1] - p.y) * FIRM) * DAMP;
       p.x += p.vx; p.y += p.vy;
@@ -126,6 +139,7 @@ function step(m) {
   }
   for (let r = 0; r < 2; r++) for (const [a, b] of pairs) press(a, b);
   for (const e of crowd) settle(e);
+  for (let r = 0; r < 3; r++) for (const q of keep) apart(q);
 }
 
 // Long eyes curl their ends round the cursor, round ones stretch towards it. Both on springs, so they overshoot.
@@ -133,7 +147,7 @@ function flex(e, m, room, t) {
   const at = here > 0.3 ? m : idle, dx = at.x - e.x, dy = at.y - e.y, d = Math.hypot(dx, dy) || 1, near = Math.exp(-sq(d / 190));
   const side = Math.tanh((-dx * e.uy + dy * e.ux) / 45);
   const curl = e.bendy * (side * BEND * (0.2 + 0.8 * near) * (0.4 + 0.6 * here) + WRIGGLE * Math.sin(t * 1.5 + e.ph));
-  e.curlV = (e.curlV + (curl - e.curl) * 0.05) * 0.88; e.curl = constrain(e.curl + e.curlV, -1.1, 1.1);
+  e.curlV = (e.curlV + (curl - e.curl) * 0.05) * 0.88; e.curl = constrain(e.curl + e.curlV, -0.85, 0.85);
   const pull = (1 - e.bendy) * STRETCH * (0.35 + 0.65 * near) * min(1, d / e.thick);
   e.pullV = (e.pullV + (pull - e.pull) * 0.06) * 0.87; e.pull += e.pullV;
   const a = Math.atan2(dy, dx) - e.pullDir; e.pullDir += Math.atan2(Math.sin(a * 2), Math.cos(a * 2)) * 0.5 * 0.12;
@@ -158,9 +172,33 @@ function bounds(e) {
   for (const p of e.pts) { if (p.x < e.l) e.l = p.x; if (p.x > e.r) e.r = p.x; if (p.y < e.t) e.t = p.y; if (p.y > e.b) e.b = p.y; }
 }
 
+// Two eyes' middles never get closer than KEEP of how far apart they were drawn: both shuffle back to make the room.
+function mids(e) {
+  const c = Math.cos(e.rot), s = Math.sin(e.rot);
+  return e.core.filter((_, k) => k % 3 === 0).map(q => { const [x, y] = warp(e, ...q); return [e.x + x * c - y * s, e.y + x * s + y * c]; });
+}
+function closest(A, B) {
+  let best = 1e9, v;
+  for (const p of A) for (const q of B) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < best) { best = d; v = [p[0] - q[0], p[1] - q[1]]; } }
+  return { d: best, v };
+}
+function apart({ a, b, rest }) {
+  const { d, v } = closest(mids(a), mids(b)), short = rest * KEEP - d;
+  if (short <= 0) return;
+  const ux = v[0] / (d || 1), uy = v[1] / (d || 1);
+  for (const [e, w] of [[a, 0.5], [b, -0.5]]) {
+    // whoever is against the frame can't back off that way, so the other one does it all
+    const o = e === a ? b : a, sg = Math.sign(w), stuck = q => (q === a ? 1 : -1) * ux * (q.x < 80 ? -1 : q.x > ART - 80 ? 1 : 0) > 0.3 || (q === a ? 1 : -1) * uy * (q.y < 80 ? -1 : q.y > ART - 80 ? 1 : 0) > 0.3;
+    const share = stuck(e) ? (stuck(o) ? 0.5 : 0) : stuck(o) ? 1 : 0.5, x = ux * short * share * sg, y = uy * short * share * sg;
+    e.x += x; e.y += y;
+    for (const p of e.pts) { p.x += x; p.y += y; }
+  }
+}
+
 // Any point of a that is inside b (or too close) gets pushed out, and b gives way by the same amount.
 function press(a, b) {
   if (a.l > b.r + GAP || a.r < b.l - GAP || a.t > b.b + GAP || a.b < b.t - GAP) return;
+  const give = (2 * a.thick) / (a.thick + b.thick);          // fat ones give way more than thin ones
   for (const p of a.pts) {
     if (p.x < b.l - GAP || p.x > b.r + GAP || p.y < b.t - GAP || p.y > b.b + GAP) continue;
     let best = 1e9, bx, by, bi, bj, inside = false;
@@ -174,8 +212,9 @@ function press(a, b) {
     const d = Math.sqrt(best) || 0.01, over = inside ? d + GAP : GAP - d;
     if (over <= 0) continue;
     const f = ((inside ? -1 : 1) * min(over, 14) * 0.35) / d, nx = (p.x - bx) * f, ny = (p.y - by) * f;
-    p.x += nx; p.y += ny;
-    bi.x -= nx * 0.7; bi.y -= ny * 0.7; bj.x -= nx * 0.7; bj.y -= ny * 0.7;
+    p.x += nx * give; p.y += ny * give;
+    const back = 0.7 * (2 - give);
+    bi.x -= nx * back; bi.y -= ny * back; bj.x -= nx * back; bj.y -= ny * back;
   }
 }
 
@@ -223,22 +262,84 @@ function lid(e) {
 }
 
 // ---- drawing ----
-function paint(e) {
-  const c = drawingContext, f = frameCount % 3, wob = (k, s) => (noise(k * 0.45, s * 7 + f * 31) - 0.5) * 2 * BOIL;
+// The outline as it will be drawn: soft body, plus the blink.
+function shape(e) {
+  const f = frameCount % 3, wob = (k, s) => (noise(k * 0.45, s * 7 + f * 31) - 0.5) * 2 * BOIL;
   bounds(e);
   const mx = (e.l + e.r) / 2, my = (e.t + e.b) / 2, w = (e.r - e.l) / 2, h = (e.b - e.t) / 2;
 
-  // blink: the whole eye squashes to a fat round pill. Tall thin ones only dip.
-  const least = max(BLINK, h > w * 1.7 ? 0.75 : 0, min(1, 24 / h)), sy = lerp(least, 1, e.lid), sx = 1 + (1 - min(1, sy)) * 0.08;
-  const puff = e.convex ? 0.8 * (1 - min(1, e.lid)) : 0;
+  // blink: the whole eye squashes to a fat round pill. Tall thin and leaning ones only dip.
+  const least = max(BLINK, h > w * 1.7 ? 0.75 : 0, STIFF.includes(e.id) || (e.bendy > 0.3 && abs(e.ux * e.uy) > 0.2) ? 0.8 : 0, min(1, 24 / h)), sy = lerp(least, 1, e.lid), sx = 1 + (1 - min(1, sy)) * 0.08;
+  // leaning eyes keep their own shape: a pill as wide as they lean would sit on the neighbours
+  let area = 0;
+  for (let k = 0, j = e.n - 1; k < e.n; j = k++) area += e.pts[j].x * e.pts[k].y - e.pts[k].x * e.pts[j].y;
+  const puff = e.convex ? 0.8 * (1 - min(1, e.lid)) * constrain((abs(area) / 2 / (4 * w * h) - 0.66) / 0.1, 0, 1) : 0;
   const pts = e.pts.map((p, k) => {
     let x = (p.x - mx) * sx, y = (p.y - my) * sy;
     if (puff) { // a pill: round ends, flat-ish middle
       const a = Math.atan2(y / (h * sy), x / (w * sx)), R = min(w * sx, h * sy), rx = w * sx - R, ry = h * sy - R;
       x = lerp(x, Math.cos(a) * R + constrain(Math.cos(a) * 1.5, -1, 1) * rx, puff); y = lerp(y, Math.sin(a) * R + constrain(Math.sin(a) * 1.5, -1, 1) * ry, puff);
     }
-    return [mx + x + wob(k, e.i), my + y + wob(k + 60, e.i)];
+    return { x: mx + x + wob(k, e.i), y: my + y + wob(k + 60, e.i) };
   });
+  const c = Math.cos(e.rot), s = Math.sin(e.rot);
+  const mids = e.core.map(q => warp(e, ...q)).map(([x, y]) => ({ x: mx + (e.x + x * c - y * s - mx) * sx, y: my + (e.y + x * s + y * c - my) * sy }));
+  e.drawn = { pts, core: mids, n: e.n, thick: e.thick, mx, my, sy, wob };
+}
+
+// Last word before drawing: no outline sits on another one. Where two overlap they meet halfway.
+// Each point of an edge can only back off towards its own eye's middle (its core), so nothing folds or spikes.
+function untangle() {
+  for (const e of crowd) bounds(e.drawn);
+  const back = crowd.map(e => {
+    const d = e.drawn, near = e.near.filter(b => !(d.l > b.drawn.r + GAP || d.r < b.drawn.l - GAP || d.t > b.drawn.b + GAP || d.b < b.drawn.t - GAP));
+    let t = d.pts.map((p, k) => {
+      const c = d.core[k], dx = c.x - p.x, dy = c.y - p.y, len = Math.hypot(dx, dy) || 1;
+      let go = 0;
+      for (const b of near) {
+        const over = f => inside(b.drawn, p.x + dx * f, p.y + dy * f) + GAP > f * len;
+        if (!over(go)) continue;
+        let lo = go, hi = HOLD;
+        if (over(hi)) { go = hi; continue; }
+        for (let q = 0; q < 7; q++) { const m = (lo + hi) / 2; if (over(m)) lo = m; else hi = m; }
+        go = hi;
+      }
+      return go;
+    });
+    const n = d.n, need = t;
+    for (let q = 0; q < 5; q++) t = t.map((v, k) => max(need[k], (t[(k + n - 1) % n] + 2 * v + t[(k + 1) % n]) / 4));   // ease the dent into the edge around it
+    return t;
+  });
+  crowd.forEach((e, i) => e.drawn.pts.forEach((p, k) => { const c = e.drawn.core[k]; p.x += (c.x - p.x) * back[i][k]; p.y += (c.y - p.y) * back[i][k]; }));
+}
+
+// How deep a point is inside an outline (minus = how far outside).
+function inside(b, x, y) {
+  if (x < b.l - 20 || x > b.r + 20 || y < b.t - 20 || y > b.b + 20) return -20;
+  let best = 1e9, hit = false;
+  for (let i = 0, j = b.n - 1; i < b.n; j = i++) {
+    const u = b.pts[j], v = b.pts[i], ex = v.x - u.x, ey = v.y - u.y;
+    if ((u.y > y) !== (v.y > y) && x < (ex * (y - u.y)) / ey + u.x) hit = !hit;
+    const k = constrain(((x - u.x) * ex + (y - u.y) * ey) / (ex * ex + ey * ey || 1), 0, 1);
+    best = min(best, sq(x - u.x - ex * k) + sq(y - u.y - ey * k));
+  }
+  return Math.sqrt(best) * (hit ? 1 : -1);
+}
+
+// The core of an eye: a dot in the middle of round ones, a line down the middle of long ones.
+function core(rest, ux, uy, long, wide, dot) {
+  if (long / wide < 1.35) return rest.map(() => dot);
+  const ab = rest.map(([x, y]) => [x * ux + y * uy, -x * uy + y * ux]), lo = min(ab.map(q => q[0])), hi = max(ab.map(q => q[0])), n = ab.length;
+  const midAt = a => {
+    const bs = [];
+    for (let k = 0; k < n; k++) { const p = ab[k], q = ab[(k + 1) % n]; if ((p[0] > a) !== (q[0] > a)) bs.push(lerp(p[1], q[1], (a - p[0]) / (q[0] - p[0]))); }
+    return (min(bs) + max(bs)) / 2;
+  };
+  return ab.map(([a]) => { const c = constrain(a, lo + wide * 0.8, hi - wide * 0.8), b = midAt(c); return [c * ux - b * uy, c * uy + b * ux]; });
+}
+
+function paint(e) {
+  const c = drawingContext, { mx, my, sy, wob } = e.drawn, pts = e.drawn.pts.map(p => [p.x, p.y]);
   const body = ring(pts);
 
   c.lineJoin = 'round'; c.lineWidth = GAP; c.strokeStyle = INK; c.stroke(body);
