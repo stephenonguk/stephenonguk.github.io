@@ -140,7 +140,8 @@
 
   // ---- start ----
   function fit() { measure(); draw(); bar.scrollLeft = scrollFor(P); }
-  function fromHash() { var i = names.indexOf(location.hash.slice(1)); return i < 0 ? 0 : i; }
+  function fromHash() { var h = location.hash.slice(1), i = names.indexOf(h === 'shaders' ? 'play' : h);   // Play used to be called Shaders: old links still work
+    return i < 0 ? 0 : i; }
   window.addEventListener('resize', fit);
   window.addEventListener('hashchange', function () { go(fromHash()); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);   // tab widths change when Poppins arrives

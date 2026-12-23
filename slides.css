@@ -24,7 +24,7 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 /* Personal: the odd one out. No caption, no box: a wall of loops filling the whole slide, under the arrows and tabs */
 .work.personal { display: block; padding: 0; }
 .work .frame.personal { position: absolute; inset: 0; width: auto; aspect-ratio: auto; background: transparent; border-radius: 0; }
-/* Tech Deck and Shaders fill the slide the same way (class full), keeping their own backdrop colour */
+/* Tech Deck and Play fill the slide the same way (class full), keeping their own backdrop colour */
 .work.full { display: block; padding: 0; }
 .work .frame.full { position: absolute; inset: 0; width: auto; aspect-ratio: auto; border-radius: 0; }
 .work .frame.techdeck { background: rgb(26, 27, 29); }   /* Tech Deck's own floor colour */   /* the glass icon's own backdrop, so it never flashes black while it loads */
