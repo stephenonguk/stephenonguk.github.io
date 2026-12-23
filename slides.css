@@ -107,9 +107,10 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 @media (hover: hover) { .links a.mail:hover, .links a.social:hover { color: #fff; } }
 .intro strong { color: #fff; }
 
-/* body copy in IBM Plex Mono (free, SIL Open Font License): the bio, and the year and words under each film. Headings stay in Poppins */
-.intro, .cap .yr, .cap .txt { font-family: "IBM Plex Mono", ui-monospace, monospace; }
-.intro { font-size: 15px; }
+/* one text face everywhere: IBM Plex Mono (free, SIL Open Font License), 15px. The bio, the words under each film, the tabs, buttons and "Play reel". Only the project titles stay in Poppins */
+.intro, .cap .yr, .cap .txt, .tabs a, .cap .portfolio, #hint { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.intro, .cap .yr, .cap .txt, .tabs a { font-size: 15px; }
+.intro, .intro p { line-height: 1.4; }
 .intro strong, .intro .credit { font-family: inherit; }
 
 /* ---- contact: email, Instagram, LinkedIn, bottom right on every slide (moved out of the landing page) ---- */
