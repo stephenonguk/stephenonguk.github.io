@@ -7,7 +7,18 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   canvas { display: block; touch-action: none; }
 </style>
-<script>if (window.top !== window) window.PAD = { top: 72, bottom: 76 };   // clear of the Shaders buttons and the site's tabs</script>
+<script>
+  // On the Shaders slide: stay clear of its buttons and the site's tabs (on phones, of the arrows under the slide too)
+  if (window.top !== window) {
+    window.PAD = {};
+    var room = function () {
+      var w = innerWidth, h = innerHeight, phone = w < 700;
+      PAD.top = phone ? 114 : 72;
+      PAD.bottom = phone ? h - ((h - 60) / 2 + (w * 9 / 16 + 150) / 2 + 12) : 76;   // slides.css puts the phone arrows here
+    };
+    room(); addEventListener('resize', room);
+  }
+</script>
 <script src="eyes.js?v=2"></script>
 <script src="sketch.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js"></script>
