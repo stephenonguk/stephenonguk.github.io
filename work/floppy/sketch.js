@@ -322,6 +322,7 @@ function draw() {
     pile.getContext('2d').drawImage(d.art, round(d.x / PIXEL), round(d.y / PIXEL));
   }
   drawPops(now);
+  drawFind(now);
   drawFace(now);
 }
 
@@ -338,7 +339,7 @@ function makePile() {
 let drawing = false;
 function mousePressed() {
   if (scene !== 'discs') { pressIntro(); return; }
-  if (clickPop(mouseX, mouseY)) return;
+  if (clickFind(mouseX, mouseY) || clickPop(mouseX, mouseY)) return;
   drawing = true;
   path.push({ x: mouseX, y: mouseY, at: millis(), fresh: true });
   countClick(mouseX, mouseY);
@@ -346,9 +347,10 @@ function mousePressed() {
 function mouseDragged() { if (drawing) path.push({ x: mouseX, y: mouseY, at: millis() }); }
 function mouseReleased() { drawing = false; }
 // fingers do the same; returning false stops the phone sending each tap a second time as a click
-function touchStarted() { mousePressed(); return false; }
-function touchMoved() { mouseDragged(); return false; }
-function touchEnded() { mouseReleased(); return false; }
+// (except on the search box, which needs the real tap to bring up the keyboard)
+function touchStarted(e) { if (e.target === field) return; mousePressed(); return false; }
+function touchMoved(e) { if (e.target === field) return; mouseDragged(); return false; }
+function touchEnded(e) { if (e.target === field) return; mouseReleased(); return false; }
 
 // lay discs every SPACING px along the line from the last disc to here
 function brushTo(x, y, fresh, at) {
@@ -368,13 +370,21 @@ function brushTo(x, y, fresh, at) {
   }
 }
 
-function stamp(x, y, at, dx = 0, dy = 0) {
+// the label for a searched-for game; the few names too long to fit get cut short
+function titleLabel(title) {
+  const words = title.split(' ');
+  for (let n = words.length; n > 0; n--) { const l = setTitle(words.slice(0, n).join(' ')); if (l) return Object.assign(l, { title }); }
+  return Object.assign(setTitle('GAME'), { title });
+}
+
+function stamp(x, y, at, dx = 0, dy = 0, title) {
   const art = document.createElement('canvas');
   art.width = BOX_W;
   art.height = BOX_H;
   discs.push({
     art,
-    label: nextLabel(),
+    label: title ? titleLabel(title) : nextLabel(),
+    note: title && !BLURBS[title] ? NO_BLURB : '',
     step: -1,
     x: round(x / PIXEL - BOX_W / 2) * PIXEL,   // snapped to the lo-fi pixel grid
     y: round(y / PIXEL - BOX_H / 2) * PIXEL,
@@ -384,6 +394,7 @@ function stamp(x, y, at, dx = 0, dy = 0) {
 }
 
 function keyPressed() {
+  if (document.activeElement === field && field) return;      // typing in the search box
   if (key === 'r' || key === 'R') { discs = []; pops = []; pile = null; makePile(); }
   if (keyCode === ENTER && scene === 'intro') logIn('LOGIN');
 }

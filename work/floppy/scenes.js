@@ -47,15 +47,29 @@ let pops = [], popSide = 0;
 
 function measure(txt) { return [...txt].reduce((n, ch) => n + (SERIF[ch] || SERIF['?'])[0], 0); }
 
-function writeText(d, w, txt, x, y) {
+function writeText(d, w, txt, x, y, ink = [20, 18, 40]) {
   for (const ch of txt) {
     const [step, rows] = SERIF[ch] || SERIF['?'];
     rows.split(' ').forEach((row, j) => [...row].forEach((v, i) => {
       const a = parseInt(v, 16) / 15, k = ((y + j) * w + x + i - 1) * 4;
-      if (a) for (let n = 0; n < 3; n++) d[k + n] = mix(d[k + n], [20, 18, 40][n], a);
+      if (a) for (let n = 0; n < 3; n++) d[k + n] = mix(d[k + n], ink[n], a);
     }));
     x += step;
   }
+}
+
+// an empty window: outline, striped bar and boxed X
+const BAR = 16;
+function blankWindow(w, h) {
+  const W = w + 2, art = sheet(W, h), g = pen(art), img = g.createImageData(W, h), d = img.data;
+  const box = (x, y, bw, bh, c) => { for (let j = y; j < y + bh; j++) for (let i = x; i < x + bw; i++) d.set([...c, 255], (j * W + i) * 4); };
+  const frame = (x, y, bw, bh, c) => { box(x, y, bw, bh, INK); box(x + 1, y + 1, bw - 2, bh - 2, c); };
+  frame(1, 0, w, h, PAPER);
+  frame(1, 0, w, BAR, GREY);
+  for (let x = 3; x < w - 1; x += 3) box(x, 1, 1, BAR - 2, GREY_LIT);
+  frame(5, 2, 12, 12, PAPER);
+  writeText(d, W, 'X', 7, 1);
+  return { art, d, W, box, frame, done() { addFringe(d, W, h); g.putImageData(img, 0, 0); } };
 }
 
 function makePop(txt) {
@@ -64,28 +78,20 @@ function makePop(txt) {
     const line = lines[lines.length - 1], next = line ? line + ' ' + word : word;
     if (line && measure(next) > POP_WIDE - 18) lines.push(word); else lines[lines.length - 1] = next;
   }
-  const w = POP_WIDE, bar = 16, h = bar + 7 + lines.length * 15 + 24;
-  const art = sheet(w + 2, h), g = pen(art), img = g.createImageData(w + 2, h), d = img.data, W = w + 2;
-  const box = (x, y, bw, bh, c) => { for (let j = y; j < y + bh; j++) for (let i = x; i < x + bw; i++) d.set([...c, 255], (j * W + i) * 4); };
-  const frame = (x, y, bw, bh, c) => { box(x, y, bw, bh, INK); box(x + 1, y + 1, bw - 2, bh - 2, c); };
-  frame(1, 0, w, h, PAPER);
-  frame(1, 0, w, bar, GREY);
-  for (let x = 3; x < w - 1; x += 3) box(x, 1, 1, bar - 2, GREY_LIT);
-  frame(5, 2, 12, 12, PAPER);
-  writeText(d, W, 'X', 7, 1);
+  const w = POP_WIDE, bar = BAR, h = bar + 7 + lines.length * 15 + 24;
+  const { art, d, W, box, frame, done } = blankWindow(w, h);
   lines.forEach((line, n) => writeText(d, W, line, 10, bar + 5 + n * 15));
   const say = random() < 0.86 ? 'OK' : random(['OH', '???']), bw = 28, bx = Math.round((w - bw) / 2), by = h - 21;
   box(bx + 1, by + 1, bw, 15, INK);
   frame(bx, by, bw, 15, PAPER);
   writeText(d, W, say, bx + Math.round((bw - measure(say)) / 2) + 1, by);
-  addFringe(d, W, h);
-  g.putImageData(img, 0, 0);
+  done();
   return { art, w: W, h, ok: [bx, by, bw, 15], close: [5, 2, 12, 12] };
 }
 
 // a pop-up opens beside the stroke, on whichever side has more room, so it stays off the trail
 function openPop(disc, dx, dy) {
-  const txt = BLURBS[disc.label.title];
+  const txt = disc.note || BLURBS[disc.label.title];
   if (!txt) return;
   const p = makePop(txt), W = width / PIXEL, H = height / PIXEL;
   const cx = disc.x / PIXEL + BOX_W / 2, cy = disc.y / PIXEL + BOX_H / 2, long = Math.hypot(dx, dy);
@@ -95,9 +101,9 @@ function openPop(disc, dx, dy) {
   if (long > 0 && (!popSide || room * popSide < -0.15 * H)) popSide = room < 0 ? -1 : 1;   // stay on one side unless it runs out
   const side = popSide || (room < 0 ? -1 : 1);
   nx *= side; ny *= side;
-  const away = 0.92 * (Math.abs(nx) * (DISC + p.w) / 2 + Math.abs(ny) * (DISC + p.h) / 2);
+  const away = Math.abs(nx) * (DISC + p.w) / 2 + Math.abs(ny) * (DISC + p.h) / 2 + 5;      // clear of the name on the label
   p.x = constrain(cx + nx * away - p.w / 2, 2, Math.max(2, W - p.w - 2));
-  p.y = constrain(cy + ny * away - p.h / 2, CLEAR.top / PIXEL, Math.max(CLEAR.top / PIXEL, H - p.h - CLEAR.bottom / PIXEL));
+  p.y = constrain(cy + ny * away - p.h / 2, CLEAR.top / PIXEL, Math.max(CLEAR.top / PIXEL, H - p.h - CLEAR.bottom / PIXEL - FIND_TALL - 4));
   p.from = [cx, cy];
   p.at = disc.born + POP_DELAY * 1000;
   pops.push(p);
@@ -142,6 +148,124 @@ function clickPop(x, y) {
     return true;
   }
   return false;
+}
+
+// ---- search: type a game and its disc turns up ----
+
+const FIND_WIDE = 190, FIND_TALL = 46;    // the search window, in lo-fi pixels
+const NO_BLURB = 'Nothing on file about this one.';
+const FIELD = [8, 22, 143, 18], FIND_OK = [156, 23, 28, 15];
+const FAINT = [150, 150, 168];
+let field = null, find = null, findKey = '', lastAsk = '', askTurn = 0;
+
+const plain = s => s.normalize('NFD').toLowerCase().replace(/&/g, ' and ').replace(/['.\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+let plainTitles = null;
+
+// best first: the exact name, then names starting with it, then names with it as a word, then anywhere
+function findGames(ask) {
+  const q = plain(ask);
+  if (!q) return [];
+  if (!plainTitles) plainTitles = TITLES.map(t => [t, plain(t), plain(t).replace(/^the /, '')]);
+  const words = q.split(' '), tight = q.replace(/ /g, ''), hits = [];
+  for (const [t, a, b] of plainTitles) {
+    const spot = a === q || b === q ? 0 : a.startsWith(q) || b.startsWith(q) ? 1 : (' ' + a).includes(' ' + q) ? 2
+      : words.every(w => (' ' + a).includes(' ' + w)) ? 3 : tight.length > 2 && a.replace(/ /g, '').includes(tight) ? 4 : 9;
+    if (spot < 9) hits.push([spot, a.length, t]);
+  }
+  // nothing? allow for a typo or two
+  if (!hits.length && q.length > 3) {
+    const slack = q.length > 6 ? 2 : 1;
+    for (const [t, , b] of plainTitles) {
+      const off = Math.min(typos(q, b), typos(q, b.slice(0, q.length)), typos(q, b.slice(0, q.length + 1)));
+      if (off <= slack) hits.push([off, b.length, t]);
+    }
+  }
+  return hits.sort((m, n) => m[0] - n[0] || m[1] - n[1]).map(h => h[2]);
+}
+
+// how many letters are wrong, missing or extra between two names
+function typos(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let row = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}
+
+// the typing goes into a real, invisible text box, so phones bring up their keyboard
+function makeField() {
+  field = document.createElement('input');
+  Object.assign(field, { type: 'text', maxLength: 48, autocomplete: 'off', spellcheck: false, enterKeyHint: 'search' });
+  field.setAttribute('aria-label', 'Search for a game');
+  field.setAttribute('autocapitalize', 'off');
+  field.setAttribute('autocorrect', 'off');
+  field.style.cssText = 'position:fixed;opacity:0;border:0;padding:0;margin:0;font-size:16px;cursor:text;';
+  field.addEventListener('keydown', e => {
+    if (e.key === 'Enter') askFor(field.value);
+    if (e.key === 'Escape') field.blur();
+  });
+  document.body.appendChild(field);
+}
+
+function drawFind(now) {
+  if (PREVIEW) return;
+  if (!field) makeField();
+  const x = Math.round((width / PIXEL - FIND_WIDE) / 2), y = Math.floor((height - CLEAR.bottom) / PIXEL) - FIND_TALL;
+  const typing = document.activeElement === field, caret = typing && now % 1000 < 500, txt = field.value;
+  const key = [x, y, typing, caret, txt].join('|');
+  if (key !== findKey) {
+    findKey = key;
+    const { art, d, W, box, frame, done } = blankWindow(FIND_WIDE, FIND_TALL), [fx, fy, fw, fh] = FIELD;
+    frame(fx, fy, fw, fh, PAPER);
+    let shown = txt;
+    while (measure(shown) > fw - 12) shown = shown.slice(1);      // long names scroll along
+    const ghost = !txt ? (typing ? '' : 'Search for a game') : shown === txt ? finish(txt) : '';
+    let rest = ghost;
+    while (measure(shown + rest) > fw - 8) rest = rest.slice(0, -1);
+    writeText(d, W, rest, fx + 5 + measure(shown), fy + 2, FAINT);
+    writeText(d, W, shown, fx + 5, fy + 2);
+    if (caret) box(fx + 4 + measure(shown), fy + 3, 1, fh - 6, INK);
+    const [bx, by, bw, bh] = FIND_OK;
+    box(bx + 1, by + 1, bw, bh, INK);
+    frame(bx, by, bw, bh, PAPER);
+    writeText(d, W, 'OK', bx + Math.round((bw - measure('OK')) / 2) + 1, by);
+    done();
+    find = { art, x, y };
+    Object.assign(field.style, { left: (x + fx) * PIXEL + 'px', top: (y + fy) * PIXEL + 'px', width: fw * PIXEL + 'px', height: fh * PIXEL + 'px' });
+  }
+  put(find.art, find.x, find.y);
+}
+
+// the rest of the name, if what's typed so far starts one
+function finish(txt) {
+  const t = txt.length > 1 && findGames(txt).find(n => n.toLowerCase().startsWith(txt.toLowerCase()));
+  return t ? t.slice(txt.length).toLowerCase() : '';
+}
+
+// true if the press landed on the search window, so it doesn't draw
+function clickFind(x, y) {
+  if (!find) return false;
+  const a = x / PIXEL - find.x, b = y / PIXEL - find.y, on = ([bx, by, bw, bh]) => a >= bx - 2 && b >= by - 2 && a <= bx + bw + 2 && b <= by + bh + 2;
+  if (a < 0 || b < 0 || a > FIND_WIDE + 2 || b > FIND_TALL) { field.blur(); return false; }
+  if (on(FIND_OK)) askFor(field.value);
+  else if (on([5, 2, 12, 12])) field.value = '';
+  return true;
+}
+
+// asking again for the same thing brings up the next match
+function askFor(ask) {
+  if (!plain(ask)) return;
+  askTurn = ask === lastAsk ? askTurn + 1 : 0;
+  lastAsk = ask;
+  const games = findGames(ask), title = games[askTurn % (games.length || 1)];
+  const x = width / 2 + random(-0.1, 0.1) * width, y = (CLEAR.top + height - CLEAR.bottom - FIND_TALL * PIXEL) * 0.4 + random(-20, 20);
+  if (PHONE) field.blur();      // put the keyboard away so the disc can be seen
+  closePops();
+  if (title) stamp(x, y, millis(), 0, 0, title);
+  else openPop({ x: x - BOX_W / 2 * PIXEL, y: y - BOX_H / 2 * PIXEL, born: millis() - POP_DELAY * 1000, note: 'No game by that name in the box. Try another?' }, 0, 0);
 }
 
 // ---- the smiley: just appears, then melts off the bottom ----
@@ -227,12 +351,13 @@ function drawFace(now) {
 // ---- the intro: AFTER SCHOOL computer club. Log in or sign up to get to the discs ----
 
 let scene = PREVIEW ? 'discs' : 'intro', introAt = null, leftAt = 0, pressed = '', board = null;
+const STROKE = 9;      // outline around SCHOOL and the buttons, in thousandths of the title's width
 const BUTTONS = { LOGIN: [33, 837, 478, 963], SIGNUP: [435, 837, 875, 963] };
 const BLUES = [[120, 205, 250], [86, 170, 250], [60, 130, 248], [40, 92, 246], [26, 60, 240], [16, 34, 225], [10, 20, 200], [6, 12, 170]];
 
 // a shape in one flat colour, with an outline if it has one
 function cutOut(shape, k, box, colour, outlined, bold = 0) {
-  const pad = 4, w = Math.ceil((box[2] - box[0]) * k) + pad * 2, h = Math.ceil((box[3] - box[1]) * k) + pad * 2;
+  const thick = outlined === 'thick' ? STROKE * k * 2 : 2.2, pad = Math.ceil(Math.max(thick / 2, 1)) + 3, w = Math.ceil((box[2] - box[0]) * k) + pad * 2, h = Math.ceil((box[3] - box[1]) * k) + pad * 2;
   const mask = draws => {
     const g = pen(sheet(w, h));
     g.setTransform(k, 0, 0, k, pad - box[0] * k, pad - box[1] * k);
@@ -240,7 +365,7 @@ function cutOut(shape, k, box, colour, outlined, bold = 0) {
     return g.getImageData(0, 0, w, h).data;
   };
   const fill = mask(g => { g.fill(shape); if (bold) { g.lineWidth = bold / k; g.stroke(shape); } });
-  const line = outlined ? mask(g => { g.lineWidth = 2.2 / k; g.lineJoin = 'round'; g.fill(shape); g.stroke(shape); }) : fill;
+  const line = outlined ? mask(g => { g.lineWidth = thick / k; g.lineJoin = 'round'; g.fill(shape); g.stroke(shape); }) : fill;
   const art = sheet(w, h), g = pen(art), img = g.createImageData(w, h);
   for (let n = 3; n < fill.length; n += 4) {
     if (fill[n] > 127) img.data.set([...colour, 255], n - 3);
@@ -259,7 +384,7 @@ function makeBoard() {
   const after = whole(LOGO.AFTER), school = whole(LOGO.SCHOOL), A = [18, 27, 972, 460], B = [34, 312, 981, 640], C = [36, 556, 974, 842];
   board.after = cutOut(after, k, A, INK);
   board.afterEcho = cutOut(after, k, A, PAPER, true);
-  board.school = cutOut(school, k, B, PAPER, true);
+  board.school = cutOut(school, k, B, PAPER, 'thick');
   board.schoolEcho = BLUES.map(c => cutOut(school, k, B, c, true));
   board.club = LOGO.CLUB.map(([, d]) => cutOut(new Path2D(d), k, C, INK));
   board.clubEcho = LOGO.CLUB.map(([, d]) => cutOut(new Path2D(d), k, C, PAPER, true));
@@ -269,12 +394,12 @@ function makeBoard() {
     const b = BUTTONS[name], pill = new Path2D(), txt = whole(LOGO[name]);
     pill.roundRect(b[0], b[1], b[2] - b[0], b[3] - b[1], 63);
     board[name] = [false, true].map(lit => {
-      const back = cutOut(pill, k, b, lit ? PAPER : name === 'LOGIN' ? [8, 10, 190] : BODY, true);
-      const front = cutOut(txt, k, b, lit ? BODY : PAPER, false, 0.7);
-      pen(back.art).drawImage(front.art, 0, 0);
+      const back = cutOut(pill, k, b, lit ? PAPER : name === 'LOGIN' ? [8, 10, 190] : BODY, 'thick');
+      const front = cutOut(txt, k, b, lit ? BODY : PAPER, false, 1.4);
+      pen(back.art).drawImage(front.art, Math.round(front.x - back.x), Math.round(front.y - back.y));
       return back;
     });
-    board[name].edge = cutOut(pill, k, b, INK);
+    board[name].edge = cutOut(pill, k, b, INK, 'thick');
   }
 }
 
