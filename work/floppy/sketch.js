@@ -3,20 +3,20 @@
 // R clears. ?preview paints by itself.
 
 const PHONE = window.innerWidth < 700;   // phones get smaller discs, closer together
-const PIXEL = PHONE ? 2 : 3;   // screen px per lo-fi pixel: bigger = chunkier, and everything grows with it
-const DISC = 72;            // disc width in lo-fi pixels: 72 x 3 = 216 px on screen
+const DENSE = window.devicePixelRatio || 1;
+const PIXEL = PHONE ? Math.round(1.4 * DENSE) / DENSE : 2;   // screen px per lo-fi pixel: bigger = chunkier, and everything grows with it
+const DISC = 108;           // disc width in lo-fi pixels: 108 x 2 = 216 px on screen
 const SPACING = PHONE ? 40 : 60;         // px of stroke between one disc and the next: smaller = denser
-const LIFETIME = 6;         // seconds a disc stays before it pops off (0 = stays for ever)
-const MAX_DISCS = 1200;     // most discs kept on screen: the oldest go first
+const LIFETIME = 0;         // seconds a disc stays before it pops off (0 = stays for ever)
 
 const FPS = 12;             // the whole picture is held at this rate, so it steps like an Amiga: 60 = smooth
-const SPIN_TIME = 0.7;      // seconds a disc takes to spin in
+const SPIN_TIME = 1.6;      // seconds a disc takes to spin in
 const SPIN_TURNS = 1.25;    // turns it makes on the way: the .25 makes it start edge-on
 const SPIN_FRAMES = 32;     // drawings in one full turn: fewer = choppier, more 8-bit
 const REST_TURN = 0.3;      // how far a settled disc is turned, radians, so its edge shows
 const REST_TILT = -0.14;    // how far it leans back, radians
-const THICK = 14;           // thickness in lo-fi pixels
-const LENS = 230;           // camera distance: smaller = stronger perspective
+const THICK = 4;             // thickness in lo-fi pixels: 4 on a 108 wide disc is true to a real 3.5 inch floppy
+const LENS = 345;           // camera distance: smaller = stronger perspective
 const FRINGE = true;        // green and magenta colour fringe down the sides
 
 const BANDS = 11;           // steps in the diagonal gradient
@@ -29,51 +29,17 @@ const GREEN = [60, 255, 70], PINK = [255, 40, 220];
 const SKY = [[255, 255, 255], [226, 250, 255], [200, 222, 255], [146, 192, 250],
   [84, 146, 250], [48, 100, 246], [28, 62, 246], [10, 20, 240]];   // bottom left to top right
 
-// 5 x 7 capitals: seven rows each, five bits a row
-const FONT = {};
-const GLYPHS = 'A0E11111F111111 B1E11111E11111E C0E11101010110E D1E11111111111E E1F10101E10101F F1F10101E101010 ' +
-  'G0E11101711110E H1111111F111111 J0702020202120C K11121418141211 L1010101010101F M111B1515111111 N11191915131311 ' +
-  'O0E11111111110E P1E11111E101010 Q0E11111115120D R1E11111E141211 S0F10100E01011E T1F040404040404 U1111111111110E ' +
-  'V11111111110A04 W11111115151B11 X11110A040A1111 Y11110A04040404 Z1F01020408101F 00E11131519110E 20E11010204081F ' +
-  '31F02040201110E 402060A121F0202 51F101E0101110E 60608101E11110E 71F010204080808 80E11110E11110E 90E11110F01020C ' +
-  '&0C12140815120D ?0E110102040004 /01010204081010 +0004041F040400 -0000001F000000';
-for (const g of GLYPHS.split(' ')) {
-  FONT[g[0]] = g.slice(1).match(/../g).map(n => parseInt(n, 16).toString(2).padStart(5, '0'));
-}
-Object.assign(FONT, {
-  I: ['111', '010', '010', '010', '010', '010', '111'], 1: ['010', '110', '010', '010', '010', '010', '111'],
-  "'": ['1', '1', '0', '0', '0', '0', '0'], '.': ['0', '0', '0', '0', '0', '0', '1'],
-  '!': ['1', '1', '1', '1', '1', '0', '1'], ':': ['0', '0', '1', '0', '1', '0', '0'],
-  ',': ['00', '00', '00', '00', '00', '01', '10'],
-  '(': ['01', '10', '10', '10', '10', '10', '01'], ')': ['10', '01', '01', '01', '01', '01', '10'],
-});
-// bold: every stroke two pixels wide. M and W would fill in, so they get their own
-const BOLD = {};
-for (const ch in FONT) {
-  BOLD[ch] = FONT[ch].map(row => [...row + '0'].map((c, i) => c === '1' || row[i - 1] === '1' ? '1' : '0').join(''));
-}
-BOLD.M = ['1100011', '1110111', '1111111', '1101011', '1100011', '1100011', '1100011'];
-BOLD.W = ['1100011', '1100011', '1100011', '1101011', '1111111', '1110111', '1100011'];
-BOLD['-'] = ['000', '000', '000', '111', '000', '000', '000'];
-// condensed: the same, one column narrower, where the letter can spare it
-const SLIM = {};
-for (const ch in BOLD) {
-  SLIM[ch] = BOLD[ch][0].length === 6 && !'TYNZQ4+&?/'.includes(ch) ? BOLD[ch].map(row => row.slice(0, 2) + row.slice(3)) : BOLD[ch];
-}
-const stretch = font => Object.fromEntries(Object.entries(font).map(([ch, rows]) => [ch, rows.flatMap(row => [row, row])]));
-
-// biggest writing that fits wins
+// biggest writing that fits wins (letters are in type.js)
 const SIZES = [
-  { font: stretch(BOLD), high: 14, drop: 16, lines: 2 },
-  { font: stretch(SLIM), high: 14, drop: 16, lines: 2 },
-  { font: BOLD, high: 7, drop: 9, lines: 4 },
-  { font: SLIM, high: 7, drop: 9, lines: 4 },
-  { font: SLIM, high: 7, drop: 8, lines: 5 },
+  { font: TYPE.BIG, high: 22, drop: 26, lines: 2, track: 2 },
+  { font: TYPE.SLIM, high: 22, drop: 26, lines: 2, track: 1 },
+  { font: TYPE.MID, high: 16, drop: 19, lines: 3, track: 1 },
+  { font: TYPE.SMALL, high: 12, drop: 15, lines: 4, track: 1 },
 ];
-const LABEL_X = Math.round(DISC * 0.08) + 3, LABEL_END = DISC - 3, LABEL_W = 54;
+const LABEL_X = Math.round(DISC * 0.08) + 5, LABEL_END = DISC - 4, LABEL_W = 78;
 
 const PREVIEW = new URLSearchParams(location.search).has('preview');
-const BOX_W = DISC + 30, BOX_H = DISC + 20;   // sprite size, with room for the near edge to swell
+const BOX_W = DISC + 40, BOX_H = DISC + 28;   // sprite size, with room for the near edge to swell
 
 let frames = [];       // one drawing per step of the turn; frame 0 is the settled pose
 let labels = [];       // every title that fits a label, set in pixels
@@ -81,6 +47,7 @@ let bag = [];          // titles still to come before any repeats
 let discs = [];        // oldest first, so the newest is drawn on top
 let last = null;       // where the last disc of this stroke went
 let path = [];         // everywhere the brush has been since the last picture
+let pile;              // settled discs, stamped down for good
 let sky, beamX = 0.3;
 
 function setup() {
@@ -90,11 +57,12 @@ function setup() {
   labels = TITLES.map(setTitle).filter(Boolean);
   for (let i = 0; i < SPIN_FRAMES; i++) frames.push(renderDisc(REST_TURN + i / SPIN_FRAMES * TWO_PI));
   makeSky();
+  makePile();
 }
 
 // ---- the writing ----
 
-const wide = (font, word) => [...word].reduce((n, ch) => n + font[ch][0].length + 1, -1);
+const wide = (size, word) => [...word].reduce((n, ch) => n + size.font[ch][0].length + size.track, -size.track);
 
 // where to split a long word: between two consonants if it can, else after a vowel
 function breakAt(word, fits) {
@@ -107,19 +75,19 @@ function breakAt(word, fits) {
 
 // break a title into lines of one size, or null if it will not go
 function wrapTitle(title, size, hyphens) {
-  const gap = 4, lines = [];
+  const gap = 6, lines = [];
   let line = [], x = 0;
   const queue = title.split(' ');
   while (queue.length) {
     let word = queue.shift();
-    if (wide(size.font, word) > LABEL_W) {
+    if (wide(size, word) > LABEL_W) {
       if (!hyphens) return null;
-      const n = breakAt(word, k => wide(size.font, word.slice(0, k) + '-') <= LABEL_W);
+      const n = breakAt(word, k => wide(size, word.slice(0, k) + '-') <= LABEL_W);
       if (!n) return null;
       queue.unshift(word.slice(n));
       word = word.slice(0, n).replace(/-$/, '') + '-';
     }
-    const w = wide(size.font, word);
+    const w = wide(size, word);
     if (line.length && x + w > LABEL_W) { lines.push(line); line = []; x = 0; }
     line.push({ word, x });
     x += w + gap;
@@ -149,7 +117,7 @@ function setTitle(title) {
       let along = 0;
       for (const ch of word) {
         size.font[ch].forEach((row, j) => [...row].forEach((c, i) => { if (c === '1') dots.push([along + i, j]); }));
-        along += size.font[ch][0].length + 1;
+        along += size.font[ch][0].length + size.track;
       }
       out.push({ x: LABEL_X + x, y: top + n * size.drop, high: size.high, dots });
     }
@@ -169,7 +137,7 @@ function paintDisc(d, step) {
   if (f.clean) {
     // nearly face-on: whole letters, each line dead straight
     for (const w of d.label) {
-      const px = round(f.land(LABEL_X, w.y)[0]) + w.x - LABEL_X;
+      const px = round(f.land(LABEL_X, LABEL_END)[0]) + w.x - LABEL_X;
       const py = round(f.land(DISC / 2, w.y + w.high)[1]) - w.high;
       for (const [i, j] of w.dots) {
         const k = (py + j) * BOX_W + px + i;
@@ -193,9 +161,9 @@ function solid(x, y) {
   if (x < 0 || y < 0 || x >= DISC || y >= DISC) return false;
   const c = DISC * 0.07;
   if (x - (DISC - c) > y) return false;                       // clipped top right corner
-  if (y < 1.5 && x > DISC * 0.13 && x < DISC * 0.18) return false;   // nick in the top edge
+  if (y < 3 && x > DISC * 0.13 && x < DISC * 0.18) return false;   // nick in the top edge
   const ex = min(x, DISC - x), ey = min(y, DISC - y);
-  return ex + ey > 1.5;
+  return ex + ey > 3;
 }
 
 // which part of the front or back is at x, y: [region number, colour]
@@ -206,7 +174,8 @@ function face(x, y, front) {
     return [2, METAL];
   }
   if (front) {
-    if (u > 0.08 && u < 0.92 && v > 0.39) {
+    const in_ = min(x - DISC * 0.08, DISC * 0.92 - x), down = y - DISC * 0.39;
+    if (in_ > 0 && down > 0 && in_ + down > 3) {      // label, its top corners rounded off
       return [4, PAPER];
     }
   } else {
@@ -232,14 +201,16 @@ function renderDisc(turn) {
   for (let j = 0; j < BOX_H; j++) {
     for (let i = 0; i < BOX_W; i++) {
       const d = inv(i + 0.5 - BOX_W / 2, j + 0.5 - BOX_H / 2, LENS);
-      for (let s = 1 - reach / LENS; s < 1 + reach / LENS; s += 0.1 / LENS) {
+      // walk the ray only while it is between the front and back faces
+      const a = (-half - o[2]) / d[2], b = (half - o[2]) / d[2];
+      const from = max(min(a, b), 1 - reach / LENS) + 1e-6, to = min(max(a, b), 1 + reach / LENS);
+      for (let s = from; s < to; s += 0.15 / LENS) {
         const z = o[2] + d[2] * s;
-        if (z < -half || z > half) continue;
         const x = o[0] + d[0] * s + DISC / 2, y = o[1] + d[1] * s + DISC / 2;
         if (!solid(x, y)) continue;
         const k = j * BOX_W + i;
         // came in through the front, the back, or the rim?
-        const step = Math.abs(d[2]) * 0.1 / LENS + 0.001;
+        const step = Math.abs(d[2]) * 0.15 / LENS + 0.001;
         if (d[2] > 0 && z < -half + step) [ids[k], cols[k]] = face(x, y, true);
         else if (d[2] < 0 && z > half - step) [ids[k], cols[k]] = face(x, y, false);
         else { ids[k] = 8; cols[k] = EDGE; }
@@ -336,6 +307,7 @@ function draw() {
   if (LIFETIME > 0) {
     while (discs.length && now - discs[0].born > LIFETIME * 1000) discs.shift();
   }
+  drawingContext.drawImage(pile, 0, 0, pile.width * PIXEL, pile.height * PIXEL);
   for (const d of discs) {
     const left = 1 - min((now - d.born) / (SPIN_TIME * 1000), 1);
     const turn = left * left * left * SPIN_TURNS;            // fast at first, easing into place
@@ -343,6 +315,20 @@ function draw() {
     if (step !== d.step) paintDisc(d, step);
     drawingContext.drawImage(d.art, d.x, d.y, BOX_W * PIXEL, BOX_H * PIXEL);
   }
+  // once the oldest have settled they join the pile, so there is no limit to how many you can draw
+  while (!LIFETIME && discs.length && now - discs[0].born > SPIN_TIME * 1000) {
+    const d = discs.shift();
+    pile.getContext('2d').drawImage(d.art, round(d.x / PIXEL), round(d.y / PIXEL));
+  }
+}
+
+// a see-through sheet the size of the window, keeping whatever was on the last one
+function makePile() {
+  const old = pile;
+  pile = document.createElement('canvas');
+  pile.width = max(ceil(width / PIXEL), old ? old.width : 0);
+  pile.height = max(ceil(height / PIXEL), old ? old.height : 0);
+  if (old) pile.getContext('2d').drawImage(old, 0, 0);
 }
 
 // the cursor is followed at full speed between pictures, so quick curves stay curved
@@ -377,15 +363,15 @@ function stamp(x, y, at) {
     y: round(y / PIXEL - BOX_H / 2) * PIXEL,
     born: at,
   });
-  if (discs.length > MAX_DISCS) discs.shift();
 }
 
 function keyPressed() {
-  if (key === 'r' || key === 'R') discs = [];
+  if (key === 'r' || key === 'R') { discs = []; pile = null; makePile(); }
 }
 
 function windowResized() {
   resizeCanvas(windowWidth, windowHeight);
   noSmooth();
   makeSky();
+  makePile();
 }
