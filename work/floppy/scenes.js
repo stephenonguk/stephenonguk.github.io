@@ -104,7 +104,6 @@ function openPop(disc, dx, dy) {
   const away = Math.abs(nx) * (DISC + p.w) / 2 + Math.abs(ny) * (DISC + p.h) / 2 + 5;      // clear of the name on the label
   p.x = constrain(cx + nx * away - p.w / 2, 2, Math.max(2, W - p.w - 2));
   p.y = constrain(cy + ny * away - p.h / 2, CLEAR.top / PIXEL, Math.max(CLEAR.top / PIXEL, H - p.h - CLEAR.bottom / PIXEL - FIND_TALL - 4));
-  p.from = [cx, cy];
   p.at = disc.born + POP_DELAY * 1000;
   pops.push(p);
 }
@@ -114,15 +113,7 @@ function drawPops(now) {
   for (const p of pops) if (now >= p.at && !p.fell) newest = p;
   for (const p of pops) {
     if (now < p.at) continue;
-    if (!p.shown) p.shown = 0;
-    p.shown++;
-    if (p.shown < 3) {      // zooms open from its disc as an empty outline
-      const u = p.shown / 3, w = Math.round(p.w * u), h = Math.round(p.h * u);
-      const x = Math.round(mix(p.from[0], p.x + p.w / 2, u) - w / 2), y = Math.round(mix(p.from[1], p.y + p.h / 2, u) - h / 2);
-      drawingContext.fillStyle = '#000';
-      for (const [a, b, c, e] of [[x, y, w, 1], [x, y + h, w, 1], [x, y, 1, h], [x + w, y, 1, h + 1]]) drawingContext.fillRect(a * PIXEL, b * PIXEL, c * PIXEL, e * PIXEL);
-      continue;
-    }
+    p.shown = true;
     if (!p.fell && p !== newest && now - p.at > POP_LIFE * 1000) p.fell = now;
     const t = p.fell ? (now - p.fell) / 1000 : 0;
     p.drop = 900 * t * t;
@@ -142,7 +133,7 @@ function closePops() {
 function clickPop(x, y) {
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i], a = x / PIXEL - p.x, b = y / PIXEL - p.y;
-    if (p.fell || !(p.shown > 2) || a < 0 || b < 0 || a > p.w || b > p.h) continue;
+    if (p.fell || !p.shown || a < 0 || b < 0 || a > p.w || b > p.h) continue;
     if (![p.ok, p.close].some(([bx, by, bw, bh]) => a >= bx - 2 && b >= by - 2 && a <= bx + bw + 2 && b <= by + bh + 2)) return false;
     p.fell = millis();
     return true;
