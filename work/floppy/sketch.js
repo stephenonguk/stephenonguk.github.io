@@ -54,7 +54,7 @@ function setup() {
   createCanvas(windowWidth, windowHeight);
   noSmooth();
   frameRate(FPS);
-  labels = TITLES.map(setTitle).filter(Boolean);
+  labels = TITLES.filter(t => BLURBS[t]).map(setTitle).filter(Boolean);   // only games we can say something about
   for (let i = 0; i < SPIN_FRAMES; i++) frames.push(renderDisc(REST_TURN + i / SPIN_FRAMES * TWO_PI));
   makeSky();
   makePile();
@@ -110,7 +110,7 @@ function setTitle(title) {
     if (lines) break;
   }
   if (!lines) return null;
-  const out = [], top = LABEL_END - (lines.length - 1) * size.drop - size.high;   // sits at the foot of the label
+  const out = Object.assign([], { title }), top = LABEL_END - (lines.length - 1) * size.drop - size.high;   // sits at the foot of the label
   lines.forEach((line, n) => {
     for (const { word, x } of line) {
       const dots = [];
@@ -301,6 +301,7 @@ function draw() {
     }
   }
   drawSky(PREVIEW ? path[path.length - 1].x : mouseX);
+  if (scene !== 'discs') { drawIntro(now); return; }
   for (const p of path) brushTo(p.x, p.y, p.fresh, p.at);
   path = [];
 
@@ -320,6 +321,8 @@ function draw() {
     const d = discs.shift();
     pile.getContext('2d').drawImage(d.art, round(d.x / PIXEL), round(d.y / PIXEL));
   }
+  drawPops(now);
+  drawFace(now);
 }
 
 // a see-through sheet the size of the window, keeping whatever was on the last one
@@ -332,26 +335,40 @@ function makePile() {
 }
 
 // the cursor is followed at full speed between pictures, so quick curves stay curved
-function mousePressed() { path.push({ x: mouseX, y: mouseY, at: millis(), fresh: true }); }
-function mouseDragged() { path.push({ x: mouseX, y: mouseY, at: millis() }); }
+let drawing = false;
+function mousePressed() {
+  if (scene !== 'discs') { pressIntro(); return; }
+  if (clickPop(mouseX, mouseY)) return;
+  drawing = true;
+  path.push({ x: mouseX, y: mouseY, at: millis(), fresh: true });
+  countClick(mouseX, mouseY);
+}
+function mouseDragged() { if (drawing) path.push({ x: mouseX, y: mouseY, at: millis() }); }
+function mouseReleased() { drawing = false; }
+// fingers do the same; returning false stops the phone sending each tap a second time as a click
+function touchStarted() { mousePressed(); return false; }
+function touchMoved() { mouseDragged(); return false; }
+function touchEnded() { mouseReleased(); return false; }
 
 // lay discs every SPACING px along the line from the last disc to here
 function brushTo(x, y, fresh, at) {
   if (fresh || !last) {
     last = { x, y };
-    stamp(x, y, at);
+    if (fresh) closePops();
+    stamp(x, y, at, 0, 0);
     return;
   }
   let gap = dist(last.x, last.y, x, y);
+  const dx = x - last.x, dy = y - last.y;
   while (gap >= SPACING) {
     last.x += (x - last.x) * SPACING / gap;
     last.y += (y - last.y) * SPACING / gap;
-    stamp(last.x, last.y, at);
+    stamp(last.x, last.y, at, dx, dy);
     gap -= SPACING;
   }
 }
 
-function stamp(x, y, at) {
+function stamp(x, y, at, dx = 0, dy = 0) {
   const art = document.createElement('canvas');
   art.width = BOX_W;
   art.height = BOX_H;
@@ -363,13 +380,16 @@ function stamp(x, y, at) {
     y: round(y / PIXEL - BOX_H / 2) * PIXEL,
     born: at,
   });
+  openPop(discs[discs.length - 1], dx, dy);
 }
 
 function keyPressed() {
-  if (key === 'r' || key === 'R') { discs = []; pile = null; makePile(); }
+  if (key === 'r' || key === 'R') { discs = []; pops = []; pile = null; makePile(); }
+  if (keyCode === ENTER && scene === 'intro') logIn('LOGIN');
 }
 
 function windowResized() {
+  board = null;
   resizeCanvas(windowWidth, windowHeight);
   noSmooth();
   makeSky();

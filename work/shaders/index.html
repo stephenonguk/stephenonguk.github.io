@@ -39,9 +39,9 @@
     bills: ['Hover the stack', 'Tap the stack'],
     urchin: ['Click to wake him up', 'Tap to wake him up'],
     eyes: ['Move through the eyes', 'Drag through the eyes'],
-    floppy: ['Drag to draw', 'Swipe to draw']
+    floppy: ['Log in to draw', 'Log in to draw']
   };
-  var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=3' };   // these live in this site, not the playground
+  var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=4' };   // these live in this site, not the playground
   var names = Object.keys(prompts), touch = matchMedia('(hover: none)').matches ? 1 : 0;
   var stage = document.getElementById('stage'), bag = [], current = '', resting = false;
   function pick() {   // shuffled bag: every experiment shows once before any repeats
@@ -49,6 +49,7 @@
     if (bag[bag.length - 1] === current) bag.unshift(bag.pop());
     return bag.pop();
   }
+  window.nowDraw = function () { if (current === 'floppy') document.getElementById('prompt').textContent = touch ? 'Swipe to draw' : 'Drag to draw'; };   // the floppy disc page calls this once you're in
   function show() { current = pick(); document.body.className = current; document.getElementById('prompt').textContent = prompts[current][touch]; stage.src = here[current] || '/playground/' + current + '/'; }
   // slides.js calls these as the slide leaves and returns: unload when off screen, pick a new one on return
   window.noLoop = function () { resting = true; stage.src = 'about:blank'; };
