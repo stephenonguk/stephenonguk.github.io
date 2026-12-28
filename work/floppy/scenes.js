@@ -351,29 +351,36 @@ function drawFace(now) {
 // ---- the intro: AFTER SCHOOL computer club. Log in or sign up to get to the discs ----
 
 let scene = PREVIEW ? 'discs' : 'intro', introAt = null, leftAt = 0, pressed = '', board = null;
-const STROKE = 9;      // outline around SCHOOL and the buttons, in thousandths of the title's width
+const FINE = 2;        // the title is drawn this much finer than the discs, so its outline can be the right weight
+const STROKE = 4;      // outline around SCHOOL and the buttons, in thousandths of the title's width
 const BUTTONS = { LOGIN: [33, 837, 478, 963], SIGNUP: [435, 837, 875, 963] };
 const BLUES = [[120, 205, 250], [86, 170, 250], [60, 130, 248], [40, 92, 246], [26, 60, 240], [16, 34, 225], [10, 20, 200], [6, 12, 170]];
 
 // a shape in one flat colour, with an outline if it has one
-function cutOut(shape, k, box, colour, outlined, bold = 0) {
-  const thick = outlined === 'thick' ? STROKE * k * 2 : 2.2, pad = Math.ceil(Math.max(thick / 2, 1)) + 3, w = Math.ceil((box[2] - box[0]) * k) + pad * 2, h = Math.ceil((box[3] - box[1]) * k) + pad * 2;
+function cutOut(shape, k, box, colour, outlined) {
+  k *= FINE;
+  const thick = outlined === 'thick' ? Math.max(1.1, Math.round(STROKE * k)) * 2 : 3, pad = Math.ceil(Math.max(thick / 2, 1)) + 3, w = Math.ceil((box[2] - box[0]) * k) + pad * 2, h = Math.ceil((box[3] - box[1]) * k) + pad * 2;
   const mask = draws => {
     const g = pen(sheet(w, h));
     g.setTransform(k, 0, 0, k, pad - box[0] * k, pad - box[1] * k);
     draws(g);
     return g.getImageData(0, 0, w, h).data;
   };
-  const fill = mask(g => { g.fill(shape); if (bold) { g.lineWidth = bold / k; g.stroke(shape); } });
+  const fill = mask(g => g.fill(shape));
   const line = outlined ? mask(g => { g.lineWidth = thick / k; g.lineJoin = 'round'; g.fill(shape); g.stroke(shape); }) : fill;
   const art = sheet(w, h), g = pen(art), img = g.createImageData(w, h);
   for (let n = 3; n < fill.length; n += 4) {
     if (fill[n] > 127) img.data.set([...colour, 255], n - 3);
     else if (line[n] > 127) img.data.set([...INK, 255], n - 3);
   }
-  addFringe(img.data, w, h);
+  for (let n = 0; n < FINE; n++) addFringe(img.data, w, h);
   g.putImageData(img, 0, 0);
-  return { art, x: box[0] * k - pad, y: box[1] * k - pad };
+  return { art, w: w / FINE, h: h / FINE, x: (box[0] * k - pad) / FINE, y: (box[1] * k - pad) / FINE };
+}
+
+function putFine(art, x, y, w, h) {
+  const snap = v => Math.round(v * FINE) / FINE * PIXEL;
+  drawingContext.drawImage(art, snap(x), snap(y), w * PIXEL, h * PIXEL);
 }
 
 function makeBoard() {
@@ -395,8 +402,8 @@ function makeBoard() {
     pill.roundRect(b[0], b[1], b[2] - b[0], b[3] - b[1], 63);
     board[name] = [false, true].map(lit => {
       const back = cutOut(pill, k, b, lit ? PAPER : name === 'LOGIN' ? [8, 10, 190] : BODY, 'thick');
-      const front = cutOut(txt, k, b, lit ? BODY : PAPER, false, 1.4);
-      pen(back.art).drawImage(front.art, Math.round(front.x - back.x), Math.round(front.y - back.y));
+      const front = cutOut(txt, k, b, lit ? BODY : PAPER, false);
+      pen(back.art).drawImage(front.art, Math.round((front.x - back.x) * FINE), Math.round((front.y - back.y) * FINE));
       return back;
     });
     board[name].edge = cutOut(pill, k, b, INK, 'thick');
@@ -418,7 +425,7 @@ function drawIntro(now) {
   if (introAt === null) introAt = now;
   const t = (now - introAt) / 1000, S = board.side;
   const out = scene === 'leaving' ? Math.max(0, (now - leftAt) / 1000 - 0.17) : 0;
-  const lay = (s, dx, dy) => put(s.art, board.x + s.x + dx * S, board.y + s.y + dy * S);
+  const lay = (s, dx, dy) => putFine(s.art, board.x + s.x + dx * S, board.y + s.y + dy * S, s.w, s.h);
   const fall = (lag = 0) => 2.6 * Math.max(0, out - lag) ** 2;
 
   // AFTER climbs in from the bottom right, trailing white copies
@@ -444,11 +451,11 @@ function drawIntro(now) {
   [['LOGIN', 1.05], ['SIGNUP', 1.25]].forEach(([name, start]) => {
     if (t < start) return;
     const turn = (1 - easeOut(ramp(t, start, start + 0.9))) * Math.PI * 1.5, open = Math.max(0.06, Math.abs(Math.cos(turn)));
-    const s = board[name][over === name ? 1 : 0], h = Math.max(2, Math.round(s.art.height * open));
-    const x = board.x + s.x, y = board.y + s.y + (s.art.height - h) / 2 + fall(0.12) * S;
+    const s = board[name][over === name ? 1 : 0], h = Math.max(2, Math.round(s.h * open));
+    const x = board.x + s.x, y = board.y + s.y + (s.h - h) / 2 + fall(0.12) * S;
     const thick = Math.round(Math.abs(Math.sin(turn)) * 7);
-    if (thick) put(board[name].edge.art, x, y + thick, s.art.width, h);
-    put(s.art, x, y, s.art.width, h);
+    if (thick) putFine(board[name].edge.art, x, y + thick, s.w, h);
+    putFine(s.art, x, y, s.w, h);
   });
 
   // computer club gets typed
