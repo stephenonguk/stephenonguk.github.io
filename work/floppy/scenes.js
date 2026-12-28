@@ -3,7 +3,7 @@
 
 const POP_WIDE = 150;       // pop-up width in lo-fi pixels
 const POP_DELAY = 0.5;      // seconds after a disc starts spinning before its pop-up opens
-const POP_LIFE = 5;         // in a long stroke, seconds before older pop-ups drop away (the next click closes them all)
+const POP_FALL = 1600;      // how fast a pop-up drops away once the next one appears
 const FACE_FIRST = 20;      // the smiley turns up somewhere in the first 20 clicks
 const FACE_REST = 50;       // then stays away for at least this many
 const FACE_SIZE = 62;       // his radius in lo-fi pixels
@@ -111,12 +111,13 @@ function openPop(disc, dx, dy) {
 function drawPops(now) {
   let newest = null;
   for (const p of pops) if (now >= p.at && !p.fell) newest = p;
+  pops = pops.filter(p => now < p.at || p.shown || p === newest);      // drawing fast, only the latest gets to open
   for (const p of pops) {
     if (now < p.at) continue;
     p.shown = true;
-    if (!p.fell && p !== newest && now - p.at > POP_LIFE * 1000) p.fell = now;
+    if (!p.fell && p !== newest) p.fell = now;
     const t = p.fell ? (now - p.fell) / 1000 : 0;
-    p.drop = 900 * t * t;
+    p.drop = POP_FALL * t * t;
     put(p.art, p.x, p.y + p.drop);
   }
   pops = pops.filter(p => !p.fell || p.y + p.drop < height / PIXEL);
