@@ -323,7 +323,6 @@ function draw() {
   }
   drawPops(now);
   drawFind(now);
-  drawFace(now);
 }
 
 // a see-through sheet the size of the window, keeping whatever was on the last one
@@ -342,7 +341,6 @@ function mousePressed() {
   if (clickFind(mouseX, mouseY) || clickPop(mouseX, mouseY)) return;
   drawing = true;
   path.push({ x: mouseX, y: mouseY, at: millis(), fresh: true });
-  countClick(mouseX, mouseY);
 }
 function mouseDragged() { if (drawing) path.push({ x: mouseX, y: mouseY, at: millis() }); }
 function mouseReleased() { drawing = false; }

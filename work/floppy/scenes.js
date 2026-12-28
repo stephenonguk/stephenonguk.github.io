@@ -1,15 +1,11 @@
-// Everything around the brush: the After School intro, the pop-ups and the smiley.
+// Everything around the brush: the After School intro, the pop-ups and the search box.
 // All drawn at the same lo-fi size as the discs.
 
 const POP_WIDE = 150;       // pop-up width in lo-fi pixels
 const POP_DELAY = 0.5;      // seconds after a disc starts spinning before its pop-up opens
 const POP_FALL = 1600;      // how fast a pop-up drops away once the next one appears
-const FACE_FIRST = 20;      // the smiley turns up somewhere in the first 20 clicks
-const FACE_REST = 50;       // then stays away for at least this many
-const FACE_SIZE = 62;       // his radius in lo-fi pixels
 
 const GREY = [200, 200, 208], GREY_LIT = [214, 214, 222];
-const YELLOW = [255, 206, 0], YELLOW_LIT = [255, 216, 44];
 
 // on the Play page, keep clear of the bar along the top and the tabs along the bottom
 const EMBEDDED = window.parent !== window;
@@ -258,86 +254,6 @@ function askFor(ask) {
   closePops();
   if (title) stamp(x, y, millis(), 0, 0, title);
   else openPop({ x: x - BOX_W / 2 * PIXEL, y: y - BOX_H / 2 * PIXEL, born: millis() - POP_DELAY * 1000, note: 'No game by that name in the box. Try another?' }, 0, 0);
-}
-
-// ---- the smiley: just appears, then melts off the bottom ----
-
-let faceBorn = null, faceX = 0, faceY = 0, clicks = 0, faceDue = 1 + Math.floor(Math.random() * FACE_FIRST), faceArt = null;
-
-// [across, half width, starts, how far down it reaches, lets go], in face radii and seconds
-const DRIPS = [[-0.02, 0.12, -1, 1.75, 0.6], [0.47, 0.14, -1, 1.4, 0.95], [-0.29, 0.1, 0.1, 1.65, 1.6], [-0.86, 0.12, 0.3, 1.2, 1.4],
-  [0.85, 0.14, 0.35, 1.6, 1.5], [-0.6, 0.09, 0.45, 1.05, 1.45], [0.2, 0.1, 0.65, 1.25, 1.55], [-0.02, 0.11, 0.75, 1.45, 1.65]];
-const WOBBLE = [[-1, 0], [-0.78, 0.3], [-0.5, 0.52], [-0.2, 0.44], [0.12, 0.6], [0.42, 0.74], [0.68, 0.5], [1, 0]];
-
-function countClick(x, y) {
-  clicks++;
-  if (clicks < faceDue) return;
-  faceDue = clicks + FACE_REST + 1 + Math.floor(Math.random() * FACE_FIRST);
-  const r = FACE_SIZE * PIXEL;
-  faceX = constrain(x, r * 1.1, Math.max(r * 1.1, width - r * 1.1)) / PIXEL;
-  faceY = constrain(y, r * 1.1, Math.max(r * 1.1, height - r * 1.8)) / PIXEL;
-  faceBorn = millis();
-}
-
-function drawFace(now) {
-  if (faceBorn === null) return;
-  const t = (now - faceBorn) / 1000, R = FACE_SIZE, W = Math.ceil(R * 2.6), H = Math.ceil(R * 5.2);
-  const go = ramp(t, 1.45, 2.3), slide = t > 1.5 ? 420 * (t - 1.5) ** 2 : 0;
-  if (faceY - R + slide - 10 > height / PIXEL && t > 2) { faceBorn = null; return; }
-  if (!faceArt) faceArt = sheet(W, H);
-  const g = pen(faceArt);
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, W, H);
-  g.setTransform(R, 0, 0, R, W / 2, R * 1.15);
-  const rx = mix(1, 0.62, go), ry = mix(1, 1.42, go), cy = ry - 1, side = 0.2 * ramp(t, 1.3, 1.9);
-  const body = new Path2D();
-  body.ellipse(0, cy, rx, ry, 0, 0, 7);
-  const goo = new Path2D();
-  goo.addPath(body);
-  for (const [x, w, start, reach, off] of DRIPS) {
-    if (t < start) continue;
-    const free = Math.max(0, t - off), end = mix(0.7, reach, easeOut(ramp(t, start, start + 0.7))) + 5 * free * free;
-    const top = free ? end - 0.42 : 0.1;
-    goo.roundRect(x - w, top, w * 2, end - top, w);
-  }
-  g.lineJoin = 'round';
-  g.fillStyle = g.strokeStyle = '#000';
-  g.lineWidth = 0.075;
-  if (side) { g.save(); g.translate(-side, 0); g.stroke(body); g.fill(body); g.restore(); g.fillRect(-side, cy - ry, side, 0.03); }
-  g.stroke(goo);
-  g.fillStyle = '#fc0';
-  g.fill(goo);
-  // eyes stretch, the smile gives way
-  const sag = ramp(t, 0.45, 1.2), pull = easeOut(sag);
-  g.fillStyle = '#000';
-  for (const s of [-1, 1]) {
-    g.beginPath();
-    g.ellipse(s * 0.36 * rx, (-0.36 + 0.06 * pull) * ry + cy, 0.15 * mix(1, 0.85, pull), mix(0.21, 0.36, pull) * ry, s * -0.14, 0, 7);
-    g.fill();
-    g.fillRect(s * 0.7 * rx - 0.13, 0.02 * ry + cy - 0.05, 0.26, 0.1);
-  }
-  g.beginPath();
-  for (let i = 0; i <= 40; i++) {
-    const s = -1 + i / 20;
-    let n = 0;
-    while (n < WOBBLE.length - 2 && s > WOBBLE[n + 1][0]) n++;
-    const at = i => WOBBLE[Math.min(Math.max(i, 0), WOBBLE.length - 1)][1];
-    const u = (s - WOBBLE[n][0]) / (WOBBLE[n + 1][0] - WOBBLE[n][0]);
-    const bent = curvePoint(at(n - 1), at(n), at(n + 1), at(n + 2), u);
-    const y = mix(0.72 * Math.sqrt(Math.max(0, 1 - s * s)), bent, pull) + 0.02;
-    g.lineTo(s * 0.7 * rx, y * ry + cy);
-  }
-  g.lineWidth = 0.1;
-  g.stroke();
-  // back to flat lo-fi colours
-  const img = g.getImageData(0, 0, W, H), d = img.data;
-  for (let k = 0; k < W * H; k++) {
-    if (d[k * 4 + 3] < 128) { d[k * 4 + 3] = 0; continue; }
-    d.set([...(d[k * 4] < 128 ? INK : (k % W) % 3 ? YELLOW : YELLOW_LIT), 255], k * 4);
-  }
-  addFringe(d, W, H);
-  g.putImageData(img, 0, 0);
-  put(faceArt, faceX - W / 2, faceY - R * 1.15 + slide);
 }
 
 // ---- the intro: AFTER SCHOOL computer club. Log in or sign up to get to the discs ----
