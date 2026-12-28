@@ -9,6 +9,7 @@ const SPACING = PHONE ? 40 : 60;         // px of stroke between one disc and th
 const LIFETIME = 6;         // seconds a disc stays before it pops off (0 = stays for ever)
 const MAX_DISCS = 1200;     // most discs kept on screen: the oldest go first
 
+const FPS = 12;             // the whole picture is held at this rate, so it steps like an Amiga: 60 = smooth
 const SPIN_TIME = 0.7;      // seconds a disc takes to spin in
 const SPIN_TURNS = 1.25;    // turns it makes on the way: the .25 makes it start edge-on
 const SPIN_FRAMES = 32;     // drawings in one full turn: fewer = choppier, more 8-bit
@@ -18,7 +19,6 @@ const THICK = 14;           // thickness in lo-fi pixels
 const LENS = 230;           // camera distance: smaller = stronger perspective
 const FRINGE = true;        // green and magenta colour fringe down the sides
 
-const BG_FPS = 15;          // how often the background flickers
 const BANDS = 11;           // steps in the diagonal gradient
 const STRIPE = 0.2;         // strength of the flickering vertical stripes, 0 to 1
 const BEAM = 0.45;          // strength of the pale beam that follows the brush, 0 to 1
@@ -80,12 +80,13 @@ let labels = [];       // every title that fits a label, set in pixels
 let bag = [];          // titles still to come before any repeats
 let discs = [];        // oldest first, so the newest is drawn on top
 let last = null;       // where the last disc of this stroke went
-let wasDown = false;
-let sky, skyAt = -1, beamX = 0.3;
+let path = [];         // everywhere the brush has been since the last picture
+let sky, beamX = 0.3;
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
   noSmooth();
+  frameRate(FPS);
   labels = TITLES.map(setTitle).filter(Boolean);
   for (let i = 0; i < SPIN_FRAMES; i++) frames.push(renderDisc(REST_TURN + i / SPIN_FRAMES * TWO_PI));
   makeSky();
@@ -279,7 +280,6 @@ function renderDisc(turn) {
 function makeSky() {
   sky = createImage(ceil(width / PIXEL), ceil(height / PIXEL));
   sky.loadPixels();
-  skyAt = -1;
 }
 
 const LUT = [];
@@ -289,55 +289,50 @@ for (let i = 0; i < 256; i++) {
 }
 
 function drawSky(brushX) {
-  const tick = floor(millis() / 1000 * BG_FPS);
-  if (tick !== skyAt) {
-    skyAt = tick;
-    const w = sky.width, h = sky.height, t = tick / BG_FPS;
-    beamX += (brushX / width - beamX) * 0.12;
-    // how blue each diagonal is, in flat steps that slide back and forth
-    const slide = 0.05 * Math.sin(t * 0.5), diag = new Float32Array(w + h + 4);
-    for (let i = 0; i < diag.length; i++) {
-      const f = (i / (w + h) - 0.2 + slide) / 0.5;
-      diag[i] = constrain(Math.floor(f * BANDS) / (BANDS - 1), 0, 1) * 255;
-    }
-    // how much each column is washed out
-    const wash = new Float32Array(w), shift = tick % 3, amp = STRIPE * random(0.7, 1);
-    for (let x = 0; x < w; x++) {
-      const b = (x / w - beamX) / 0.09;
-      wash[x] = 1 - BEAM * Math.exp(-b * b) - ((x + shift) % 3 === 0 ? amp : 0) - random(0.05);
-    }
-    const p = sky.pixels;
-    let k = 0;
-    for (let y = 0; y < h; y++) {
-      const dash = (y + tick) % 4 === 0 ? 0.92 : 1;
-      for (let x = 0; x < w; x++, k += 4) {
-        const i = x + h - 1 - y, m = Math.max(wash[x] * dash, 0);
-        p[k] = LUT[diag[i + 2] * m | 0][0];        // the channels sit a pixel or two apart,
-        p[k + 1] = LUT[diag[i] * m | 0][1];        // so each step gets a tinted edge
-        p[k + 2] = LUT[diag[i + 1] * m | 0][2];
-        p[k + 3] = 255;
-      }
-    }
-    sky.updatePixels();
+  const tick = frameCount, w = sky.width, h = sky.height, t = tick / FPS;
+  beamX += (brushX / width - beamX) * 0.12;
+  // how blue each diagonal is, in flat steps that slide back and forth
+  const slide = 0.05 * Math.sin(t * 0.5), diag = new Float32Array(w + h + 4);
+  for (let i = 0; i < diag.length; i++) {
+    const f = (i / (w + h) - 0.2 + slide) / 0.5;
+    diag[i] = constrain(Math.floor(f * BANDS) / (BANDS - 1), 0, 1) * 255;
   }
+  // how much each column is washed out
+  const wash = new Float32Array(w), shift = tick % 3, amp = STRIPE * random(0.7, 1);
+  for (let x = 0; x < w; x++) {
+    const b = (x / w - beamX) / 0.09;
+    wash[x] = 1 - BEAM * Math.exp(-b * b) - ((x + shift) % 3 === 0 ? amp : 0) - random(0.05);
+  }
+  const p = sky.pixels;
+  let k = 0;
+  for (let y = 0; y < h; y++) {
+    const dash = (y + tick) % 4 === 0 ? 0.92 : 1;
+    for (let x = 0; x < w; x++, k += 4) {
+      const i = x + h - 1 - y, m = Math.max(wash[x] * dash, 0);
+      p[k] = LUT[diag[i + 2] * m | 0][0];        // the channels sit a pixel or two apart,
+      p[k + 1] = LUT[diag[i] * m | 0][1];        // so each step gets a tinted edge
+      p[k + 2] = LUT[diag[i + 1] * m | 0][2];
+      p[k + 3] = 255;
+    }
+  }
+  sky.updatePixels();
   image(sky, 0, 0, sky.width * PIXEL, sky.height * PIXEL);
 }
 
 // ---- the brush ----
 
 function draw() {
-  let down = mouseIsPressed, px = mouseX, py = mouseY;
-  if (PREVIEW) {
-    const t = millis() / 1000 * 1.5;
-    down = true;
-    px = width / 2 + width * 0.36 * sin(t * 1.3);
-    py = height / 2 + height * 0.3 * sin(t * 2.1 + 1);
-  }
-  drawSky(px);
-  if (down) brushTo(px, py, !wasDown);
-  wasDown = down;
-
   const now = millis();
+  if (PREVIEW) {
+    for (let i = 7; i >= 0; i--) {
+      const at = now - i * 1000 / FPS / 8, t = at / 1000 * 1.5;
+      path.push({ x: width / 2 + width * 0.36 * sin(t * 1.3), y: height / 2 + height * 0.3 * sin(t * 2.1 + 1), at });
+    }
+  }
+  drawSky(PREVIEW ? path[path.length - 1].x : mouseX);
+  for (const p of path) brushTo(p.x, p.y, p.fresh, p.at);
+  path = [];
+
   if (LIFETIME > 0) {
     while (discs.length && now - discs[0].born > LIFETIME * 1000) discs.shift();
   }
@@ -350,23 +345,27 @@ function draw() {
   }
 }
 
+// the cursor is followed at full speed between pictures, so quick curves stay curved
+function mousePressed() { path.push({ x: mouseX, y: mouseY, at: millis(), fresh: true }); }
+function mouseDragged() { path.push({ x: mouseX, y: mouseY, at: millis() }); }
+
 // lay discs every SPACING px along the line from the last disc to here
-function brushTo(x, y, fresh) {
+function brushTo(x, y, fresh, at) {
   if (fresh || !last) {
     last = { x, y };
-    stamp(x, y);
+    stamp(x, y, at);
     return;
   }
   let gap = dist(last.x, last.y, x, y);
   while (gap >= SPACING) {
     last.x += (x - last.x) * SPACING / gap;
     last.y += (y - last.y) * SPACING / gap;
-    stamp(last.x, last.y);
+    stamp(last.x, last.y, at);
     gap -= SPACING;
   }
 }
 
-function stamp(x, y) {
+function stamp(x, y, at) {
   const art = document.createElement('canvas');
   art.width = BOX_W;
   art.height = BOX_H;
@@ -376,7 +375,7 @@ function stamp(x, y) {
     step: -1,
     x: round(x / PIXEL - BOX_W / 2) * PIXEL,   // snapped to the lo-fi pixel grid
     y: round(y / PIXEL - BOX_H / 2) * PIXEL,
-    born: millis(),
+    born: at,
   });
   if (discs.length > MAX_DISCS) discs.shift();
 }
