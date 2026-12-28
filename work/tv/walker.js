@@ -76,9 +76,14 @@ function step() {
 }
 const tick = () => 1 / (me.mode === 'walk' && want() !== me.face ? FPS_SETTLE : FPS);
 
+// changing channel: he flickers through the others, a frame each at 24fps, then holds the new one
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let flick = [], flickAt = 0, shown = 0;
+const chanNow = () => { const k = Math.floor((performance.now() - flickAt) * 24 / 1000); return k < flick.length ? flick[k] : me.chan; };
+
 function draw() {
   const standing = me.mode === 'stand', j = standing ? IDLE[me.i] : me.j;
-  const pic = pics[`${CHANNELS[me.chan]}_${standing ? 'idle' : 'walk'}_${two(j)}`];
+  const pic = pics[`${CHANNELS[shown = chanNow()]}_${standing ? 'idle' : 'walk'}_${two(j)}`];
   if (!pic || !pic.naturalWidth) return;                // still loading: hold the last drawing
   g.clearRect(0, 0, W, H);
   g.save();
@@ -93,7 +98,7 @@ function loop(t) {
   acc += Math.min(.1, (t - last) / 1000); last = t;
   let dirty = false;
   while (acc >= tick()) { acc -= tick(); step(); dirty = true; }
-  if (dirty) draw();
+  if (dirty || chanNow() !== shown) draw();
   requestAnimationFrame(loop);
 }
 
@@ -118,7 +123,37 @@ function release(dir) {
   light(dir < 0 ? 'left' : 'right', false);
   const i = held.indexOf(dir); if (i >= 0) held.splice(i, 1);
 }
-function channel(by) { me.chan = (me.chan + by + CHANNELS.length) % CHANNELS.length; tint(); draw(); }
+function channel(by) {
+  const n = CHANNELS.length, from = me.chan;
+  me.chan = (from + by + n) % n;
+  flick = calm.matches ? [] : [me.chan, from, (me.chan + by + n) % n]; flickAt = performance.now();
+  tint(); draw(); blip(by);
+}
+
+// ---- the blip: two short square notes, up for up, down for down, with a tick of static in front ----
+const VOLUME = 0.07;
+let ac;
+function notes(ac, t, by, out) {
+  const amp = ac.createGain(); amp.gain.value = VOLUME; amp.connect(out);
+  (by > 0 ? [740, 1110] : [1110, 740]).forEach((hz, i) => {
+    const o = ac.createOscillator(), g = ac.createGain(), a = t + .012 + i * .075;
+    o.type = 'square'; o.frequency.value = hz;
+    g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(1, a + .003);
+    g.gain.setValueAtTime(1, a + .04); g.gain.linearRampToValueAtTime(0, a + .055);
+    o.connect(g).connect(amp); o.start(a); o.stop(a + .06);
+  });
+  const len = Math.round(ac.sampleRate * .014), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const s = ac.createBufferSource(); s.buffer = b; s.connect(amp); s.start(t);
+}
+function blip(by) {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  ac = ac || new AC();
+  if (ac.state === 'running') return notes(ac, ac.currentTime, by, ac.destination);
+  const asked = performance.now();                      // first press: the browser has to wake the sound up
+  ac.resume().then(() => { if (performance.now() - asked < 400) notes(ac, ac.currentTime, by, ac.destination); }).catch(() => {});
+}
+addEventListener('pointerup', () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); });   // phones only allow sound once the finger lifts
 
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
