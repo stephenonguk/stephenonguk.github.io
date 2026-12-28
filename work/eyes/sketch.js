@@ -6,9 +6,9 @@
 
 // ---- things to play with ----
 const FPS = 12;           // drawings a second
-const PART = 32;          // how far eyes shuffle out of your way
+const PART = 75;          // how far eyes shuffle out of your way
 const REACH = 135;        // how far away they start shuffling
-const CURSOR = 30;        // size of the dent you make
+const CURSOR = 72;        // size of the dent you make
 const GAP = 6;            // black between eyes
 const SQUISH = 0.32;      // most an eye can be dented, as a share of its thickness. Never flattens past this.
 const SMOOTH = 3;         // rounds the dents off. Higher = cleaner edges
