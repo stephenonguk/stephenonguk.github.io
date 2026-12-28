@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>TV Walker</title>
+  <script>
+    // On the Play slide: stay clear of its buttons and the site's tabs (on phones, of the arrows under the slide too)
+    window.EXT = 'avif';   // small, sharp; walker.js falls back to webp on older browsers
+    if (window.top !== window) {
+      window.PAD = {};
+      var room = function () {
+        var w = innerWidth, h = innerHeight, phone = w < 700;
+        PAD.top = phone ? 114 : 72; PAD.bottom = phone ? 60 : 76;
+        PAD.floor = phone ? Math.min(h - 200, (h - 60) / 2 + (w * 9 / 16 + 150) / 2 - 6) : 0;   // slides.css puts the phone arrows just under here
+        document.documentElement.style.setProperty('--under', PAD.bottom + 'px');
+      };
+      room(); addEventListener('resize', room);
+      addEventListener('load', function () { window.focus(); });   // the arrow keys walk him, rather than change slide
+    }
+  </script>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #00000f; }
+    canvas { display: block; width: 100vw; height: 100vh; touch-action: none; user-select: none; -webkit-user-select: none; }
+    body { --c: #00f100; } body[data-channel=pink] { --c: #f0189c; } body[data-channel=orange] { --c: #fbb917; }
+    #pad { --k: clamp(34px, calc((100vh - var(--under, 0px)) * .074), 60px); position: fixed; left: 50%; bottom: calc(3vh + var(--under, 0px)); transform: translateX(-50%);
+           display: grid; grid-template: "x up y" var(--k) "left down right" var(--k) / var(--k) var(--k) var(--k); gap: 6px; }
+    #pad button { padding: 0; border: 3px solid var(--c); border-radius: 22%; background: #00000f; color: var(--c);
+                  touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    #pad svg { display: block; width: 56%; margin: auto; fill: currentColor; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
+    #pad .on { background: var(--c); color: #00000f; transform: translateY(3px) scale(.92, .86); }
+    @media (max-width: 699px) { #pad { --k: 48px; bottom: calc(1.5vh + var(--under, 0px)); } }
+  </style>
+</head>
+<body>
+  <canvas id="c" aria-label="A walking TV. Left and right arrows walk, up and down change channel."></canvas>
+  <div id="pad">
+    <button type="button" tabindex="-1" data-k="up" style="grid-area:up" aria-label="Next channel"><svg viewBox="0 0 24 24"><path transform="rotate(0 12 12)" d="M12 3 21 13H15.5V21H8.5V13H3Z"/></svg></button>
+    <button type="button" tabindex="-1" data-k="left" style="grid-area:left" aria-label="Walk left"><svg viewBox="0 0 24 24"><path transform="rotate(-90 12 12)" d="M12 3 21 13H15.5V21H8.5V13H3Z"/></svg></button>
+    <button type="button" tabindex="-1" data-k="down" style="grid-area:down" aria-label="Previous channel"><svg viewBox="0 0 24 24"><path transform="rotate(180 12 12)" d="M12 3 21 13H15.5V21H8.5V13H3Z"/></svg></button>
+    <button type="button" tabindex="-1" data-k="right" style="grid-area:right" aria-label="Walk right"><svg viewBox="0 0 24 24"><path transform="rotate(90 12 12)" d="M12 3 21 13H15.5V21H8.5V13H3Z"/></svg></button>
+  </div>
+  <script src="walker.js?v=8"></script>
+</body>
+</html>

@@ -38,9 +38,10 @@
     bills: ['Hover the stack', 'Tap the stack'],
     urchin: ['Click to wake him up', 'Tap to wake him up'],
     eyes: ['Move through the eyes', 'Drag through the eyes'],
-    floppy: ['Log in to draw', 'Log in to draw']
+    floppy: ['Log in to draw', 'Log in to draw'],
+    tv: ['Use the arrow keys', 'Hold an arrow to walk']
   };
-  var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=8' };   // these live in this site, not the playground
+  var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=8', tv: '/work/tv/?v=1' };   // these live in this site, not the playground
   var names = Object.keys(prompts), touch = matchMedia('(hover: none)').matches ? 1 : 0;
   var stage = document.getElementById('stage'), bag = [], current = '', resting = false;
   function pick() {   // shuffled bag: every experiment shows once before any repeats
@@ -51,7 +52,7 @@
   window.nowDraw = function () { if (current === 'floppy') document.getElementById('prompt').textContent = touch ? 'Swipe to draw' : 'Drag to draw'; };   // the floppy disc page calls this once you're in
   function show() { current = pick(); document.body.className = current; document.getElementById('prompt').textContent = prompts[current][touch]; stage.src = here[current] || '/playground/' + current + '/'; }
   // slides.js calls these as the slide leaves and returns: unload when off screen, pick a new one on return
-  window.noLoop = function () { resting = true; stage.src = 'about:blank'; };
+  window.noLoop = function () { resting = true; stage.src = 'about:blank'; var on = parent.document.activeElement; if (parent !== window && (!on || on === frameElement || on === parent.document.body)) parent.focus(); };   // and hand the arrow keys back to the slides
   window.loop = function () { if (resting) { resting = false; show(); } };
   document.getElementById('next').addEventListener('click', show);
   show();
