@@ -76,20 +76,51 @@ function step() {
 }
 const tick = () => 1 / (me.mode === 'walk' && want() !== me.face ? FPS_SETTLE : FPS);
 
-// changing channel: he flickers through the others, a frame each at 24fps, then holds the new one
+// ---- fuzz: the picture goes to snow while the channel changes. Counted in frames at 24fps, each one held ----
+const FUZZ = 8, CLEAR = 3;                              // full snow, then the new picture breaking through in bands
+const SWAP = 3;                                         // the rest of him changes colour this many frames in
+const GRAIN = 5;                                        // size of a speck, in PNG pixels
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-let flick = [], flickAt = 0, shown = 0;
-const chanNow = () => { const k = Math.floor((performance.now() - flickAt) * 24 / 1000); return k < flick.length ? flick[k] : me.chan; };
+let fuzzAt = -1e9, was = 0, seen = -1;
+const fuzzNow = () => { const k = Math.floor((performance.now() - fuzzAt) * 24 / 1000); return k < FUZZ + CLEAR ? k : -1; };
+const SNOW = 160, snow = document.createElement('canvas'); snow.width = snow.height = SNOW;
+{
+  const c = snow.getContext('2d'), d = c.createImageData(SNOW, SNOW);
+  for (let i = 0; i < d.data.length; i += 4) { const v = Math.random(); d.data[i] = d.data[i + 1] = d.data[i + 2] = v < .45 ? 8 : v < .62 ? 110 : 232; d.data[i + 3] = 255; }
+  c.putImageData(d, 0, 0);
+}
+function fuzz(shape, k) {                               // drawn in the PNG's own pixels, behind his frame
+  g.save();
+  g.beginPath();
+  for (let i = 0; i < shape.length; i += 2) g.lineTo(shape[i], shape[i + 1]);
+  g.clip();
+  g.imageSmoothingEnabled = false;
+  let x0 = W0, x1 = 0, y0 = H0, y1 = 0;
+  for (let i = 0; i < shape.length; i += 2) { x0 = Math.min(x0, shape[i]); x1 = Math.max(x1, shape[i]); y0 = Math.min(y0, shape[i + 1]); y1 = Math.max(y1, shape[i + 1]); }
+  const rows = Math.ceil((y1 - y0) / GRAIN), cols = Math.ceil((x1 - x0) / GRAIN);
+  for (let y = 0; y < rows;) {                          // torn into bands, each shoved sideways on its own
+    const h = Math.min(rows - y, 3 + Math.floor(Math.random() * 12));
+    if (k < FUZZ || Math.random() > (k - FUZZ + 1) / (CLEAR + 1)) g.drawImage(snow, Math.floor(Math.random() * (SNOW - cols)), Math.floor(Math.random() * (SNOW - h)), cols, h, x0, y0 + y * GRAIN, cols * GRAIN, h * GRAIN);
+    y += h;
+  }
+  if (k < FUZZ) {                                       // the dark bar that rolls down a lost picture
+    g.fillStyle = 'rgba(0,0,8,.55)';
+    g.fillRect(x0, y0 + ((k * .29 + .1) % 1) * (y1 - y0), x1 - x0, (y1 - y0) * .16);
+  }
+  g.restore();
+}
 
 function draw() {
-  const standing = me.mode === 'stand', j = standing ? IDLE[me.i] : me.j;
-  const pic = pics[`${CHANNELS[shown = chanNow()]}_${standing ? 'idle' : 'walk'}_${two(j)}`];
+  const k = seen = fuzzNow(), standing = me.mode === 'stand', j = standing ? IDLE[me.i] : me.j;
+  const pic = pics[`${CHANNELS[k >= 0 && k < SWAP ? was : me.chan]}_${standing ? 'idle' : 'walk'}_${two(j)}`];
   if (!pic || !pic.naturalWidth) return;                // still loading: hold the last drawing
   g.clearRect(0, 0, W, H);
   g.save();
   g.translate(me.x, Y);
   g.scale(me.face < 0 ? S : -S, S);
-  g.drawImage(pic, -W0 / 2, -FLOOR0);
+  g.translate(-W0 / 2, -FLOOR0);
+  g.drawImage(pic, 0, 0);
+  if (k >= 0) fuzz(GLASS[standing ? 'idle' : 'walk'][j], k);
   g.restore();
 }
 
@@ -98,7 +129,7 @@ function loop(t) {
   acc += Math.min(.1, (t - last) / 1000); last = t;
   let dirty = false;
   while (acc >= tick()) { acc -= tick(); step(); dirty = true; }
-  if (dirty || chanNow() !== shown) draw();
+  if (dirty || fuzzNow() !== seen) draw();
   requestAnimationFrame(loop);
 }
 
@@ -124,34 +155,36 @@ function release(dir) {
   const i = held.indexOf(dir); if (i >= 0) held.splice(i, 1);
 }
 function channel(by) {
-  const n = CHANNELS.length, from = me.chan;
-  me.chan = (from + by + n) % n;
-  flick = calm.matches ? [] : [me.chan, from, (me.chan + by + n) % n]; flickAt = performance.now();
-  tint(); draw(); blip(by);
+  was = me.chan;
+  me.chan = (me.chan + by + CHANNELS.length) % CHANNELS.length;
+  if (!calm.matches) fuzzAt = performance.now();
+  tint(); draw(); hiss();
 }
 
-// ---- the blip: two short square notes, up for up, down for down, with a tick of static in front ----
-const VOLUME = 0.07;
+// ---- the sound of it: white noise, thinned out like a small telly speaker, crackling, then cut dead ----
+const VOLUME = 0.16;
 let ac;
-function notes(ac, t, by, out) {
-  const amp = ac.createGain(); amp.gain.value = VOLUME; amp.connect(out);
-  (by > 0 ? [740, 1110] : [1110, 740]).forEach((hz, i) => {
-    const o = ac.createOscillator(), g = ac.createGain(), a = t + .012 + i * .075;
-    o.type = 'square'; o.frequency.value = hz;
-    g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(1, a + .003);
-    g.gain.setValueAtTime(1, a + .04); g.gain.linearRampToValueAtTime(0, a + .055);
-    o.connect(g).connect(amp); o.start(a); o.stop(a + .06);
-  });
-  const len = Math.round(ac.sampleRate * .014), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-  const s = ac.createBufferSource(); s.buffer = b; s.connect(amp); s.start(t);
+function kssht(ac, t, out) {
+  const rate = ac.sampleRate, time = (FUZZ + CLEAR) / 24, len = Math.round(rate * time), b = ac.createBuffer(1, len, rate), d = b.getChannelData(0);
+  let crackle = 1;
+  for (let i = 0; i < len; i++) {
+    const p = i / len;
+    if (i % Math.round(rate / 90) === 0) crackle = p > FUZZ / (FUZZ + CLEAR) ? (Math.random() < .5 ? .15 : .8) : .7 + Math.random() * .3;   // breaks up as the picture comes back
+    d[i] = (Math.random() * 2 - 1) * crackle * Math.min(1, i / (rate * .004)) * Math.min(1, (len - i) / (rate * .006));
+  }
+  const s = ac.createBufferSource(), lo = ac.createBiquadFilter(), hi = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = b; lo.type = 'highpass'; lo.frequency.value = 900; hi.type = 'lowpass'; hi.frequency.value = 7500; g.gain.value = VOLUME;
+  s.connect(lo).connect(hi).connect(g).connect(out); s.start(t);
+  return s;
 }
-function blip(by) {
+let hissing;
+function hiss() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   ac = ac || new AC();
-  if (ac.state === 'running') return notes(ac, ac.currentTime, by, ac.destination);
+  const go = () => { if (hissing) hissing.stop(); hissing = kssht(ac, ac.currentTime, ac.destination); };   // a new press restarts it, never stacks up
+  if (ac.state === 'running') return go();
   const asked = performance.now();                      // first press: the browser has to wake the sound up
-  ac.resume().then(() => { if (performance.now() - asked < 400) notes(ac, ac.currentTime, by, ac.destination); }).catch(() => {});
+  ac.resume().then(() => { if (performance.now() - asked < 400) go(); }).catch(() => {});
 }
 addEventListener('pointerup', () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); });   // phones only allow sound once the finger lifts
 
