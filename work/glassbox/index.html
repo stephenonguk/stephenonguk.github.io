@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Inter:wght@400;500&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -15,7 +15,7 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
 #stage{position:fixed;inset:0;cursor:text;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #glass{display:block;width:100%;height:100%}
 /* The real text field. It is invisible: the glass draws what is typed in it. */
-#text{position:absolute;left:16px;right:16px;top:38%;width:calc(100% - 32px);height:48px;padding:0;border:0;outline:0;resize:none;opacity:0;pointer-events:none;background:none;color:inherit;font:400 16px/1.4 Inter,sans-serif;white-space:pre;overflow:hidden}
+#text{position:absolute;left:16px;right:16px;top:38%;width:calc(100% - 32px);height:48px;padding:0;border:0;outline:0;resize:none;opacity:0;pointer-events:none;background:none;color:inherit;font:400 16px/1.4 "IBM Plex Mono",ui-monospace,monospace;white-space:pre;overflow:hidden}
 /* On a touch screen it covers the page, so a tap lands on it and the phone opens its own keyboard. */
 #text{-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none;border-radius:0;margin:0}
 .touch #text{inset:0;width:100%;height:100%;padding:12px 16px;opacity:1;pointer-events:auto;color:transparent;-webkit-text-fill-color:transparent;caret-color:transparent}
@@ -59,6 +59,7 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
   <label for="bend">Glass bend <output id="bend-o"></output><input id="bend" type="range" min="0" max="200" value="100"></label>
   <label for="fringe">Colour fringe <output id="fringe-o"></output><input id="fringe" type="range" min="0" max="200" value="100"></label>
   <label for="pop">Type pop <output id="pop-o"></output><input id="pop" type="range" min="0" max="200" value="100"></label>
+  <label for="smear">Cursor smear <output id="smear-o"></output><input id="smear" type="range" min="0" max="200" value="100"></label>
   <label for="speed">Speed <output id="speed-o"></output><input id="speed" type="range" min="30" max="200" value="100"></label>
   <button id="reset" type="button">Reset to 100</button>
 </form>
@@ -75,15 +76,13 @@ const LOOK = {
   pill: .90,        // pill radius (half its height)
   bud: .66,         // radius of the empty bubble that holds the cursor
   pad: .53,         // glass either side of a word
-  base: .305,       // type baseline, below the pill's centre
+  base: .29,        // type baseline, below the pill's centre
   gap: .07,         // gap between pills on a line (the neck bridges it)
   leading: 1.05,    // one box: baseline to baseline, 105% of the type size. The rows of glass overlap into one block
   row: .06,         // a pill for each word: gap between rows where they touch
   neck: .105,       // how far the liquid reaches to join two pills
   stagger: .15,     // pills step up and down by this much
   track: -.06,      // letter spacing, -6%
-  word: .34,        // one box: gap between words, judged from the shapes of the letters either side
-  wordMin: .25,     // and never closer than this, edge to edge
   space: .27,       // extra room for each extra space
   bendWidth: .39,    // how far in from the edge the glass bends
   bend: .775,       // how hard it bends (past half the width it mirrors)
@@ -91,7 +90,7 @@ const LOOK = {
   hint: ['Type', 'here'],
 };
 // Speeds: higher settles sooner. Nothing here overshoots.
-const MOVE = { lead: 40, follow: 27, back: 34, type: 32, caret: 48, zoom: 13, letterIn: 90, letterOut: 120, pop: 230 };
+const MOVE = { lead: 40, follow: 27, back: 34, type: 32, caret: 48, tail: 13, zoom: 13, letterIn: 90, letterOut: 120, pop: 230 };
 // Each letter pops in: from this size, a touch past full size, then settles. Only the type does this, the glass never bounces.
 const POP = { from: .3, over: 2.1, rise: .1 };
 const pop = t => 1 + (POP.over + 1) * (clamp(t, 0, 1) - 1) ** 3 + POP.over * (clamp(t, 0, 1) - 1) ** 2;
@@ -102,34 +101,29 @@ const MAX = 64;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('glass'), ta = $('text'), panel = $('panel');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const P = { meld: 1, stagger: 1, bend: 1, fringe: 1, pop: 1, speed: 1 };
+const P = { meld: 1, stagger: 1, bend: 1, fringe: 1, pop: 1, smear: 1, speed: 1 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = t => 1 - (1 - clamp(t, 0, 1)) ** 3;
 
 /* ---------- type measuring ---------- */
-const FONT = '400 100px Inter,"Helvetica Neue",Arial,sans-serif';
+const FONT = '400 100px "IBM Plex Mono",ui-monospace,Menlo,monospace';
 const tc = document.createElement('canvas'), tx = tc.getContext('2d');
 const mc = document.createElement('canvas').getContext('2d');
 mc.font = FONT;
 const memo = new Map();
 const width = s => { let w = memo.get(s); if (w === undefined) memo.set(s, w = mc.measureText(s).width / 100); return w; };
-// the outline of a letter: its left and right edge, and where those edges seem to be once round, slanted or open sides are allowed for
+// the left and right edge of a letter's shape, so the cursor can sit in the gap between two
 const shapes = new Map(), sc = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 sc.canvas.width = 300; sc.canvas.height = 200;
 function shape(g) {
   let o = shapes.get(g);
   if (o) return o;
   sc.clearRect(0, 0, 300, 200); sc.font = FONT; sc.fillText(g, 80, 130);
-  const d = sc.getImageData(0, 0, 300, 200).data, rows = [];
-  let L = 1e9, R = -1e9, el = 0, er = 0, n = 0;
-  for (let y = 0; y < 200; y++) {
-    let a = 1e9, b = -1e9;
-    for (let x = 0; x < 300; x++) if (d[(y * 300 + x) * 4 + 3] > 110) { if (a > x) a = x; b = x + 1; }
-    rows.push([a, b]); L = Math.min(L, a); R = Math.max(R, b);
-  }
+  const d = sc.getImageData(0, 0, 300, 200).data;
+  let L = 1e9, R = -1e9;
+  for (let i = 3, k = 0; i < d.length; i += 4, k++) if (d[i] > 110) { L = Math.min(L, k % 300); R = Math.max(R, k % 300 + 1); }
   if (R < L) { L = 80; R = 80 + width(g) * 100; }
-  for (let y = 76; y < 130; y += 2, n++) { el += Math.min(rows[y][0], L + 8); er += Math.max(rows[y][1], R - 8); }   // baseline to the top of an x
-  shapes.set(g, o = { l: (L - 80) / 100, r: (R - 80) / 100, el: (el / n - 80) / 100, er: (er / n - 80) / 100 });
+  shapes.set(g, o = { l: (L - 80) / 100, r: (R - 80) / 100 });
   return o;
 }
 const seg = self.Intl && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
@@ -148,7 +142,10 @@ let words = false;         // false: one box holds everything. true: a pill for 
 let hint = false, hintAt = 350, clock = 0, energy = 0, lastKey = -9999;
 let hintChars = [];
 const cam = { s: 0, vs: 0, ts: 1, m: .48, tm: .48, first: true };
-const caret = { x: 0, y: 0, tx: 0, ty: 0, first: true };
+const caret = { x: 0, y: 0, tx: 0, ty: 0, first: true, at: 0, go: 0, head: 0, tail: 0 };
+// The cursor smears as it jumps: its front edge gets there first and its tail catches up.
+// Measured along the text, not the page, because the text slides the other way to stay centred.
+const smear = () => { const d = (caret.head - caret.tail) * P.smear; return calm.matches ? 0 : clamp(d < 0 ? d * .55 : d, -.6, 1.4); };   // lighter when deleting
 // true inside the site's Play slide, which has its own arrows, tabs and prompt round the edges
 const slide = (() => { try { return self !== parent && /^\/work\/shaders\//.test(parent.location.pathname); } catch (e) { return false; } })();
 if (slide) document.documentElement.classList.add('slide');
@@ -235,6 +232,7 @@ function layout() {
 
   // place each word, reusing the pill it already lives in
   const before = pills, used = new Set(), placed = [];
+  const was = stops;
   stops = [];
   const touch = r * 2 + LOOK.row + Math.max(0, 1 - P.meld) * .14;
   best.lines.forEach((ln, li) => {
@@ -307,7 +305,6 @@ function layout() {
       const l = b.tx + shape(b.g).l;   // between two letters: the middle of the gap. After a space: just ahead of the next word
       last = { x: isGap(a) ? l - .08 : (a.tx + shape(a.g).r + l) / 2, y: b.ty - LOOK.base, l: b.line };
     }
-    else if (a && a.pill && isGap(a)) last = { x: a.tx + a.w + .03, y: a.ty - LOOK.base, l: a.line };
     else if (a && (a.pill || !isGap(a))) last = { x: a.tx + a.w - LOOK.track + .03, y: a.ty - LOOK.base, l: a.line };
     else if (b && (b.pill || !isGap(b))) last = { x: b.tx - .03, y: b.ty - LOOK.base, l: b.line };
     else last = { x: last.x + LOOK.space, y: last.y, l: last.l };
@@ -316,6 +313,10 @@ function layout() {
   if (!n && hint) stops[0] = { x: hintChars[0].tx - .05, y: hintChars[0].ty - LOOK.base, l: 0 };
   const s = stops[Math.min(at, n)] || last;
   caret.tx = s.x; caret.ty = s.y; line = s.l;
+  // how far it moved along its row: over the new letters when typing, over the lost ones when deleting
+  const on = at > caret.at ? stops : was, a0 = on[caret.at], a1 = on[at];
+  if (a0 && a1 && a0.l === a1.l) caret.go += a1.x - a0.x;
+  caret.at = at;
   if (caret.first) { caret.x = s.x; caret.y = s.y; caret.first = false; }
   moving = true;
 }
@@ -335,16 +336,7 @@ function sizeWord(w) {
 function measure() {
   let s = '', k = 0, x = 0;   // x: where the last letter sits in its word
   chars.forEach((c, i) => {
-    if (isGap(c)) {
-      // set by the letters either side, so every word gap looks the same. The font's own space only counts when there are several in a row
-      const a = chars[i - 1], b = chars[i + 1];
-      c.adv = width(' ');
-      if (s && !(b && isGap(b))) {
-        const p = shape(a.g), q = shape(b ? b.g : 'n');
-        c.adv = Math.max(p.er + LOOK.word - q.el, p.r + LOOK.wordMin - q.l) - a.adv;
-      }
-      s = ''; k = x = 0; return;
-    }
+    if (isGap(c)) { c.adv = width(' ') + LOOK.track; s = ''; k = x = 0; return; }   // a mono space is as wide as a letter
     s += c.g; const at = width(s) - width(c.g) + k * LOOK.track;   // a kerned pair moves its second letter
     if (k++) chars[i - 1].adv = at - x;
     c.adv = width(c.g) + LOOK.track; x = at;
@@ -357,7 +349,7 @@ function flow(max, at) {
     const w = { chars: chars.slice(a, b), from: a, pos: [], adv: [], w: 0 };
     if (a === b) { w.bud = true; w.w = 0; }
     for (const c of w.chars) { w.pos.push(w.w); w.adv.push(c.adv); w.w += c.adv; }
-    if (a !== b && !isGap(chars[b - 1])) w.w -= LOOK.track;   // no tracking after the last letter
+    if (a !== b) w.w -= LOOK.track;   // no tracking after the last letter
     w.pw = Math.max(LOOK.pill * 2, w.w + LOOK.pad * 2);
     lines.push({ words: [w], w: w.pw });
   };
@@ -474,6 +466,7 @@ function step(ms) {
   gone = gone.filter(g => g.age < MOVE.letterOut);
   m += spring(caret, 'x', caret.tx, MOVE.caret, dt);
   m += spring(caret, 'y', caret.ty, MOVE.caret, dt);
+  m += spring(caret, 'head', caret.go, MOVE.caret, dt) + spring(caret, 'tail', caret.go, MOVE.tail, dt);
   energy *= Math.exp(-dt * 3.4);
   moving = m > .0015;
 }
@@ -540,15 +533,21 @@ precision highp float;uniform vec2 uRes,uOrg;uniform float uEm;out vec4 o;${FIEL
 void main(){vec2 p=vec2(gl_FragCoord.x-uOrg.x,uRes.y-gl_FragCoord.y-uOrg.y)/uEm;o=vec4(field(p),1.);}`;
 const pass2 = direct => `#version 300 es
 precision highp float;
-uniform vec2 uRes,uOrg,uCaret,uLight;uniform float uEm,uPx,uBend,uBendW,uFringe,uCaretA,uEnergy;
+uniform vec2 uRes,uOrg,uCaret,uLight;uniform float uEm,uPx,uBend,uBendW,uFringe,uCaretA,uEnergy,uSmear;
 uniform sampler2D uType${direct ? '' : ',uField'};out vec4 o;${direct ? FIELD : ''}
 const vec3 CURSOR=vec3(${CURSOR}),EMBER=vec3(${EMBER}),ICE=vec3(${ICE}),WARM=vec3(1.,.97,.93);
 float cursor(vec2 p){
   vec2 q=abs(p-uCaret)-vec2(.02,.44);
   return uCaretA*smoothstep(.75,-.75,(length(max(q,0.))+min(max(q.x,q.y),0.)-.004)*uEm);
 }
+// the smear: motion blur, straight sideways. The same height as the cursor all the way along, fading out behind it
+float trail(vec2 p){
+  float L=abs(uSmear);if(L<.012)return 0.;
+  float t=(uCaret.x-p.x)/uSmear;if(t<0.||t>1.)return 0.;
+  return uCaretA*smoothstep(.012,-.012,abs(p.y-uCaret.y)-.44)*exp(-3.2*max(t-.18,0.))*smoothstep(1.,.7,t)*smoothstep(0.,.12,L);
+}
 vec3 content(vec2 p){
-  return mix(texture(uType,(p*uEm+uOrg)/uRes).rgb,CURSOR,.3*cursor(p));
+  return mix(texture(uType,(p*uEm+uOrg)/uRes).rgb,CURSOR,max(.3*cursor(p),.2*trail(p)));
 }
 void main(){
   vec2 f=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y),p=(f-uOrg)/uEm;
@@ -568,6 +567,7 @@ void main(){
     }
     c/=w;
   }else c=content(p);
+  c=max(c,CURSOR*trail(p));                      // the smear passes behind the letters
   c=mix(c,CURSOR,cursor(p));                     // the cursor itself stays straight
   // rim: a hairline that catches the light on one side and fades on the other
   float k1=max(dot(n,uLight),0.),k2=max(-dot(n,uLight),0.);
@@ -681,7 +681,7 @@ function draw() {
   if (!half) { gl.uniform4fv(U2['uBox[0]'], boxes); gl.uniform1i(U2.uN, count); gl.uniform1f(U2.uK, neck); }
   gl.uniform2f(U2.uRes, cv.width, cv.height); gl.uniform2f(U2.uOrg, ...org); gl.uniform1f(U2.uEm, em); gl.uniform1f(U2.uPx, Math.max(1, PR * .8));
   gl.uniform1f(U2.uBend, LOOK.bend * P.bend); gl.uniform1f(U2.uBendW, LOOK.bendWidth); gl.uniform1f(U2.uFringe, LOOK.fringe * P.fringe);
-  gl.uniform2f(U2.uCaret, caret.x, caret.y);
+  gl.uniform2f(U2.uCaret, caret.x, caret.y); gl.uniform1f(U2.uSmear, smear());
   const since = clock - lastKey, on = document.activeElement === ta || !chars.length;
   gl.uniform1f(U2.uCaretA, sel[0] !== sel[1] || !on ? 0 : since < 450 ? 1 : .5 + .5 * clamp(Math.cos((since - 450) / 530 * Math.PI) * 2.4, -1, 1));
   gl.uniform1f(U2.uEnergy, energy);
@@ -791,7 +791,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { $(
 
 /* ---------- start ---------- */
 const refit = () => { size(); layout(); };
-const again = () => { memo.clear(); shapes.clear(); layout(); };
+const again = () => { mc.font = FONT; memo.clear(); shapes.clear(); layout(); };   // the web font is in: measure everything again in it
 if (initGL()) {
   cv.addEventListener('webglcontextlost', e => e.preventDefault());
   cv.addEventListener('webglcontextrestored', () => { initGL(); refit(); });
