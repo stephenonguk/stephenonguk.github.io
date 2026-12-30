@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Inter:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -15,7 +15,7 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
 #stage{position:fixed;inset:0;cursor:text;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #glass{display:block;width:100%;height:100%}
 /* The real text field. It is invisible: the glass draws what is typed in it. */
-#text{position:absolute;left:16px;right:16px;top:38%;width:calc(100% - 32px);height:48px;padding:0;border:0;outline:0;resize:none;opacity:0;pointer-events:none;background:none;color:inherit;font:400 16px/1.4 "IBM Plex Mono",ui-monospace,monospace;white-space:pre;overflow:hidden}
+#text{position:absolute;left:16px;right:16px;top:38%;width:calc(100% - 32px);height:48px;padding:0;border:0;outline:0;resize:none;opacity:0;pointer-events:none;background:none;color:inherit;font:400 16px/1.4 Inter,sans-serif;white-space:pre;overflow:hidden}
 /* On a touch screen it covers the page, so a tap lands on it and the phone opens its own keyboard. */
 #text{-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none;border-radius:0;margin:0}
 .touch #text{inset:0;width:100%;height:100%;padding:12px 16px;opacity:1;pointer-events:auto;color:transparent;-webkit-text-fill-color:transparent;caret-color:transparent}
@@ -76,13 +76,15 @@ const LOOK = {
   pill: .90,        // pill radius (half its height)
   bud: .66,         // radius of the empty bubble that holds the cursor
   pad: .53,         // glass either side of a word
-  base: .29,        // type baseline, below the pill's centre
+  base: .305,       // type baseline, below the pill's centre
   gap: .07,         // gap between pills on a line (the neck bridges it)
   leading: 1.05,    // one box: baseline to baseline, 105% of the type size. The rows of glass overlap into one block
   row: .06,         // a pill for each word: gap between rows where they touch
   neck: .105,       // how far the liquid reaches to join two pills
   stagger: .15,     // pills step up and down by this much
   track: -.06,      // letter spacing, -6%
+  word: .34,        // one box: gap between words, judged from the shapes of the letters either side
+  wordMin: .25,     // and never closer than this, edge to edge
   space: .27,       // extra room for each extra space
   bendWidth: .39,    // how far in from the edge the glass bends
   bend: .775,       // how hard it bends (past half the width it mirrors)
@@ -106,24 +108,61 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = t => 1 - (1 - clamp(t, 0, 1)) ** 3;
 
 /* ---------- type measuring ---------- */
-const FONT = '400 100px "IBM Plex Mono",ui-monospace,Menlo,monospace';
+const FONT = '400 100px Inter,"Helvetica Neue",Arial,sans-serif';
 const tc = document.createElement('canvas'), tx = tc.getContext('2d');
 const mc = document.createElement('canvas').getContext('2d');
 mc.font = FONT;
 const memo = new Map();
 const width = s => { let w = memo.get(s); if (w === undefined) memo.set(s, w = mc.measureText(s).width / 100); return w; };
-// the left and right edge of a letter's shape, so the cursor can sit in the gap between two
+// Kerning pairs, on top of the font's own. In % of the type size: minus is closer, plus is further apart.
+// Set for Inter at -6% tracking, where the font's own pairs let some letters touch (rt, tt, ry) and leave others open (Lo, Ev, Fa).
+// To change a pair, move it to another row.
+const KERN = new Map([
+  [-5.5, 'LY'],
+  [-5, 'Lw YJ'],
+  [-4.5, 'LW'],
+  [-4, 'Fs Fw Fx Yz zY'],
+  [-3.5, 'Ew Fz zT CZ FS'],
+  [-3, 'Eu Ev Ey vZ yZ zV CT CY ES FC FO FQ GZ TS'],
+  [-2.5, 'Ff Lf Lg Lu Tf Tz Vz Xw Yw Yx Zg Zu Zv Zw Zy bZ gY oZ pZ qY rX rY vX wX xJ xY yX zS CX DZ FG KJ LT LU OZ PY PZ QZ XJ YS ZS'],
+  [-2, 'xs zu Bz Ec Ed Ee Ef Eg Em En Eo Ep Eq Er Fa Ft Lc Ld Le Lo Lq Uz Wz Xu Xv Xy Yv Yy Zc Zd Ze Zo Zq kY rJ rZ tT vT wY yT zC zG zO zQ zU zW CV EC EG EO EQ EU FU GX LV PX SY SZ TJ'],
+  [-1.5, 'az bz dz gz hz iz jz lz mz nz oz pz qz sx uz ws zb zc zd ze zg zh zi zj zk zl zm zn zo zp zq zr Au Cs Dz Et Fm Fn Fp Fr Fu Fv Fy Gz Hz Iz Jz Ks Mz Nz Oz Qz Sz Ts Vu Xs Zf Zm Zn Zp Zr aT aZ cT cZ eZ gV gZ hT hZ kJ mZ nZ qV qZ rT sX uV uZ wT wZ zJ BY BZ CW EJ FB FD FE FF FH FI FK FL FM FN FP FR GT GY JZ KS LC LG LO LQ LS PV RT UZ VS ZU'],
+  [0.5, 'rx zf zt Rv Ry Wf YZ ZA'],
+  [1, 'fZ f? r9 tv tw tz tZ t1 wx w1 x? Df Lx Of Pv Py Qf ?w'],
+  [1.5, 'gt it jt kz qt ut vx xf xt xx yx Bt Dt Hf Hj If Mf Nf Ot Qt Ri Ut Wa Wb Wc Wd We Wg Wh Wi Wk Wl Wm Wn Wo Wp Wq Wr Wt bW dW eW iW jW kZ lW mW oW pW KT LA PJ RB RD RE RF RH RI RK RL RM RN RP RR TV TW VJ WT WW WX ?v ?y /T /X –8 /7 e# t? t“ w? A£ C# S# 3# 4# 5# 8– 8# 9f 7V 7W 7Y k1 v1 y1 K7 W7 ty xw Gf Gt LX Sf St 0f 6f 6t'],
+  [2, 'fv fy gj jj ww xv xy Cf Ct Jt Kx Rb Rf Rh Rj Rk Rl Rx Wj Xa Xx xX VT VX XV XW XY YX #x £f £t ’V ’W ’Y “V “W “Y ”V ”W ”Y b# f) k? o# p# s# t/ t£ v? y? B– B# S– 3– r1 V7 Y7'],
+  [2.5, 'kw qj rv rw ry vw yw Ax Pf Pt Rt Yi fT fX xA AA KX RX VV XX –C –G –O –Q –0 –6 #1 k/ k£ r? r“ G– O– Q– 0– 5– 6– 9– f7'],
+  [3, 'wv wy AX KA RA XA ?f ?t (j &x #w D–'],
+  [3.5, 'kv ky tx vf vt vv vy yf yt yv yy fY KV KW KY WV WY –c –d –e –g –o –q /V /W /Y'],
+  [4, 'kx rf rt tX VW VY XT YV YW YY #v #y &X b– e– o– p–'],
+  [4.5, 'tt wf wt fV fW kX tA &A'],
+  [5, 'kf kt kA'],
+  [5.5, 'Tt'],
+  [6, '#f #t ”7'],
+  [6.5, '’7'],
+  [7, 'tf'],
+  [7.5, 'ft'],
+  [8, 'ff T7']
+].flatMap(([v, pairs]) => pairs.split(' ').map(p => [p, v / 100])));
+const plain = g => g.normalize('NFD')[0];   // é kerns like e
+const kern = (a, b) => KERN.get(a + b) ?? KERN.get(plain(a) + plain(b)) ?? 0;
+// the outline of a letter: its left and right edge, and where those edges seem to be once round, slanted or open sides are allowed for
 const shapes = new Map(), sc = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 sc.canvas.width = 300; sc.canvas.height = 200;
 function shape(g) {
   let o = shapes.get(g);
   if (o) return o;
   sc.clearRect(0, 0, 300, 200); sc.font = FONT; sc.fillText(g, 80, 130);
-  const d = sc.getImageData(0, 0, 300, 200).data;
-  let L = 1e9, R = -1e9;
-  for (let i = 3, k = 0; i < d.length; i += 4, k++) if (d[i] > 110) { L = Math.min(L, k % 300); R = Math.max(R, k % 300 + 1); }
+  const d = sc.getImageData(0, 0, 300, 200).data, rows = [];
+  let L = 1e9, R = -1e9, el = 0, er = 0, n = 0;
+  for (let y = 0; y < 200; y++) {
+    let a = 1e9, b = -1e9;
+    for (let x = 0; x < 300; x++) if (d[(y * 300 + x) * 4 + 3] > 110) { if (a > x) a = x; b = x + 1; }
+    rows.push([a, b]); L = Math.min(L, a); R = Math.max(R, b);
+  }
   if (R < L) { L = 80; R = 80 + width(g) * 100; }
-  shapes.set(g, o = { l: (L - 80) / 100, r: (R - 80) / 100 });
+  for (let y = 76; y < 130; y += 2, n++) { el += Math.min(rows[y][0], L + 8); er += Math.max(rows[y][1], R - 8); }   // baseline to the top of an x
+  shapes.set(g, o = { l: (L - 80) / 100, r: (R - 80) / 100, el: (el / n - 80) / 100, er: (er / n - 80) / 100 });
   return o;
 }
 const seg = self.Intl && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
@@ -305,6 +344,7 @@ function layout() {
       const l = b.tx + shape(b.g).l;   // between two letters: the middle of the gap. After a space: just ahead of the next word
       last = { x: isGap(a) ? l - .08 : (a.tx + shape(a.g).r + l) / 2, y: b.ty - LOOK.base, l: b.line };
     }
+    else if (a && a.pill && isGap(a)) last = { x: a.tx + a.w + .03, y: a.ty - LOOK.base, l: a.line };
     else if (a && (a.pill || !isGap(a))) last = { x: a.tx + a.w - LOOK.track + .03, y: a.ty - LOOK.base, l: a.line };
     else if (b && (b.pill || !isGap(b))) last = { x: b.tx - .03, y: b.ty - LOOK.base, l: b.line };
     else last = { x: last.x + LOOK.space, y: last.y, l: last.l };
@@ -322,22 +362,33 @@ function layout() {
 }
 function sizeWord(w) {
   if (w.bud) { w.w = 0; w.pw = (words && chars.length ? LOOK.bud : LOOK.pill) * 2; w.pos = w.adv = []; return; }
-  let s = '';
+  let s = '', e = 0;   // e: our own kerning so far
   w.pos = []; w.adv = [];
   w.chars.forEach((c, i) => {
-    s += c.g; const x = width(s) - width(c.g) + i * LOOK.track;   // a kerned pair moves its second letter
+    if (i) e += kern(w.chars[i - 1].g, c.g);
+    s += c.g; const x = width(s) - width(c.g) + i * LOOK.track + e;   // a kerned pair moves its second letter
     if (i) w.adv[i - 1] = x - w.pos[i - 1];
     w.pos.push(x); w.adv.push(width(c.g) + LOOK.track);
   });
-  w.w = width(s) + (w.chars.length - 1) * LOOK.track;
+  w.w = width(s) + (w.chars.length - 1) * LOOK.track + e;
   w.pw = Math.max(LOOK.pill * 2, w.w + LOOK.track + LOOK.pad * 2);
 }
 // one box: each letter's width, spaces included
 function measure() {
-  let s = '', k = 0, x = 0;   // x: where the last letter sits in its word
+  let s = '', k = 0, x = 0, e = 0;   // x: where the last letter sits in its word. e: our own kerning so far
   chars.forEach((c, i) => {
-    if (isGap(c)) { c.adv = width(' ') + LOOK.track; s = ''; k = x = 0; return; }   // a mono space is as wide as a letter
-    s += c.g; const at = width(s) - width(c.g) + k * LOOK.track;   // a kerned pair moves its second letter
+    if (isGap(c)) {
+      // set by the letters either side, so every word gap looks the same. The font's own space only counts when there are several in a row
+      const a = chars[i - 1], b = chars[i + 1];
+      c.adv = width(' ');
+      if (s && !(b && isGap(b))) {
+        const p = shape(a.g), q = shape(b ? b.g : 'n');
+        c.adv = Math.max(p.er + LOOK.word - q.el, p.r + LOOK.wordMin - q.l) - a.adv;
+      }
+      s = ''; k = x = e = 0; return;
+    }
+    if (k) e += kern(chars[i - 1].g, c.g);
+    s += c.g; const at = width(s) - width(c.g) + k * LOOK.track + e;   // a kerned pair moves its second letter
     if (k++) chars[i - 1].adv = at - x;
     c.adv = width(c.g) + LOOK.track; x = at;
   });
@@ -349,7 +400,7 @@ function flow(max, at) {
     const w = { chars: chars.slice(a, b), from: a, pos: [], adv: [], w: 0 };
     if (a === b) { w.bud = true; w.w = 0; }
     for (const c of w.chars) { w.pos.push(w.w); w.adv.push(c.adv); w.w += c.adv; }
-    if (a !== b) w.w -= LOOK.track;   // no tracking after the last letter
+    if (a !== b && !isGap(chars[b - 1])) w.w -= LOOK.track;   // no tracking after the last letter
     w.pw = Math.max(LOOK.pill * 2, w.w + LOOK.pad * 2);
     lines.push({ words: [w], w: w.pw });
   };
@@ -791,7 +842,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { $(
 
 /* ---------- start ---------- */
 const refit = () => { size(); layout(); };
-const again = () => { mc.font = FONT; memo.clear(); shapes.clear(); layout(); };   // the web font is in: measure everything again in it
+const again = () => { memo.clear(); shapes.clear(); layout(); };
 if (initGL()) {
   cv.addEventListener('webglcontextlost', e => e.preventDefault());
   cv.addEventListener('webglcontextrestored', () => { initGL(); refit(); });
