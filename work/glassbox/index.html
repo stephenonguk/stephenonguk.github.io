@@ -29,6 +29,11 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
 #text:focus-visible{outline:0}
 #panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:64px;width:min(280px,calc(100vw - 32px));padding:16px 18px 8px;border-radius:24px;background:#0a0908;box-shadow:inset 0 0 0 1px #2c2825}
 #panel[hidden]{display:none}
+.sunset body{background:#b53a0a}
+.sunset #open{background:rgba(20,6,2,.5);color:#fff}
+.sunset #panel{background:rgba(16,6,3,.86);box-shadow:none}
+.sunset #panel :is(output,#reset){color:#e6cdbb}
+#panel{max-height:calc(100vh - 84px);overflow-y:auto}
 #panel label{display:grid;grid-template-columns:1fr auto;row-gap:2px;margin-bottom:8px}
 #panel label[hidden]{display:none}
 #panel .tick{align-items:center;min-height:44px;margin:0;cursor:pointer}
@@ -60,6 +65,8 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
   <label for="fringe">Colour fringe <output id="fringe-o"></output><input id="fringe" type="range" min="0" max="200" value="100"></label>
   <label for="pop">Type pop <output id="pop-o"></output><input id="pop" type="range" min="0" max="200" value="100"></label>
   <label for="speed">Speed <output id="speed-o"></output><input id="speed" type="range" min="30" max="200" value="100"></label>
+  <label for="sunset" class="tick">Sunset background <input id="sunset" type="checkbox"></label>
+  <label for="turn" id="turn-row">Background speed <output id="turn-o"></output><input id="turn" type="range" min="0" max="400" value="100"></label>
   <button id="reset" type="button">Reset to 100</button>
 </form>
 <button id="open" type="button" aria-expanded="false" aria-controls="panel">Adjust</button>
@@ -97,7 +104,7 @@ const MAX = 64;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('glass'), ta = $('text'), panel = $('panel');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const P = { meld: 1, stagger: 1, bend: 1, fringe: 1, pop: 1, speed: 1 };
+const P = { meld: 1, stagger: 1, bend: 1, fringe: 1, pop: 1, speed: 1, turn: 1 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = t => 1 - (1 - clamp(t, 0, 1)) ** 3;
 
@@ -369,6 +376,7 @@ function wrap(words, max, gap) {
 /* ---------- one step of motion ---------- */
 function step(ms) {
   clock += ms;
+  if (sunset && !calm.matches) backT += ms / 1000 * P.turn;
   const sp = P.speed * (calm.matches ? 4 : 1), dt = ms / 1000 * sp, tick = ms * sp;
   let m = 0;
   if (words && !chars.length && !hint && clock > hintAt) {
@@ -441,7 +449,7 @@ function drawType() {
   tx.clearRect(0, 0, tc.width, tc.height);
   const [a, b] = sel[0] < sel[1] ? sel : [sel[1], sel[0]];
   if (a !== b) {
-    tx.fillStyle = 'rgba(255,107,44,.42)';
+    tx.fillStyle = sunset ? 'rgba(255,246,232,.3)' : 'rgba(255,107,44,.42)';
     const by = new Map();
     for (let i = a; i < b; i++) {
       const c = chars[i], p = c && c.pill;
@@ -493,22 +501,31 @@ void main(){vec2 p=vec2(gl_FragCoord.x-uOrg.x,uRes.y-gl_FragCoord.y-uOrg.y)/uEm;
 const pass2 = direct => `#version 300 es
 precision highp float;
 uniform vec2 uRes,uOrg,uCaret,uLight;uniform float uEm,uPx,uBend,uBendW,uFringe,uCaretA,uEnergy;
-uniform sampler2D uType${direct ? '' : ',uField'};out vec4 o;${direct ? FIELD : ''}
+uniform float uSun;uniform sampler2D uBack,uType${direct ? '' : ',uField'};out vec4 o;${direct ? FIELD : ''}
 const vec3 EMBER=vec3(${EMBER}),ICE=vec3(${ICE}),WARM=vec3(1.,.97,.93);
 float cursor(vec2 p){
   vec2 q=abs(p-uCaret)-vec2(.02,.44);
   return uCaretA*smoothstep(.75,-.75,(length(max(q,0.))+min(max(q.x,q.y),0.)-.004)*uEm);
 }
+vec3 back(vec2 f){return texture(uBack,vec2(f.x,uRes.y-f.y)/uRes).rgb*uSun;}
 vec3 content(vec2 p){
-  return mix(texture(uType,(p*uEm+uOrg)/uRes).rgb,EMBER,.3*cursor(p));
+  vec2 f=p*uEm+uOrg;vec4 t=texture(uType,f/uRes);
+  vec3 b=back(f);b*=mix(vec3(.80,.50,.34),vec3(.92,.66,.5),b.g);   // the glass deepens what is behind it, so white type reads
+  return mix(b*(1.-t.a)+t.rgb,mix(EMBER,WARM,uSun),.3*cursor(p));
 }
+float grain(vec2 f){return fract(52.9829189*fract(dot(f,vec2(.06711056,.00583715))))-.5;}
 void main(){
   vec2 f=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y),p=(f-uOrg)/uEm;
   vec3 F=${direct ? 'field(p)' : 'texture(uField,gl_FragCoord.xy/uRes).xyz'};
   float len=length(F.yz);vec2 n=F.yz/max(len,1e-3);
   float d=-F.x/max(len,.06),px=d*uEm;            // depth inside the glass
   float cover=smoothstep(-.8*uPx,.8*uPx,px);
-  if(cover<=0.){o=vec4(0.,0.,0.,1.);return;}
+  vec3 bg=back(f);
+  if(uSun>0.){                                  // a soft shadow under the glass
+    float sh=${direct ? 'field(p-vec2(0.,.12)).x' : 'texture(uField,(gl_FragCoord.xy+vec2(0.,.12*uEm))/uRes).x'};
+    bg*=1.-vec3(.2,.42,.5)*exp(-max(sh+.06,0.)/.17);
+  }
+  if(cover<=0.){o=vec4(bg+grain(f)/200.,1.);return;}
   float t=clamp(1.-d/uBendW,0.,1.),h=t*t;
   // bend: near the edge, look back into the glass. Each colour bends by its own amount.
   vec3 c=vec3(0.),w=vec3(0.);
@@ -520,7 +537,7 @@ void main(){
     }
     c/=w;
   }else c=content(p);
-  c=mix(c,EMBER,cursor(p));                     // the cursor itself stays straight
+  c=mix(c,mix(EMBER,WARM,uSun),cursor(p));                     // the cursor itself stays straight
   // rim: a hairline that catches the light on one side and fades on the other
   float k1=max(dot(n,uLight),0.),k2=max(-dot(n,uLight),0.);
   float lobe=pow(k1,2.2),back=pow(k2,3.);
@@ -534,10 +551,44 @@ void main(){
   c+=mix(EMBER,ICE,smoothstep(-.6,.6,-dot(n,uLight)))*ring*.055*(lobe+back);
   // typing: a little warm light runs along the glass by the cursor
   float q=length(p-uCaret)/1.25,e=uEnergy*exp(-q*q);
-  c+=EMBER*e*(line*.9+inner*.22+t*.05);
-  o=vec4(c*cover,1.);
+  c+=mix(EMBER,vec3(1.,.8,.4),uSun)*e*(line*.9+inner*.22+t*.05);
+  o=vec4(mix(bg,c,cover)+grain(f)/200.,1.);
 }`;
-let gl, prog1, prog2, texType, texField, fbo, half, U1, U2;
+// behind the glass: three folds of colour meet at a point. Each runs from light to deep, then creases into the next.
+const SUNSET = {
+  turn: 38,         // seconds for one full turn
+  folds: [          // each fold, from the light edge to the deep edge
+    ['#ffc21a', '#ff9a00', '#ff5200', '#a80f00'],
+    ['#ffa600', '#ff6a00', '#e02800', '#5e0500'],
+    ['#ffb60a', '#ff8000', '#f53d00', '#850a00'],
+  ],
+};
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const BACK = `#version 300 es
+precision highp float;uniform vec2 uRes;uniform vec4 uT;uniform vec3 uCol[12];out vec4 o;
+vec3 fold(int i,float s){
+  float t=1.-s;i*=4;                            // smooth run through the fold's four colours
+  return uCol[i]*t*t*t+3.*uCol[i+1]*s*t*t+3.*uCol[i+2]*s*s*t+uCol[i+3]*s*s*s;
+}
+void main(){
+  vec2 q=(vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)-.5*uRes)/(.5*sqrt(uRes.x*uRes.y));
+  q-=vec2(.34*sin(uT.y),.22*cos(uT.z));         // the meeting point wanders
+  float r=length(q),a=atan(q.y,q.x)-uT.x+.85*r+.2*sin(2.2*r+uT.w);
+  float s=a/6.2831853*3.,k=floor(s),f=s-k;int i=int(mod(k,3.)),j=(i+1)%3;
+  // the crease: crisp in places, opening into a soft roll in others, and always soft at the meeting point
+  float w=clamp(.012/max(r,.001)+.012+.42*smoothstep(-.1,1.,sin(1.9*r+float(i)*2.1+uT.w)),0.,.9);
+  float u=smoothstep(1.-w,1.,f);vec3 mid=vec3(1.,.13,0.);   // red-orange between dark and light, so nothing turns olive
+  vec3 c=mix(mix(fold(i,f),mid,u),mix(mid,fold(j,0.),u),u);
+  c=mix((uCol[1]+uCol[6]+uCol[9])/3.,c,smoothstep(0.,.34,r));
+  // three slow glows ride round with the folds
+  for(int n=0;n<3;n++){
+    float b=uT.x+float(n)*2.0943951+.6;vec2 d=q-vec2(cos(b),sin(b))*(.85+.12*sin(uT.w+float(n)));
+    c=mix(c,uCol[n*4+(n==1?2:0)],.34*exp(-dot(d,d)*3.2)*smoothstep(.0,.3,c.g));   // light areas only, dark folds stay red
+  }
+  o=vec4(sqrt(c),1.);
+}`;
+let sunset = true, backT = 0;
+let gl, prog0, prog1, prog2, texType, texField, texBack, fbo, fboBack, half, U0, U1, U2;
 function build(v, f) {
   const p = gl.createProgram();
   for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) {
@@ -561,11 +612,13 @@ function initGL() {
   half = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   gl.getExtension('OES_texture_half_float_linear');
   gl.bindVertexArray(gl.createVertexArray());
+  [prog0, U0] = build(VERT, BACK);
   if (half) [prog1, U1] = build(VERT, PASS1);
   [prog2, U2] = build(VERT, pass2(!half));
   texType = texture();
-  texField = texture();
-  fbo = gl.createFramebuffer();
+  texField = texture(); texBack = texture();
+  fbo = gl.createFramebuffer(); fboBack = gl.createFramebuffer();
+  gl.useProgram(prog0); gl.uniform3fv(U0['uCol[0]'], new Float32Array(SUNSET.folds.flat().flatMap(h => hex(h).map(v => v * v))));
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   return true;
 }
@@ -581,6 +634,14 @@ function size() {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, cv.width >> 1 || 1, cv.height >> 1 || 1, 0, gl.RGBA, gl.HALF_FLOAT, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texField, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  if (gl) {
+    gl.bindTexture(gl.TEXTURE_2D, texBack);
+    if (half) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, cv.width >> 1 || 1, cv.height >> 1 || 1, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width >> 1 || 1, cv.height >> 1 || 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fboBack);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texBack, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   dirty = true;
@@ -610,8 +671,18 @@ function draw() {
     }
     dirty = false;
   }
+  if (sunset) {
+    const t = backT / SUNSET.turn * Math.PI * 2;
+    gl.useProgram(prog0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fboBack);
+    gl.viewport(0, 0, cv.width >> 1, cv.height >> 1);
+    gl.uniform2f(U0.uRes, cv.width >> 1, cv.height >> 1); gl.uniform4f(U0.uT, t % (Math.PI * 2), t * .7 + .8, t * .9 + .4, t * .55);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
   gl.viewport(0, 0, cv.width, cv.height);
   gl.useProgram(prog2);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texBack); gl.uniform1i(U2.uBack, 2); gl.uniform1f(U2.uSun, sunset ? 1 : 0);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texType);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texField);
   gl.uniform1i(U2.uType, 0); gl.uniform1i(U2.uField, 1);
@@ -638,7 +709,7 @@ function frame(now) {
   const raw = now - prev; prev = now;
   if (raw <= 0) return;
   sync();
-  const idle = !moving && energy < .004;
+  const idle = !moving && energy < .004 && !(sunset && P.turn);
   if (idle && raw < 24 && !dirty) skip = !skip; else skip = false;   // half rate while nothing moves
   if (skip) { step(Math.min(raw, 64)); return; }
   step(Math.min(raw, 64));
@@ -647,7 +718,7 @@ function frame(now) {
 }
 // if a machine can't keep up, draw a little smaller; undo it if that didn't help
 function tune(raw) {
-  if (tuned || !moving || raw > 200) return;
+  if (tuned || !(moving || sunset) || raw > 200) return;
   pace += (raw - pace) * .08;
   slow = pace > 26 ? slow + 1 : 0;
   if (slow < 40) return;
@@ -714,15 +785,19 @@ addEventListener('keydown', e => { if (document.activeElement !== ta && !panel.c
 
 /* ---------- panel ---------- */
 const show = () => { for (const k in P) $(k + '-o').value = Math.round(P[k] * 100); };
+function setSunset(on) {
+  sunset = $('sunset').checked = on; $('turn-row').hidden = !on;
+  root.classList.toggle('sunset', on); moving = dirty = true;
+}
 function setWords(on) {
   words = $('words').checked = on; $('stagger-row').hidden = !on;
   if (!on && hint) { hintChars.forEach(c => leave(c, 0)); hint = false; }
   if (on && !chars.length) hintAt = clock;
   layout();
 }
-panel.addEventListener('input', e => { if (e.target === $('words')) return setWords(e.target.checked); P[e.target.id] = e.target.value / 100; show(); layout(); });
+panel.addEventListener('input', e => { if (e.target === $('words')) return setWords(e.target.checked); if (e.target === $('sunset')) return setSunset(e.target.checked); P[e.target.id] = e.target.value / 100; show(); layout(); });
 panel.addEventListener('submit', e => e.preventDefault());
-$('reset').onclick = () => { for (const k in P) { P[k] = 1; $(k).value = 100; } show(); setWords(false); };
+$('reset').onclick = () => { for (const k in P) { P[k] = 1; $(k).value = 100; } show(); setWords(false); setSunset(true); };
 $('open').onclick = () => { panel.hidden = !panel.hidden; $('open').setAttribute('aria-expanded', !panel.hidden); $('open').textContent = panel.hidden ? 'Adjust' : 'Close'; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { $('open').click(); ta.focus({ preventScroll: true }); } });
 
@@ -736,7 +811,7 @@ if (initGL()) {
   const vv = view();
   if (vv) { vv.addEventListener('resize', refit); addEventListener('pagehide', () => vv.removeEventListener('resize', refit)); }
   ta.value = ''; for (const k in P) $(k).value = P[k] * 100;   // browsers refill old values on a reload
-  $('words').checked = false; show(); size(); layout();
+  $('words').checked = false; setSunset(true); show(); size(); layout();
   if (document.fonts) { document.fonts.load(FONT, 'Type here').then(again, () => {}); document.fonts.addEventListener?.('loadingdone', again); }
   if (!root.classList.contains('touch')) ta.focus({ preventScroll: true });   // on a phone, wait for the tap
   requestAnimationFrame(t => { prev = t; requestAnimationFrame(frame); });
