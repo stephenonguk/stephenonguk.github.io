@@ -77,7 +77,8 @@ const LOOK = {
   pad: .53,         // glass either side of a word
   base: .305,       // type baseline, below the pill's centre
   gap: .07,         // gap between pills on a line (the neck bridges it)
-  row: .06,         // gap between rows where they touch
+  leading: 1.05,    // one box: baseline to baseline, 105% of the type size. The rows of glass overlap into one block
+  row: .06,         // a pill for each word: gap between rows where they touch
   neck: .105,       // how far the liquid reaches to join two pills
   stagger: .15,     // pills step up and down by this much
   track: -.06,      // letter spacing, -6%
@@ -199,13 +200,14 @@ function layout() {
   const seen = H < FULL * .85 ? H : FULL * .58;   // what the keyboard leaves showing (a guess where the page can't see it)
   const roomH = typing() ? (seen - over) * .86 : H * (phone ? slide ? .44 : .5 : .62);
   cam.tm = typing() ? (over + seen) / 2 / FULL : phone ? .4 : .48;
-  const pitch = r * 2 + LOOK.row + step * .7 - Math.max(0, P.meld - 1) * .1;
+  const pitch = words ? r * 2 + LOOK.row + step * .7 - Math.max(0, P.meld - 1) * .1 : LOOK.leading;
+  const tall = k => words ? k * pitch : (k - 1) * pitch + r * 2;
   let best;
   for (let f = 1; ; f *= .93) {
     const em = em0 * f, max = roomW / em, lines = words ? wrap(list1, max, gap) : flow(max, at);
     best = { em, lines };
     const limit = f > .8 ? 2 / LOOK.size : f > .6 ? 3 / LOOK.size : 99;
-    if ((lines.length <= limit && lines.length * pitch * em <= roomH) || em < 15) break;
+    if ((lines.length <= limit && tall(lines.length) * em <= roomH) || em < 15) break;
   }
   cam.ts = best.em;
   rows = best.lines.length;
@@ -224,7 +226,7 @@ function layout() {
     });
     // settle this row against the one above, so the glass always joins somewhere
     const up = best.lines[li - 1];
-    if (up) for (const a of up.words) for (const b of ln.words) {
+    if (up && words) for (const a of up.words) for (const b of ln.words) {
       const dx = Math.max(0, a.x + r - (b.x + b.pw - r), b.x + r - (a.x + a.pw - r));
       if (dx < touch) drop = Math.max(drop, a.y + Math.sqrt(touch * touch - dx * dx) - b.y);
     }
@@ -451,7 +453,11 @@ function drawType() {
       const x0 = chars[i - 1]?.pill !== p ? p.L : c.x, x1 = chars[i + 1]?.pill !== p ? p.R : c.x + c.w, r = by.get(p);
       by.set(p, r ? [Math.min(r[0], x0), Math.max(r[1], x1)] : [x0, x1]);
     }
-    for (const [p, r] of by) tx.fillRect(ox + r[0] * k, oy + (p.y - p.r) * k, (r[1] - r[0]) * k, p.r * 2 * k);
+    for (const [p, r] of by) {
+      // rows share the glass in one box, so each highlight stops halfway to the next row
+      const i = pills.indexOf(p), up = !words && i > 0 ? LOOK.leading / 2 : p.r, dn = !words && i < pills.length - 1 ? LOOK.leading / 2 : p.r;
+      tx.fillRect(ox + r[0] * k, oy + (p.y - up) * k, (r[1] - r[0]) * k, (up + dn) * k);
+    }
   }
   let soft = 0;
   const put = (g, x, y, al, bl, dim, z = 1, w = 0) => {
@@ -588,6 +594,20 @@ function size() {
   dirty = true;
 }
 let FULL = 1, dirty = true;
+// one box: rows overlap, so fill between them and the glass reads as a single block
+function block(list) {
+  // a row shorter than both its neighbours would leave a thin slit each side: let the glass there run out to meet them
+  const full = list.map((p, i) => {
+    const a = list[i - 1], b = list[i + 1];
+    return a && b ? { L: Math.min(p.L, Math.max(a.L, b.L)), R: Math.max(p.R, Math.min(a.R, b.R)), y: p.y, r: p.r } : p;
+  }), out = [...full];
+  // and between two rows, glass as wide as the shorter one, so the sides don't pinch in
+  for (let i = 1; i < full.length; i++) {
+    const a = full[i - 1], b = full[i], L = Math.max(a.L, b.L), R = Math.min(a.R, b.R), k = Math.ceil(Math.abs(b.y - a.y) / (LOOK.leading * .55));
+    if (R > L) for (let j = 1; j < k; j++) out.push({ L, R, y: a.y + (b.y - a.y) * j / k, r: Math.min(a.r, b.r) });
+  }
+  return out;
+}
 const boxes = new Float32Array(MAX * 4);
 function draw() {
   const em = cam.s * PR, org = [cv.width / 2, cv.height * mid()], neck = Math.max(.004, LOOK.neck * Math.min(P.meld, 1.35));
@@ -596,7 +616,8 @@ function draw() {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texType);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
     let n = 0;
-    for (const p of [...pills.filter(p => !(p.wait > 0)), ...dying].slice(0, MAX)) {
+    const live = pills.filter(p => !(p.wait > 0));
+    for (const p of [...(words ? live : block(live)), ...dying].slice(0, MAX)) {
       const w = Math.max(0, (p.R - p.L) / 2), r = Math.min(p.r, w);
       boxes.set([(p.L + p.R) / 2, p.y, w - r, r], n++ * 4);
     }
