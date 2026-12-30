@@ -16,6 +16,10 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
 #glass{display:block;width:100%;height:100%}
 /* The real text field. It is invisible: the glass draws what is typed in it. */
 #text{position:absolute;left:16px;right:16px;top:38%;width:calc(100% - 32px);height:48px;padding:0;border:0;outline:0;resize:none;opacity:0;pointer-events:none;background:none;color:inherit;font:400 16px/1.4 Inter,sans-serif;white-space:pre;overflow:hidden}
+/* On a touch screen it covers the page, so a tap lands on it and the phone opens its own keyboard. */
+#text{-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none;border-radius:0;margin:0}
+.touch #text{inset:0;width:100%;height:100%;padding:12px 16px;opacity:1;pointer-events:auto;color:transparent;-webkit-text-fill-color:transparent;caret-color:transparent}
+.touch #text::selection{background:transparent;color:transparent}
 .plain #glass{display:none}
 .plain #text{opacity:1;pointer-events:auto;border-radius:24px;border:1px solid #555;padding:12px 20px}
 #open,#reset{height:44px;padding:0 16px;border:0;background:none;color:#a8a29b;font:inherit;cursor:pointer;border-radius:22px}
@@ -26,6 +30,9 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
 #panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:64px;width:min(280px,calc(100vw - 32px));padding:16px 18px 8px;border-radius:24px;background:#0a0908;box-shadow:inset 0 0 0 1px #2c2825}
 #panel[hidden]{display:none}
 #panel label{display:grid;grid-template-columns:1fr auto;row-gap:2px;margin-bottom:8px}
+#panel label[hidden]{display:none}
+#panel .tick{align-items:center;min-height:44px;margin:0;cursor:pointer}
+#panel .tick input{grid-column:auto;width:20px;height:20px;-webkit-appearance:auto;appearance:auto;accent-color:#ff6b2c}
 #panel output{color:#a8a29b;font-variant-numeric:tabular-nums}
 #panel input{grid-column:1/-1;width:100%;height:28px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
 #panel input::-webkit-slider-runnable-track{height:2px;background:#4a4440;border-radius:1px}
@@ -47,7 +54,8 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
 </div>
 <form id="panel" hidden>
   <label for="meld">Meld <output id="meld-o"></output><input id="meld" type="range" min="0" max="200" value="100"></label>
-  <label for="stagger">Stagger <output id="stagger-o"></output><input id="stagger" type="range" min="0" max="200" value="100"></label>
+  <label for="words" class="tick">A pill for each word <input id="words" type="checkbox"></label>
+  <label for="stagger" id="stagger-row" hidden>Stagger <output id="stagger-o"></output><input id="stagger" type="range" min="0" max="200" value="100"></label>
   <label for="bend">Glass bend <output id="bend-o"></output><input id="bend" type="range" min="0" max="200" value="100"></label>
   <label for="fringe">Colour fringe <output id="fringe-o"></output><input id="fringe" type="range" min="0" max="200" value="100"></label>
   <label for="speed">Speed <output id="speed-o"></output><input id="speed" type="range" min="30" max="200" value="100"></label>
@@ -108,14 +116,18 @@ let bud = null;            // the empty bubble holding the cursor
 let stops = [];            // where the cursor sits before each letter
 let rows = 1, fit = 1;
 let sel = [0, 0], line = 0;
+let words = false;         // false: one box holds everything. true: a pill for each word
 let hint = false, hintAt = 350, clock = 0, energy = 0, lastKey = -9999;
 let hintChars = [];
-const cam = { s: 0, vs: 0, ts: 1, first: true };
+const cam = { s: 0, vs: 0, ts: 1, m: .48, tm: .48, first: true };
 const caret = { x: 0, y: 0, tx: 0, ty: 0, first: true };
 // true inside the site's Play slide, which has its own arrows, tabs and prompt round the edges
 const slide = (() => { try { return self !== parent && /^\/work\/shaders\//.test(parent.location.pathname); } catch (e) { return false; } })();
 if (slide) document.documentElement.classList.add('slide');
 const view = () => { try { return slide ? top.visualViewport : self.visualViewport; } catch (e) { return self.visualViewport; } };   // shrinks when a phone keyboard opens
+const root = document.documentElement;
+if (matchMedia('(hover: none) and (pointer: coarse)').matches) root.classList.add('touch');
+const typing = () => root.classList.contains('touch') && document.activeElement === ta;   // the phone keyboard is up
 let W = 1, H = 1, PR = 1, quality = 1, moving = true;
 
 /* ---------- critically damped spring: quick, no overshoot ---------- */
@@ -154,32 +166,37 @@ function toUnit(i) { let n = 0; for (let k = 0; k < i; k++) n += chars[k].g.leng
 
 /* ---------- lay the words out as pills ---------- */
 function layout() {
-  const r = LOOK.pill, n = chars.length, at = sel[1];
+  const r = LOOK.pill, n = chars.length, at = sel[1], step = words ? LOOK.stagger * P.stagger : 0;
   const near = LOOK.gap + (P.meld < 1 ? (1 - P.meld) * .16 : -(P.meld - 1) * .62);
   // stepped pills tuck in closer, so the neck between them keeps its size
-  const gap = Math.sqrt(Math.max(1, (r * 2 + near) ** 2 - (2 * LOOK.stagger * P.stagger) ** 2)) - r * 2;
-  let words = [], cur = null, spaces = 0;
+  const gap = Math.sqrt(Math.max(1, (r * 2 + near) ** 2 - (2 * step) ** 2)) - r * 2;
+  let list1 = [], cur = null, spaces = 0;
   const budAt = n && isGap(chars[at - 1]) && isGap(chars[at]) && sel[0] === sel[1] ? at : -1;
   const list = !n && hint ? hintChars : chars;
-  const push = w => { w.extra = Math.max(0, spaces - 1) * LOOK.space; spaces = 0; words.push(w); return w; };
-  for (let i = 0; i <= list.length; i++) {
+  const push = w => { w.extra = Math.max(0, spaces - 1) * LOOK.space; spaces = 0; list1.push(w); return w; };
+  if (words) for (let i = 0; i <= list.length; i++) {
     if (i === budAt || (!n && !hint)) { cur = null; push({ bud: true, from: i, chars: [] }); if (i !== budAt) break; }
     const c = list[i];
     if (!c) break;
-    if (c.g === '\n' || c.g === '\r\n') { words.push({ br: true, from: i }); cur = null; spaces = 0; continue; }
+    if (c.g === '\n' || c.g === '\r\n') { list1.push({ br: true, from: i }); cur = null; spaces = 0; continue; }
     if (isGap(c)) { spaces++; cur = null; continue; }
     if (!cur) cur = push({ chars: [], from: i });
     cur.chars.push(c);
   }
-  for (const w of words) if (w.chars) sizeWord(w);
+  for (const w of list1) if (w.chars) sizeWord(w);
+  for (const c of chars) if (isGap(c)) c.pill = null;
+  if (!words) measure();
 
   // choose the largest size that fits the page
   const phone = W < 620, em0 = Math.min(W * .17, 52 + W * .048, H * .2);
-  const roomW = W - (phone ? 28 : slide ? 236 : 96), roomH = H * (phone ? slide ? .44 : .5 : .62);
-  const pitch = r * 2 + LOOK.row + LOOK.stagger * P.stagger * .7 - Math.max(0, P.meld - 1) * .1;
+  const roomW = W - (phone ? 28 : slide ? 236 : 96), over = slide ? phone ? 112 : 72 : 12;
+  const seen = H < FULL * .85 ? H : FULL * .58;   // what the keyboard leaves showing (a guess where the page can't see it)
+  const roomH = typing() ? (seen - over) * .86 : H * (phone ? slide ? .44 : .5 : .62);
+  cam.tm = typing() ? (over + seen) / 2 / FULL : phone ? .4 : .48;
+  const pitch = r * 2 + LOOK.row + step * .7 - Math.max(0, P.meld - 1) * .1;
   let best;
   for (let f = 1; ; f *= .93) {
-    const em = em0 * f, max = roomW / em, lines = wrap(words, max, gap);
+    const em = em0 * f, max = roomW / em, lines = words ? wrap(list1, max, gap) : flow(max, at);
     best = { em, lines };
     const limit = f > .8 ? 2 : f > .6 ? 3 : 99;
     if ((lines.length <= limit && lines.length * pitch * em <= roomH) || em < 15) break;
@@ -196,7 +213,7 @@ function layout() {
     ln.words.forEach((w, wi) => {
       x += wi ? w.lead : 0;
       w.x = x; w.line = li;
-      w.y = ln.words.length === 1 ? 0 : ((wi + li) % 2 ? 1 : -1) * LOOK.stagger * P.stagger;
+      w.y = ln.words.length === 1 ? 0 : ((wi + li) % 2 ? 1 : -1) * step;
       x += w.pw;
     });
     // settle this row against the one above, so the glass always joins somewhere
@@ -221,12 +238,12 @@ function layout() {
   if (n && !placed.some(w => w.pill) && before.length) { placed[0].pill = before[0]; used.add(before[0]); }
   pills = placed.map((w, i) => {
     let p = w.pill;
-    const rr = w.bud && (n || rows > 1) ? LOOK.bud : r;
+    const rr = w.bud && words && (n || rows > 1) ? LOOK.bud : r;
     if (!p) {
       const prev = i ? placed[i - 1].pill : null, next = placed.slice(i + 1).find(k => k.pill);
       const home = prev || (next && next.pill), s = r * .5;
       const cx = prev ? prev.R - r * .9 : home ? home.L + r * .9 : 0;
-      p = w.pill = { L: cx - s, R: cx + s, y: home ? home.y : w.y, r: s, wait: w.chars.length ? w.chars[0].wait || 0 : 0 };
+      p = w.pill = { L: cx - s, R: cx + s, y: home ? home.y : w.y, r: s, wait: w.chars.length ? Math.max(0, (w.chars[0].wait || 0) - (w.chars[0].age || 0)) : 0 };
     }
     p.tL = w.x; p.tR = w.x + w.pw; p.ty = w.y; p.tr = rr;
     return p;
@@ -257,8 +274,8 @@ function layout() {
   for (let i = 0; i <= n; i++) {
     const a = chars[i - 1], b = chars[i];
     if (budW && budW.from === i) last = { x: budW.x + budW.pw / 2, y: budW.y, l: budW.line };
-    else if (a && !isGap(a)) last = { x: a.tx + a.w + .03, y: a.ty - LOOK.base, l: a.line };
-    else if (b && !isGap(b)) last = { x: b.tx - .03, y: b.ty - LOOK.base, l: b.line };
+    else if (a && (a.pill || !isGap(a))) last = { x: a.tx + a.w + .03, y: a.ty - LOOK.base, l: a.line };
+    else if (b && (b.pill || !isGap(b))) last = { x: b.tx - .03, y: b.ty - LOOK.base, l: b.line };
     else last = { x: last.x + LOOK.space, y: last.y, l: last.l };
     stops[i] = last;
   }
@@ -269,12 +286,53 @@ function layout() {
   moving = true;
 }
 function sizeWord(w) {
-  if (w.bud) { w.w = 0; w.pw = (chars.length ? LOOK.bud : LOOK.pill) * 2; w.pos = w.adv = []; return; }
+  if (w.bud) { w.w = 0; w.pw = (words && chars.length ? LOOK.bud : LOOK.pill) * 2; w.pos = w.adv = []; return; }
   let s = '', x = 0;
   w.pos = []; w.adv = [];
   w.chars.forEach((c, i) => { s += c.g; const e = width(s) + (i + 1) * LOOK.track; w.pos.push(x); w.adv.push(e - x); x = e; });
   w.w = x;
   w.pw = Math.max(LOOK.pill * 2, x + LOOK.pad * 2);
+}
+// one box: each letter's width, spaces included
+function measure() {
+  let s = '', k = 0, x = 0;
+  for (const c of chars) {
+    if (isGap(c)) { c.adv = width(' ') + LOOK.track; s = ''; k = x = 0; continue; }
+    s += c.g; const e = width(s) + ++k * LOOK.track;
+    c.adv = e - x; x = e;
+  }
+}
+// one box: fill a row, then carry on in the row below
+function flow(max, at) {
+  const lines = [], room = max - LOOK.pad * 2;
+  const add = (a, b) => {
+    const w = { chars: chars.slice(a, b), from: a, pos: [], adv: [], w: 0 };
+    if (a === b) { w.bud = true; w.w = 0; }
+    for (const c of w.chars) { w.pos.push(w.w); w.adv.push(c.adv); w.w += c.adv; }
+    w.pw = Math.max(LOOK.pill * 2, w.w + LOOK.pad * 2);
+    lines.push({ words: [w], w: w.pw });
+  };
+  const br = i => i >= chars.length || /[\r\n]/.test(chars[i].g);
+  for (let a = 0, i = 0, x = 0, gap = -1, xg = 0; ; i++) {
+    if (br(i)) {
+      let b = i;
+      while (b > a + 1 && x > room && isGap(chars[b - 1])) x -= chars[--b].adv;
+      if (b > a || i === at) add(a, b); else lines.push({ words: [], w: 0 });
+      if (i >= chars.length) break;
+      a = i + 1; x = 0; gap = -1; continue;
+    }
+    const c = chars[i];
+    if (isGap(c)) { gap = i; x += c.adv; xg = x; continue; }
+    while (x + c.adv > room && i > a) {
+      let b = i, next = i;
+      if (gap >= a) { b = gap; while (b > a && isGap(chars[b - 1])) b--; next = gap + 1; x -= xg; } else x = 0;
+      if (b > a) add(a, b);
+      a = next; gap = -1;
+    }
+    x += c.adv;
+  }
+  if (!lines.some(l => l.words.length)) add(0, 0);
+  return lines;
 }
 function wrap(words, max, gap) {
   const lines = [];
@@ -308,14 +366,15 @@ function step(ms) {
   clock += ms;
   const sp = P.speed * (calm.matches ? 4 : 1), dt = ms / 1000 * sp, tick = ms * sp;
   let m = 0;
-  if (!chars.length && !hint && clock > hintAt) {
+  if (words && !chars.length && !hint && clock > hintAt) {
     hint = true;
     hintChars = [];
     let k = 0;
     LOOK.hint.forEach((w, j) => { if (j) hintChars.push({ g: ' ' }); split(w).forEach(g => hintChars.push({ g, age: 0, wait: 40 + 22 * k++, fresh: true, dim: true })); });
     layout();
   }
-  if (cam.first) { cam.s = cam.ts; cam.first = false; }
+  if (cam.first) { cam.s = cam.ts; cam.m = cam.tm; cam.first = false; }
+  m += spring(cam, 'm', cam.tm, MOVE.zoom, dt);
   m += spring(cam, 's', cam.ts, MOVE.zoom, dt) / 100;
   pills.forEach((p, i) => {
     if (p.wait > 0) {
@@ -379,8 +438,8 @@ function drawType() {
     const by = new Map();
     for (let i = a; i < b; i++) {
       const c = chars[i], p = c && c.pill;
-      if (!p || isGap(c)) continue;
-      const x0 = isGap(chars[i - 1]) ? p.L : c.x, x1 = isGap(chars[i + 1]) ? p.R : c.x + c.w, r = by.get(p);
+      if (!p) continue;
+      const x0 = chars[i - 1]?.pill !== p ? p.L : c.x, x1 = chars[i + 1]?.pill !== p ? p.R : c.x + c.w, r = by.get(p);
       by.set(p, r ? [Math.min(r[0], x0), Math.max(r[1], x1)] : [x0, x1]);
     }
     for (const [p, r] of by) tx.fillRect(ox + r[0] * k, oy + (p.y - p.r) * k, (r[1] - r[0]) * k, p.r * 2 * k);
@@ -402,7 +461,7 @@ function drawType() {
   for (const c of hint && !chars.length ? hintChars : chars) if (!isGap(c) && c.x !== undefined) put(c.g, c.x, c.y, c.a, c.b, c.dim);
   for (const g of gone) put(g.g, g.x - .16 * (g.k || 0), g.y, g.a * (1 - (g.k || 0)), g.b + .15 * (g.k || 0), g.dim);
 }
-const mid = () => W < 620 ? .4 : .48;
+const mid = () => cam.m;   // height of the glass on the page, 0 top to 1 bottom
 
 /* ---------- the glass ---------- */
 const VERT = `#version 300 es
@@ -614,7 +673,15 @@ stage.addEventListener('pointerdown', e => {
 stage.addEventListener('pointermove', e => { if (from !== null) choose(from, hit(e)); });
 stage.addEventListener('pointerup', () => { from = null; });
 stage.addEventListener('pointercancel', () => { from = null; });
-stage.addEventListener('click', e => { if (e.pointerType === 'mouse') return; ta.focus({ preventScroll: true }); const i = hit(e); choose(i, i); });
+addEventListener('pointerdown', e => root.classList.toggle('touch', e.pointerType !== 'mouse'), true);
+stage.addEventListener('click', e => {
+  if (e.pointerType === 'mouse' || from !== null) return;
+  if (e.target !== ta) { ta.blur(); ta.focus({ preventScroll: true }); }   // focusing a field that already has focus won't open the keyboard
+  // the phone puts its own cursor somewhere in the hidden field: move it to the letter that was tapped
+  const i = hit(e), text = ta.value, move = () => { if (ta.value === text && ta.selectionStart === ta.selectionEnd) choose(i, i); };
+  move(); setTimeout(move, 60);
+});
+for (const e of ['focus', 'blur']) ta.addEventListener(e, () => layout());
 stage.addEventListener('dblclick', e => {
   let a = hit(e), b = a;
   while (a > 0 && !isGap(chars[a - 1])) a--;
@@ -639,9 +706,15 @@ addEventListener('keydown', e => { if (document.activeElement !== ta && !panel.c
 
 /* ---------- panel ---------- */
 const show = () => { for (const k in P) $(k + '-o').value = Math.round(P[k] * 100); };
-panel.addEventListener('input', e => { P[e.target.id] = e.target.value / 100; show(); layout(); });
+function setWords(on) {
+  words = $('words').checked = on; $('stagger-row').hidden = !on;
+  if (!on && hint) { hintChars.forEach(c => leave(c, 0)); hint = false; }
+  if (on && !chars.length) hintAt = clock;
+  layout();
+}
+panel.addEventListener('input', e => { if (e.target === $('words')) return setWords(e.target.checked); P[e.target.id] = e.target.value / 100; show(); layout(); });
 panel.addEventListener('submit', e => e.preventDefault());
-$('reset').onclick = () => { for (const k in P) { P[k] = 1; $(k).value = 100; } show(); layout(); };
+$('reset').onclick = () => { for (const k in P) { P[k] = 1; $(k).value = 100; } show(); setWords(false); };
 $('open').onclick = () => { panel.hidden = !panel.hidden; $('open').setAttribute('aria-expanded', !panel.hidden); $('open').textContent = panel.hidden ? 'Adjust' : 'Close'; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { $('open').click(); ta.focus({ preventScroll: true }); } });
 
@@ -655,9 +728,9 @@ if (initGL()) {
   const vv = view();
   if (vv) { vv.addEventListener('resize', refit); addEventListener('pagehide', () => vv.removeEventListener('resize', refit)); }
   ta.value = ''; for (const k in P) $(k).value = P[k] * 100;   // browsers refill old values on a reload
-  show(); size(); layout();
+  $('words').checked = false; show(); size(); layout();
   if (document.fonts) { document.fonts.load(FONT, 'Type here').then(again, () => {}); document.fonts.addEventListener?.('loadingdone', again); }
-  ta.focus({ preventScroll: true });
+  if (!root.classList.contains('touch')) ta.focus({ preventScroll: true });   // on a phone, wait for the tap
   requestAnimationFrame(t => { prev = t; requestAnimationFrame(frame); });
 } else { document.body.classList.add('plain'); ta.placeholder = 'Type here'; $('open').hidden = true; }
 
