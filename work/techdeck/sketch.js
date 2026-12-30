@@ -104,7 +104,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const dead = (v, z) => Math.sign(v) * Math.max(0, Math.abs(v) - z);
 
 const QUERY = new URLSearchParams(location.search), PREVIEW = QUERY.has('preview');   // ?preview: the front-page tile plays itself
-const SHARE = +QUERY.get('share') || (PREVIEW ? 0.15 : QUERY.has('folio') ? 0.075 : DECK_SHARE);   // in the slideshow the frame is full screen: half the usual size so there is room to fly   // ?share=0.5 for a close look
+const SHARE = +QUERY.get('share') || (PREVIEW ? 0.15 : QUERY.has('folio') ? (LOFI.on ? LOFI.SHARE : 0.075) : DECK_SHARE);   // in the slideshow the frame is full screen: half the usual size so there is room to fly   // ?share=0.5 for a close look
 // a phone: a share of its short side, so the board is the same size either way up, and big enough to get a finger on
 // (as a share of the width it sat on the 50 / 110 px floor below). Not the front-page tile, nor when ?share= is given
 const PHONE_SHARE = !PREVIEW && !QUERY.has('share') && document.documentElement.classList.contains('phone') ? (QUERY.has('folio') ? 0.24 : 0.36) : 0;
@@ -134,6 +134,10 @@ let rackHover = -1, rackCache = null;
 // gloss and sheen: how tight and how strong the shine on the decks is, in the lamps' own colours.
 // Lamp positions are in deck lengths: x across, y up the page (negative is further away), z height
 const LOOKS = {
+  lofi: {                        // the reel's opening shot (lofi.js): black, with a glow round the board instead of a pool under a lamp
+    floor: [12, 11, 11], ink: 'light', ambient: [178, 172, 166], shade: 0.92, gloss: 22, sheen: 0.35, halo: true,
+    lamps: [{ at: [-1.3, -1.5, 3.2], color: [255, 240, 222], floor: 0, beam: 2, power: 0.8 }],
+  },
   day: { floor: [191, 191, 189], ink: 'dark', ambient: [190, 190, 190], key: [96, 94, 90], shade: 0.3 },
   slate: { floor: [74, 74, 72], ink: 'light', ambient: [150, 150, 148], key: [118, 116, 112], shade: 0.45 },
   sodium: {                      // a street light: warm, from overhead, on dark tarmac
@@ -161,8 +165,8 @@ const LOOKS = {
     }],
   },
 };
-const LOOK_NAMES = Object.keys(LOOKS);
-let lookName = LOOKS[QUERY.get('look')] ? QUERY.get('look') : 'led', LOOK = LOOKS[lookName];
+const LOOK_NAMES = Object.keys(LOOKS).filter(n => n !== 'lofi');   // (lofi draws the page its own way, so L does not cycle to it)
+let lookName = LOFI.on ? 'lofi' : LOOKS[QUERY.get('look')] ? QUERY.get('look') : 'led', LOOK = LOOKS[lookName];
 function setLook(name) {
   lookName = name; LOOK = LOOKS[name];
   const bg = `rgb(${LOOK.floor.join(',')})`, root = document.documentElement;
@@ -410,6 +414,7 @@ function preload() {
   boardModel = loadModel('model/fingerboard_ramp.obj');
   boardTex = loadImage('model/fingerboard_ramp_tex.png');
   DECKS.forEach(dk => { if (dk.src) dk.img = loadImage(dk.src); });
+  if (LOFI.on && !LOFI.FLOOR_ART) { if (BAG_ON) stickerImgs = STICKERS.map(n => loadImage('stickers/' + n + '.webp')); return; }   // a clean floor
   clientImgs = ['clients-a', 'clients-b'].map(n => loadImage('stickers/' + n + '.webp'));   // the client list, as stickers
   lotImgs = Array.from({ length: 8 }, (_, i) => loadImage('lots/lot' + (i + 1) + '.webp'));   // Lots, season 1
   faceImgs = Array.from({ length: FACE_COUNT }, (_, i) => loadImage('faces/f' + String(i + 1).padStart(2, '0') + '.webp'));   // the old stickers on the floor
@@ -418,7 +423,8 @@ function preload() {
 function setup() {
   setLook(lookName);
   pixelDensity(Math.min(1.5, window.devicePixelRatio || 1));   // 1.5 is sharp enough and much lighter than 2 on retina
-  createCanvas(windowWidth, windowHeight, WEBGL);
+  if (LOFI.on) { const z = LOFI.size(); pixelDensity(z.density); createCanvas(z.w * z.p, z.h * z.p, WEBGL); }
+  else createCanvas(windowWidth, windowHeight, WEBGL);
   setAttributes('antialias', true);
   noStroke();
   textureMode(NORMAL);
@@ -436,7 +442,11 @@ function setup() {
       g.bentPos = g.basePos.slice();
     }
     const black0 = makeBlackDeck(boardTex);
-    DECKS.forEach(dk => {
+    if (LOFI.on) DECKS.forEach((dk, i) => {
+      dk.tex = LOFI.deckTex(i, boardTex, boardModel, boardTex.width, -Math.PI / 2);
+      if (RACK_ON) dk.rackTex = LOFI.deckTex(i, boardTex, boardModel, 512, RACK_TURN);
+    });
+    else DECKS.forEach(dk => {
       const black = dk.base ? makeBlackDeck(boardTex, dk.base) : cloneCanvas(black0);        // each deck gets its own neon wheels, black bearings and wear
       paintWheels(black, boardModel, dk.wheel);
       wearGrip(black, dk.wear);
@@ -445,7 +455,7 @@ function setup() {
     });
   }
   floorShader = createShader(FLOOR_VERT, FLOOR_FRAG);
-  if (MODEL) { floorArt = makeFloorPeeps(Object.fromEntries(DECKS.map(dk => [dk.name, dk.img]))); floorStickers = makeFloorStickerLayer(faceImgs, clientImgs, lotImgs); }
+  if (MODEL && (!LOFI.on || LOFI.FLOOR_ART)) { floorArt = makeFloorPeeps(Object.fromEntries(DECKS.map(dk => [dk.name, dk.img]))); floorStickers = makeFloorStickerLayer(faceImgs, clientImgs, lotImgs); }
   if (document.fonts) document.fonts.ready.then(() => { rackCache = null; });   // the hint can change height once its font is in
   hudCtx = el('hud').getContext('2d');
   sizeHud();
@@ -456,10 +466,15 @@ function setup() {
   if (BAG_ON) showBag(); else if (el('bag')) el('bag').remove();
   window.deck = deck;   // handy for poking at in the console
 }
-function windowResized() { resizeCanvas(windowWidth, windowHeight); sizeHud(); rackCache = null; }
+function windowResized() {
+  if (LOFI.on) { const z = LOFI.size(); pixelDensity(z.density); resizeCanvas(z.w * z.p, z.h * z.p); }
+  else resizeCanvas(windowWidth, windowHeight);
+  sizeHud(); rackCache = null;
+}
 function sizeHud() {
-  const c = el('hud'), r = window.devicePixelRatio || 1;
-  c.width = innerWidth * r; c.height = innerHeight * r;
+  const c = el('hud'), z = LOFI.size(), r = LOFI.on ? 1 / z.p : window.devicePixelRatio || 1;
+  c.width = LOFI.on ? z.w : innerWidth * r; c.height = LOFI.on ? z.h : innerHeight * r;
+  if (LOFI.on) { c.style.width = z.w * z.p + 'px'; c.style.height = z.h * z.p + 'px'; }
   hudCtx.setTransform(r, 0, 0, r, 0, 0);
 }
 
@@ -549,7 +564,7 @@ function bindInput() {
   addEventListener('blur', () => { press = null; deck.grab = null; deck.push = null; });
   addEventListener('keydown', e => {
     if ((e.key === 'r' || e.key === 'R') && !fly) reset();
-    if (e.key === 'l' || e.key === 'L') { setLook(LOOK_NAMES[(LOOK_NAMES.indexOf(lookName) + 1) % LOOK_NAMES.length]); flash(lookName, 'meh'); }
+    if (!LOFI.on && (e.key === 'l' || e.key === 'L')) { setLook(LOOK_NAMES[(LOOK_NAMES.indexOf(lookName) + 1) % LOOK_NAMES.length]); flash(lookName, 'meh'); }
   });
 }
 function ready() { return !deck.air && deck.settle > 0.12 && Math.abs(deck.wr) + Math.abs(deck.wp) < 2 && Math.abs(deck.wy) < 6; }
@@ -931,7 +946,7 @@ function drawAim() {
   aimDrawn = !!show;
   if (!show) return;
   hudCtx.strokeStyle = hudCtx.fillStyle = LOOK.ink === 'light' ? 'rgba(240,238,232,0.45)' : 'rgba(12,10,8,0.35)';
-  hudCtx.lineWidth = 2; hudCtx.setLineDash([2, 6]); hudCtx.lineCap = 'round';
+  hudCtx.lineWidth = LOFI.on ? LOFI.px() : 2; hudCtx.setLineDash(LOFI.on ? [LOFI.px(), 3 * LOFI.px()] : [2, 6]); hudCtx.lineCap = 'round';
   hudCtx.beginPath(); hudCtx.moveTo(press.x, press.y);
   if (press.path) for (const q of press.path) hudCtx.lineTo(q[1], q[2]); else hudCtx.lineTo(press.cx, press.cy);   // off a tail the gesture's shape matters, so the line follows it
   hudCtx.stroke();
@@ -976,7 +991,18 @@ function drawShadow(d, M, W, fade = 1) {
   };
   gl.disable(gl.DEPTH_TEST);
   blendMode(MULTIPLY);
-  if (!LOOK.lamps) soft(convexHull(pts.map(([x, y, z]) => [x + SHADOW_X * z, y + SHADOW_Y * z])), [12, 10, 8], strength);
+  if (LOOK.halo) {               // lofi: one hard black shadow, thrown by the lamp
+    const P = lampAt(LOOK.lamps[0]);
+    const rim = [];                 // the deck's outline, finely enough to stay round
+    for (let i = 0; i <= 28; i++) { const u = HL * (1 - Math.cos(Math.PI * i / 28)) - HL, w = halfWidth(u); for (const v of [-w, w]) rim.push([u, v, 0]); }
+    const flat = rim.concat(SAMPLES).map(p => [0, 3, 6].map((r, i) => [d.x, d.y, d.z][i] + W * (M[r] * p[0] + M[r + 1] * p[1] + M[r + 2] * p[2])));
+    const hull = convexHull(flat.map(([x, y, z]) => { const k = P[2] / Math.max(0.2 * P[2], P[2] - z); return [P[0] + (x - P[0]) * k, P[1] + (y - P[1]) * k]; })), [cx, cy] = middle(hull);
+    fill(255 * Math.pow(1 - LOOK.shade * (1 - 0.35 * h) * fade, 1 / 4));
+    for (let k = 3; k >= 0; k--) {   // (its edge stipples away the higher the board is)
+      const s = 1 + (0.02 + 0.5 * h) * (k / 3 - 0.5);
+      beginShape(); hull.forEach(p => vertex(cx + (p[0] - cx) * s, cy + (p[1] - cy) * s, 0.5)); endShape(CLOSE);
+    }
+  } else if (!LOOK.lamps) soft(convexHull(pts.map(([x, y, z]) => [x + SHADOW_X * z, y + SHADOW_Y * z])), [12, 10, 8], strength);
   else {
     LOOK.lamps.forEach((lp, j) => {
       const P = lampAt(lp);
@@ -1002,6 +1028,7 @@ const FLOOR_PAINT = { fade: 0.56, wear: 0.36, middle: 0.14, reach: 1.5 };   // r
 const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // the floor's colour at a spot, 0-255, as the shader works it out (without the grain); skip: leave that lamp out
 function floorAt(x, y, skip = -1) {
+  if (LOOK.halo) return [24, 20, 40];
   let c = LOOK.floor.slice();
   (LOOK.lamps || []).forEach((lp, j) => {
     if (j === skip) return;
@@ -1039,8 +1066,17 @@ uniform vec2 uStkSize;
 uniform sampler2D uStk;   // the paper stickers: their own layer, so they wear like paper and not like paint
 uniform vec2 uArtSize;
 uniform vec4 uPaint;     // fade, wear, extra wear in the middle, how far out the middle goes
+uniform float uHalo;      // the lofi glow: on or off
+uniform float uPop;       // 0 the board at rest (purple, close), 1 up in the air (blue, wide)
+uniform vec4 uGlow[3];    // what glows: x, y, and half its length along x and y, in deck lengths
+uniform vec3 uGlowBy;     // how far each reaches (0: not there)
+uniform vec3 uRest[4];    // the glow's colours, from the board out
+uniform vec3 uAir[4];
 uniform float uTarmac;   // how light the floor itself is: the paint gets the light the floor gets
 float hash(vec2 p) { p = mod(p, 289.0); return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+vec3 ramp(vec3 a, vec3 b, vec3 c, vec3 d, float t) {
+  return t < 0.33 ? mix(a, b, t / 0.33) : t < 0.66 ? mix(b, c, (t - 0.33) / 0.33) : mix(c, d, min(1.0, (t - 0.66) / 0.34));
+}
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
@@ -1056,6 +1092,20 @@ void main() {
       c = mix(c, uRampC[2], smoothstep(uRampA.z, uRampB.z, p));
     } else c += uLampCol[j] * p;
   }
+  float shine = 0.0;
+  if (uHalo > 0.5) {
+    vec2 g = vPos / uScale;
+    float t = 1.0;
+    for (int j = 0; j < 3; j++) {
+      if (uGlowBy[j] <= 0.0) continue;
+      vec2 ab = uGlow[j].zw, pa = g - uGlow[j].xy;                                     // how far from the line down the middle of it
+      float d = length(pa - ab * clamp(dot(pa, ab) / max(dot(ab, ab), 1e-5), -1.0, 1.0));
+      t = min(t, clamp((d - 0.1) / uGlowBy[j], 0.0, 1.0));
+    }
+    t = 1.0 - pow(1.0 - t, 1.35);
+    c = mix(ramp(uRest[0], uRest[1], uRest[2], uRest[3], t), ramp(uAir[0], uAir[1], uAir[2], uAir[3], t), uPop);
+    shine = 1.0 - t;
+  }
   float fine = noise(vPos / (0.006 * uScale)), mid = noise(vPos / (0.05 * uScale));
   c *= 1.0 + uGrain * (0.7 * fine + 0.3 * mid - 0.5);
   vec3 lit = c;   // the floor with its lamps and grain, before any paint: the stickers take their light from this, so no paint shows through them
@@ -1067,7 +1117,8 @@ void main() {
     float scuff = noise(vec2(q.x * 0.8 + q.y * 0.2 + 40.0, (q.y - q.x * 0.25) * 22.0 + 60.0));
     float gone = uPaint.y + uPaint.z * exp(-dot(q, q) / (uPaint.w * uPaint.w)) + 0.2 * smoothstep(0.68, 0.95, scuff);
     float k = uPaint.x * smoothstep(gone - 0.17, gone + 0.19, held);
-    c = c * (1.0 - art.a * k) + art.rgb * k * c / uTarmac;   // (the picture's colours come multiplied by its alpha)
+    vec3 on = uHalo > 0.5 ? mix(vec3(0.1, 0.09, 0.16), vec3(0.95), shine) + c * 0.3 : c / uTarmac;
+    c = c * (1.0 - art.a * k) + art.rgb * k * on;   // (the picture's colours come multiplied by its alpha)
   }
   vec2 suv = q / uStkSize + 0.5;
   vec4 stk = texture2D(uStk, suv);
@@ -1077,9 +1128,9 @@ void main() {
     float scuff2 = noise(vec2(q.x * 0.9 + q.y * 0.3 + 70.0, (q.y - q.x * 0.3) * 26.0 + 10.0));
     float k2 = smoothstep(0.06, 0.14, held2 - 0.16 * smoothstep(0.62, 0.9, scuff2));   // solid paper; it only goes where it has worn right through
     float dirt = 0.78 + 0.22 * noise(q * 5.0 + 21.0);                                   // dulled by the street, not shiny
-    c = c * (1.0 - stk.a * k2) + stk.rgb * k2 * dirt * lit / uTarmac;
+    c = c * (1.0 - stk.a * k2) + stk.rgb * k2 * dirt * (uHalo > 0.5 ? mix(vec3(0.12, 0.11, 0.2), vec3(1.0), shine) : lit / uTarmac);
   }
-  c += (hash(gl_FragCoord.xy) - 0.5) / 128.0;
+  if (uHalo < 0.5) c += (hash(gl_FragCoord.xy) - 0.5) / 128.0;
   gl_FragColor = vec4(c, 1.0);
 }`;
 function drawFloor(D) {
@@ -1097,6 +1148,12 @@ function drawFloor(D) {
   if (ramp) {
     S.setUniform('uRampC', ramp.flatMap(r => r.slice(2).map(v => v / 255)));
     S.setUniform('uRampA', ramp.map(r => r[0])); S.setUniform('uRampB', ramp.map(r => r[1]));
+  }
+  S.setUniform('uHalo', LOOK.halo ? 1 : 0);
+  if (LOOK.halo) {
+    const g = LOFI.glowing(), col3 = names => names.flatMap(n => LOFI.rgb(LOFI.C[n]).map(v => v / 255));
+    S.setUniform('uPop', g.pop); S.setUniform('uGlow', g.at); S.setUniform('uGlowBy', g.by);
+    S.setUniform('uRest', col3(['peri', 'purple', 'night', 'black'])); S.setUniform('uAir', col3(['peri', 'sky', 'navy', 'teal']));
   }
   S.setUniform('uGrain', LOOK.grain || 0); S.setUniform('uScale', deckLength());
   S.setUniform('uPaint', floorArt ? [FLOOR_PAINT.fade, FLOOR_PAINT.wear, FLOOR_PAINT.middle, FLOOR_PAINT.reach] : [0, 0, 0, 1]);
@@ -1140,7 +1197,7 @@ function rackLayout() {
   if (rackCache && rackCache.w === width && rackCache.h === height) return rackCache;
   const small = width < 720, left = small ? 22 : 36, gap = 0.44;   // gap: from one deck to the next, in deck lengths
   const hint = el('hint').getBoundingClientRect(), room = (hint.left - 16 - left) / (DECKS.length * gap);   // how long a deck can be and clear the hint text
-  let len = clamp(Math.min(height * 0.15, width * 0.2), 64, 140), bottom = height - (small ? 26 : 36);
+  let len = LOFI.on ? clamp(Math.min(height * 0.2, width * 0.2), 64, 200) : clamp(Math.min(height * 0.15, width * 0.2), 64, 140), bottom = height - (small ? 26 : LOFI.on && QUERY.has('folio') ? 88 : 36);   // (in the folio: clear of its tab bar)
   if (room >= 80) len = Math.min(len, room);
   else bottom = Math.min(bottom, hint.top - 24);                  // a narrow page: the row stands above the hint text
   rackCache = { w: width, h: height, len, pitch: gap * len, left, bottom, cy: bottom - len / 2 };
@@ -1329,6 +1386,7 @@ function draw() {
     if (!cur && overOb && !deck.air) cur = 'grab';
     if (cur !== lastCursor) { document.documentElement.style.cursor = cur; lastCursor = cur; }
   }
+  if (LOFI.on) LOFI.track(d, L, frameDt);
   if (RACK_ON) bakeRack();
   clear();
   background(LOOK.floor);
@@ -1367,6 +1425,7 @@ function draw() {
     mip(DECKS[deckIx].tex);
     if (RACK_ON) drawRack(frameDt);
     drawAim();
+    if (LOFI.on) LOFI.paint(drawingContext.canvas);
     return;
   }
 
