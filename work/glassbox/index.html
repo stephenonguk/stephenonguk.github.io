@@ -54,7 +54,7 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
 </div>
 <form id="panel" hidden>
   <label for="meld">Meld <output id="meld-o"></output><input id="meld" type="range" min="0" max="200" value="100"></label>
-  <label for="words" class="tick">A pill for each word <input id="words" type="checkbox"></label>
+  <label for="words" class="tick">A bubble for each word <input id="words" type="checkbox"></label>
   <label for="stagger" id="stagger-row" hidden>Stagger <output id="stagger-o"></output><input id="stagger" type="range" min="0" max="200" value="100"></label>
   <label for="bend">Glass bend <output id="bend-o"></output><input id="bend" type="range" min="0" max="200" value="100"></label>
   <label for="fringe">Colour fringe <output id="fringe-o"></output><input id="fringe" type="range" min="0" max="200" value="100"></label>
@@ -77,10 +77,11 @@ const LOOK = {
   bud: .66,         // radius of the empty bubble that holds the cursor
   pad: .53,         // glass either side of a word
   base: .305,       // type baseline, below the pill's centre
-  gap: .07,         // gap between pills on a line (the neck bridges it)
+  gap: .30,         // a bubble for each word: space between them. The glass stretches across it
   leading: 1.05,    // one box: baseline to baseline, 105% of the type size. The rows of glass overlap into one block
-  row: .06,         // a pill for each word: gap between rows where they touch
-  neck: .105,       // how far the liquid reaches to join two pills
+  row: .30,         // and between rows, where they touch
+  meld: .25,        // how far the glass reaches to join two bubbles. It lets go once the space is about 1.4 times this
+  neck: .105,       // one box: the same, between its rows
   stagger: .15,     // pills step up and down by this much
   track: -.06,      // letter spacing, -6%
   word: .34,        // one box: gap between words, judged from the shapes of the letters either side
@@ -89,10 +90,11 @@ const LOOK = {
   bendWidth: .39,    // how far in from the edge the glass bends
   bend: .775,       // how hard it bends (past half the width it mirrors)
   fringe: .13,      // colour split in the bend
-  hint: ['Type', 'here'],
 };
 // Speeds: higher settles sooner. Nothing here overshoots.
 const MOVE = { lead: 40, follow: 27, back: 34, type: 32, caret: 48, tail: 13, zoom: 13, letterIn: 90, letterOut: 120, pop: 230 };
+// On load the glass wipes in from the left edge: its front lands first, the back catches up `lag` later. No overshoot. In ms.
+const INTRO = { wait: 200, time: 800, lag: 240, thin: .4 };   // thin: how much slimmer the glass gets at full stretch
 // Each letter pops in: from this size, a touch past full size, then settles. Only the type does this, the glass never bounces.
 const POP = { from: .3, over: 2.1, rise: .1 };
 const pop = t => 1 + (POP.over + 1) * (clamp(t, 0, 1) - 1) ** 3 + POP.over * (clamp(t, 0, 1) - 1) ** 2;
@@ -177,14 +179,13 @@ let bud = null;            // the empty bubble holding the cursor
 let stops = [];            // where the cursor sits before each letter
 let rows = 1, fit = 1;
 let sel = [0, 0], line = 0;
-let words = false;         // false: one box holds everything. true: a pill for each word
-let hint = false, hintAt = 350, clock = 0, energy = 0, lastKey = -9999;
-let hintChars = [];
+let words = true;          // true: a bubble for each word. false: one box holds everything
+let clock = 0, energy = 0, lastKey = -9999;
 const cam = { s: 0, vs: 0, ts: 1, m: .48, tm: .48, first: true };
 const caret = { x: 0, y: 0, tx: 0, ty: 0, first: true, at: 0, go: 0, head: 0, tail: 0 };
 // The cursor smears as it jumps: its front edge gets there first and its tail catches up.
 // Measured along the text, not the page, because the text slides the other way to stay centred.
-const smear = () => { const d = (caret.head - caret.tail) * P.smear; return calm.matches ? 0 : clamp(d < 0 ? d * .55 : d, -.6, 1.4); };   // lighter when deleting
+const smear = () => { const d = (caret.head - caret.tail) * P.smear; return calm.matches ? 0 : clamp(d < 0 ? d * .55 : d, -.6, 1.1); };   // lighter when deleting
 // true inside the site's Play slide, which has its own arrows, tabs and prompt round the edges
 const slide = (() => { try { return self !== parent && /^\/work\/shaders\//.test(parent.location.pathname); } catch (e) { return false; } })();
 if (slide) document.documentElement.classList.add('slide');
@@ -193,6 +194,10 @@ const root = document.documentElement;
 if (matchMedia('(hover: none) and (pointer: coarse)').matches) root.classList.add('touch');
 const typing = () => root.classList.contains('touch') && document.activeElement === ta;   // the phone keyboard is up
 let W = 1, H = 1, PR = 1, quality = 1, moving = true;
+const intro = { on: !calm.matches, t: 0, n: 0, a: 0, b: 1, far: 0 };
+// how far a point still has to travel. u: 0 at the back of the glass, 1 at the front
+const away = u => intro.on ? -intro.far * (1 - clamp((intro.t - INTRO.wait - INTRO.lag * (1 - u)) / INTRO.time, 0, 1)) ** 4 : 0;
+const slip = x => intro.on ? x + away(clamp((x - intro.a) / (intro.b - intro.a), 0, 1)) : x;
 
 /* ---------- critically damped spring: quick, no overshoot ---------- */
 function spring(o, k, target, w, dt) {
@@ -215,8 +220,6 @@ function read() {
   const fresh = add.map((g, i) => ({ g, age: 0, wait: add.length > 1 ? i * lead : 0, fresh: true }));
   chars = [...old.slice(0, a), ...fresh, ...old.slice(old.length - b)];
   lost = out.length ? out[0].pill : null;
-  if (hint && chars.length) { hintChars.forEach(c => leave(c, 0)); hint = false; }
-  if (!chars.length) hintAt = clock + 900;
   energy = Math.min(1, energy + (add.length ? .5 : .32));
   lastKey = clock;
   return true;
@@ -236,10 +239,10 @@ function layout() {
   const gap = Math.sqrt(Math.max(1, (r * 2 + near) ** 2 - (2 * step) ** 2)) - r * 2;
   let list1 = [], cur = null, spaces = 0;
   const budAt = n && isGap(chars[at - 1]) && isGap(chars[at]) && sel[0] === sel[1] ? at : -1;
-  const list = !n && hint ? hintChars : chars;
+  const list = chars;
   const push = w => { w.extra = Math.max(0, spaces - 1) * LOOK.space; spaces = 0; list1.push(w); return w; };
   if (words) for (let i = 0; i <= list.length; i++) {
-    if (i === budAt || (!n && !hint)) { cur = null; push({ bud: true, from: i, chars: [] }); if (i !== budAt) break; }
+    if (i === budAt || !n) { cur = null; push({ bud: true, from: i, chars: [] }); if (i !== budAt) break; }
     const c = list[i];
     if (!c) break;
     if (c.g === '\n' || c.g === '\r\n') { list1.push({ br: true, from: i }); cur = null; spaces = 0; continue; }
@@ -311,7 +314,7 @@ function layout() {
       const cx = prev ? prev.R - r * .9 : home ? home.L + r * .9 : 0;
       p = w.pill = { L: cx - s, R: cx + s, y: home ? home.y : w.y, r: s, wait: w.chars.length ? Math.max(0, (w.chars[0].wait || 0) - (w.chars[0].age || 0)) : 0 };
     }
-    p.tL = w.x; p.tR = w.x + w.pw; p.ty = w.y; p.tr = rr;
+    p.tL = w.x; p.tR = w.x + w.pw; p.ty = w.y; p.tr = rr; p.row = w.line;
     return p;
   });
   for (const p of before) if (!used.has(p)) dying.push(Object.assign(p, { age: 0 }));
@@ -350,7 +353,6 @@ function layout() {
     else last = { x: last.x + LOOK.space, y: last.y, l: last.l };
     stops[i] = last;
   }
-  if (!n && hint) stops[0] = { x: hintChars[0].tx - .05, y: hintChars[0].ty - LOOK.base, l: 0 };
   const s = stops[Math.min(at, n)] || last;
   caret.tx = s.x; caret.ty = s.y; line = s.l;
   // how far it moved along its row: over the new letters when typing, over the lost ones when deleting
@@ -454,16 +456,13 @@ function wrap(words, max, gap) {
 }
 
 /* ---------- one step of motion ---------- */
-function step(ms) {
+function step(ms, real = ms) {
   clock += ms;
   const sp = P.speed * (calm.matches ? 4 : 1), dt = ms / 1000 * sp, tick = ms * sp;
   let m = 0;
-  if (words && !chars.length && !hint && clock > hintAt) {
-    hint = true;
-    hintChars = [];
-    let k = 0;
-    LOOK.hint.forEach((w, j) => { if (j) hintChars.push({ g: ' ' }); split(w).forEach(g => hintChars.push({ g, age: 0, wait: 40 + 22 * k++, fresh: true, dim: true })); });
-    layout();
+  if (intro.on) {
+    intro.t += (intro.n++ < 4 ? Math.min(real, 34) : real) * P.speed; m += 1; lastKey = clock;   // real time, but slow first frames don't skip any of it
+    if (intro.t > INTRO.wait + INTRO.lag + INTRO.time) intro.on = false;
   }
   if (cam.first) { cam.s = cam.ts; cam.m = cam.tm; cam.first = false; }
   m += spring(cam, 'm', cam.tm, MOVE.zoom, dt);
@@ -484,6 +483,13 @@ function step(ms) {
     m += spring(p, 'y', p.ty, MOVE.follow, dt);
     m += spring(p, 'r', p.tr, MOVE.follow, dt);
   });
+  // neighbours hold on to each other: the space between them never opens wider than it should be, so the join doesn't snap as the row moves
+  if (words) for (let i = 1; i < pills.length; i++) {
+    const a = pills[i - 1], b = pills[i];
+    if (a.row !== b.row || a.wait > 0 || b.wait > 0) continue;
+    const slack = (b.L - a.R) - Math.max(0, b.tL - a.tR);
+    if (slack > 0) { a.R += slack / 2; b.L -= slack / 2; }
+  }
   for (const p of dying) {
     p.age += tick; m += 1;
     // sucked back into the closest pill
@@ -499,7 +505,7 @@ function step(ms) {
     spring(p, 'y', home.y, MOVE.follow, dt); spring(p, 'r', s, MOVE.follow, dt);
   }
   dying = dying.filter(p => p.age < 300);
-  for (const c of hint && !chars.length ? hintChars : chars) {
+  for (const c of chars) {
     if (c.tx === undefined) continue;
     c.age += tick;
     const k = ease((c.age - (c.wait || 0)) / MOVE.letterIn);
@@ -546,7 +552,7 @@ function drawType() {
   let soft = 0;
   const put = (g, x, y, al, bl, dim, z = 1, w = 0) => {
     if (al < .01 || z < .02) return;
-    x += w / 2 * (1 - z); y -= .36 * (1 - z);   // grow from the middle of the letter
+    x = slip(x) + w / 2 * (1 - z); y -= .36 * (1 - z);   // grow from the middle of the letter
     const o = al * (dim ? .42 : 1), px = bl * k;
     tx.setTransform(k / 100 * z, 0, 0, k / 100 * z, ox + x * k, oy + y * k);
     tx.font = FONT;
@@ -558,7 +564,7 @@ function drawType() {
       tx.shadowColor = 'transparent'; tx.shadowBlur = 0; tx.shadowOffsetX = 0;
     } else { tx.fillStyle = `rgba(244,241,236,${o})`; tx.fillText(g, 0, 0); }
   };
-  for (const c of hint && !chars.length ? hintChars : chars) if (!isGap(c) && c.x !== undefined) put(c.g, c.x, c.y + (c.up || 0), c.a, c.b, c.dim, c.s, c.w);
+  for (const c of chars) if (!isGap(c) && c.x !== undefined) put(c.g, c.x, c.y + (c.up || 0), c.a, c.b, c.dim, c.s, c.w);
   for (const g of gone) put(g.g, g.x - .05 * (g.k || 0), g.y, g.a * (1 - (g.k || 0) ** 2), g.b + .1 * (g.k || 0), g.dim, g.s * (1 - .7 * P.pop * (calm.matches ? 0 : 1) * (g.k || 0)), g.w);
 }
 const mid = () => cam.m;   // height of the glass on the page, 0 top to 1 bottom
@@ -584,7 +590,7 @@ precision highp float;uniform vec2 uRes,uOrg;uniform float uEm;out vec4 o;${FIEL
 void main(){vec2 p=vec2(gl_FragCoord.x-uOrg.x,uRes.y-gl_FragCoord.y-uOrg.y)/uEm;o=vec4(field(p),1.);}`;
 const pass2 = direct => `#version 300 es
 precision highp float;
-uniform vec2 uRes,uOrg,uCaret,uLight;uniform float uEm,uPx,uBend,uBendW,uFringe,uCaretA,uEnergy,uSmear;
+uniform vec2 uRes,uOrg,uCaret,uLight;uniform float uEm,uPx,uBend,uBendW,uFringe,uCaretA,uEnergy,uSmear;uniform vec3 uBlur;
 uniform sampler2D uType${direct ? '' : ',uField'};out vec4 o;${direct ? FIELD : ''}
 const vec3 CURSOR=vec3(${CURSOR}),EMBER=vec3(${EMBER}),ICE=vec3(${ICE}),WARM=vec3(1.,.97,.93);
 float cursor(vec2 p){
@@ -595,7 +601,7 @@ float cursor(vec2 p){
 float trail(vec2 p){
   float L=abs(uSmear);if(L<.012)return 0.;
   float t=(uCaret.x-p.x)/uSmear;if(t<0.||t>1.)return 0.;
-  return uCaretA*smoothstep(.012,-.012,abs(p.y-uCaret.y)-.44)*exp(-3.2*max(t-.18,0.))*smoothstep(1.,.7,t)*smoothstep(0.,.12,L);
+  return uCaretA*smoothstep(.012,-.012,abs(p.y-uCaret.y)-.44)*exp(-3.2*max(t-min(.18,.25/L),0.))*smoothstep(1.,.7,t)*smoothstep(0.,.12,L);
 }
 vec3 content(vec2 p){
   return mix(texture(uType,(p*uEm+uOrg)/uRes).rgb,CURSOR,max(.3*cursor(p),.2*trail(p)));
@@ -625,7 +631,7 @@ void main(){
   float lobe=pow(k1,2.2),back=pow(k2,3.);
   float line=smoothstep(2.1*uPx,.5*uPx,abs(px-.9*uPx));
   vec3 tint=mix(WARM,ICE,.55*back);
-  c+=tint*line*(.13+.72*lobe+.42*back);
+  c+=tint*line*(.13+.72*lobe+.42*back+.4*uBlur.z);
   // thickness: a soft second edge just inside, warm to cool
   float inner=exp(-d/.075);
   c+=(WARM*lobe*.17+ICE*back*.10+vec3(.012))*inner;
@@ -634,7 +640,9 @@ void main(){
   // typing: a little warm light runs along the glass by the cursor
   float q=length(p-uCaret)/1.25,e=uEnergy*exp(-q*q);
   c+=EMBER*e*(line*.9+inner*.22+t*.05);
-  o=vec4(c*cover,1.);
+  // loading in: the back of the glass is a blur that fades out behind the front
+  float back1=clamp((p.x-uBlur.x)/max(.72*uBlur.y,.01),0.,1.);
+  o=vec4(c*cover*mix(1.,back1*back1,uBlur.z),1.);
 }`;
 let gl, prog1, prog2, texType, texField, fbo, half, U1, U2;
 function build(v, f) {
@@ -701,7 +709,11 @@ function block(list) {
 }
 const boxes = new Float32Array(MAX * 4);
 function draw() {
-  const em = cam.s * PR, org = [cv.width / 2, cv.height * mid()], neck = Math.max(.004, LOOK.neck * Math.min(P.meld, 1.35));
+  const em = cam.s * PR, org = [cv.width / 2, cv.height * mid()], neck = Math.max(.004, (words ? LOOK.meld : LOOK.neck) * Math.min(P.meld, 1.35));
+  if (intro.on) {
+    intro.a = Math.min(...pills.map(p => p.L)); intro.b = Math.max(...pills.map(p => p.R));
+    intro.far = W / 2 / cam.s + intro.b + .3;   // starts just off the left edge
+  }
   if (moving || dirty) {
     drawType();
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texType);
@@ -709,8 +721,9 @@ function draw() {
     let n = 0;
     const live = pills.filter(p => !(p.wait > 0));
     for (const p of [...(words ? live : block(live)), ...dying].slice(0, MAX)) {
-      const w = Math.max(0, (p.R - p.L) / 2), r = Math.min(p.r, w);
-      boxes.set([(p.L + p.R) / 2, p.y, w - r, r], n++ * 4);
+      const L = slip(p.L), R = slip(p.R), w = Math.max(0, (R - L) / 2), long = clamp((R - L - p.R + p.L) / 5, 0, 1);
+      const r = Math.min(p.r * (1 - INTRO.thin * long * (2 - long)), w);
+      boxes.set([(L + R) / 2, p.y, w - r, r], n++ * 4);
     }
     count = n;
     if (half) {
@@ -732,7 +745,9 @@ function draw() {
   if (!half) { gl.uniform4fv(U2['uBox[0]'], boxes); gl.uniform1i(U2.uN, count); gl.uniform1f(U2.uK, neck); }
   gl.uniform2f(U2.uRes, cv.width, cv.height); gl.uniform2f(U2.uOrg, ...org); gl.uniform1f(U2.uEm, em); gl.uniform1f(U2.uPx, Math.max(1, PR * .8));
   gl.uniform1f(U2.uBend, LOOK.bend * P.bend); gl.uniform1f(U2.uBendW, LOOK.bendWidth); gl.uniform1f(U2.uFringe, LOOK.fringe * P.fringe);
-  gl.uniform2f(U2.uCaret, caret.x, caret.y); gl.uniform1f(U2.uSmear, smear());
+  gl.uniform2f(U2.uCaret, caret.x + away(.92), caret.y); gl.uniform1f(U2.uSmear, intro.on ? Math.min(2.4, away(.92) - away(.1)) * P.smear : smear());
+  const x0 = slip(intro.a), x1 = slip(intro.b);
+  gl.uniform3f(U2.uBlur, x0, x1 - x0, intro.on ? clamp((x1 - x0 - intro.b + intro.a) / 3, 0, 1) : 0);
   const since = clock - lastKey, on = document.activeElement === ta || !chars.length;
   gl.uniform1f(U2.uCaretA, sel[0] !== sel[1] || !on ? 0 : since < 450 ? 1 : .5 + .5 * clamp(Math.cos((since - 450) / 530 * Math.PI) * 2.4, -1, 1));
   gl.uniform1f(U2.uEnergy, energy);
@@ -745,7 +760,7 @@ let count = 0;
 
 /* ---------- loop ---------- */
 let prev = 0, slow = 0, skip = false, pace = 0, tuned = false;
-const api = self.glassBox = { auto: true, set(t) { ta.value = t; ta.setSelectionRange(t.length, t.length); sync(); }, tick(ms) { sync(); step(ms); draw(); }, params: P };
+const api = self.glassBox = { auto: true, set(t) { ta.value = t; ta.setSelectionRange(t.length, t.length); sync(); }, tick(ms) { sync(); step(ms); draw(); }, intro() { intro.on = !calm.matches; intro.t = intro.n = 0; }, params: P };
 function frame(now) {
   requestAnimationFrame(frame);
   if (!api.auto || !gl || gl.isContextLost()) return;
@@ -755,7 +770,7 @@ function frame(now) {
   const idle = !moving && energy < .004;
   if (idle && raw < 24 && !dirty) skip = !skip; else skip = false;   // half rate while nothing moves
   if (skip) { step(Math.min(raw, 64)); return; }
-  step(Math.min(raw, 64));
+  step(Math.min(raw, 64), raw);
   draw();
   tune(raw);
 }
@@ -830,13 +845,11 @@ addEventListener('keydown', e => { if (document.activeElement !== ta && !panel.c
 const show = () => { for (const k in P) $(k + '-o').value = Math.round(P[k] * 100); };
 function setWords(on) {
   words = $('words').checked = on; $('stagger-row').hidden = !on;
-  if (!on && hint) { hintChars.forEach(c => leave(c, 0)); hint = false; }
-  if (on && !chars.length) hintAt = clock;
   layout();
 }
 panel.addEventListener('input', e => { if (e.target === $('words')) return setWords(e.target.checked); P[e.target.id] = e.target.value / 100; show(); layout(); });
 panel.addEventListener('submit', e => e.preventDefault());
-$('reset').onclick = () => { for (const k in P) { P[k] = 1; $(k).value = 100; } show(); setWords(false); };
+$('reset').onclick = () => { for (const k in P) { P[k] = 1; $(k).value = 100; } show(); setWords(true); };
 $('open').onclick = () => { panel.hidden = !panel.hidden; $('open').setAttribute('aria-expanded', !panel.hidden); $('open').textContent = panel.hidden ? 'Adjust' : 'Close'; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { $('open').click(); ta.focus({ preventScroll: true }); } });
 
@@ -850,7 +863,7 @@ if (initGL()) {
   const vv = view();
   if (vv) { vv.addEventListener('resize', refit); addEventListener('pagehide', () => vv.removeEventListener('resize', refit)); }
   ta.value = ''; for (const k in P) $(k).value = P[k] * 100;   // browsers refill old values on a reload
-  $('words').checked = false; show(); size(); layout();
+  show(); size(); setWords(true);
   if (document.fonts) { document.fonts.load(FONT, 'Type here').then(again, () => {}); document.fonts.addEventListener?.('loadingdone', again); }
   if (!root.classList.contains('touch')) ta.focus({ preventScroll: true });   // on a phone, wait for the tap
   requestAnimationFrame(t => { prev = t; requestAnimationFrame(frame); });
