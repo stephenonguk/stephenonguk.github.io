@@ -82,6 +82,8 @@ const LOOK = {
   neck: .105,       // how far the liquid reaches to join two pills
   stagger: .15,     // pills step up and down by this much
   track: -.06,      // letter spacing, -6%
+  word: .34,        // one box: gap between words, judged from the shapes of the letters either side
+  wordMin: .25,     // and never closer than this, edge to edge
   space: .27,       // extra room for each extra space
   bendWidth: .39,    // how far in from the edge the glass bends
   bend: .775,       // how hard it bends (past half the width it mirrors)
@@ -111,6 +113,25 @@ const mc = document.createElement('canvas').getContext('2d');
 mc.font = FONT;
 const memo = new Map();
 const width = s => { let w = memo.get(s); if (w === undefined) memo.set(s, w = mc.measureText(s).width / 100); return w; };
+// the outline of a letter: its left and right edge, and where those edges seem to be once round, slanted or open sides are allowed for
+const shapes = new Map(), sc = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+sc.canvas.width = 300; sc.canvas.height = 200;
+function shape(g) {
+  let o = shapes.get(g);
+  if (o) return o;
+  sc.clearRect(0, 0, 300, 200); sc.font = FONT; sc.fillText(g, 80, 130);
+  const d = sc.getImageData(0, 0, 300, 200).data, rows = [];
+  let L = 1e9, R = -1e9, el = 0, er = 0, n = 0;
+  for (let y = 0; y < 200; y++) {
+    let a = 1e9, b = -1e9;
+    for (let x = 0; x < 300; x++) if (d[(y * 300 + x) * 4 + 3] > 110) { if (a > x) a = x; b = x + 1; }
+    rows.push([a, b]); L = Math.min(L, a); R = Math.max(R, b);
+  }
+  if (R < L) { L = 80; R = 80 + width(g) * 100; }
+  for (let y = 76; y < 130; y += 2, n++) { el += Math.min(rows[y][0], L + 8); er += Math.max(rows[y][1], R - 8); }   // baseline to the top of an x
+  shapes.set(g, o = { l: (L - 80) / 100, r: (R - 80) / 100, el: (el / n - 80) / 100, er: (er / n - 80) / 100 });
+  return o;
+}
 const seg = self.Intl && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
 const split = s => seg ? Array.from(seg.segment(s), x => x.segment) : Array.from(s);
 const isGap = c => c === undefined || /^\s+$/.test(c.g);
@@ -282,6 +303,11 @@ function layout() {
   for (let i = 0; i <= n; i++) {
     const a = chars[i - 1], b = chars[i];
     if (budW && budW.from === i) last = { x: budW.x + budW.pw / 2, y: budW.y, l: budW.line };
+    else if (b && b.pill && !isGap(b) && a && a.pill === b.pill) {
+      const l = b.tx + shape(b.g).l;   // between two letters: the middle of the gap. After a space: just ahead of the next word
+      last = { x: isGap(a) ? l - .08 : (a.tx + shape(a.g).r + l) / 2, y: b.ty - LOOK.base, l: b.line };
+    }
+    else if (a && a.pill && isGap(a)) last = { x: a.tx + a.w + .03, y: a.ty - LOOK.base, l: a.line };
     else if (a && (a.pill || !isGap(a))) last = { x: a.tx + a.w - LOOK.track + .03, y: a.ty - LOOK.base, l: a.line };
     else if (b && (b.pill || !isGap(b))) last = { x: b.tx - .03, y: b.ty - LOOK.base, l: b.line };
     else last = { x: last.x + LOOK.space, y: last.y, l: last.l };
@@ -295,20 +321,34 @@ function layout() {
 }
 function sizeWord(w) {
   if (w.bud) { w.w = 0; w.pw = (words && chars.length ? LOOK.bud : LOOK.pill) * 2; w.pos = w.adv = []; return; }
-  let s = '', x = 0;
+  let s = '';
   w.pos = []; w.adv = [];
-  w.chars.forEach((c, i) => { s += c.g; const e = width(s) + (i + 1) * LOOK.track; w.pos.push(x); w.adv.push(e - x); x = e; });
-  w.w = x - LOOK.track;
-  w.pw = Math.max(LOOK.pill * 2, x + LOOK.pad * 2);
+  w.chars.forEach((c, i) => {
+    s += c.g; const x = width(s) - width(c.g) + i * LOOK.track;   // a kerned pair moves its second letter
+    if (i) w.adv[i - 1] = x - w.pos[i - 1];
+    w.pos.push(x); w.adv.push(width(c.g) + LOOK.track);
+  });
+  w.w = width(s) + (w.chars.length - 1) * LOOK.track;
+  w.pw = Math.max(LOOK.pill * 2, w.w + LOOK.track + LOOK.pad * 2);
 }
 // one box: each letter's width, spaces included
 function measure() {
-  let s = '', k = 0, x = 0;
-  for (const c of chars) {
-    if (isGap(c)) { c.adv = width(' ') + LOOK.track; s = ''; k = x = 0; continue; }
-    s += c.g; const e = width(s) + ++k * LOOK.track;
-    c.adv = e - x; x = e;
-  }
+  let s = '', k = 0, x = 0;   // x: where the last letter sits in its word
+  chars.forEach((c, i) => {
+    if (isGap(c)) {
+      // set by the letters either side, so every word gap looks the same. The font's own space only counts when there are several in a row
+      const a = chars[i - 1], b = chars[i + 1];
+      c.adv = width(' ');
+      if (s && !(b && isGap(b))) {
+        const p = shape(a.g), q = shape(b ? b.g : 'n');
+        c.adv = Math.max(p.er + LOOK.word - q.el, p.r + LOOK.wordMin - q.l) - a.adv;
+      }
+      s = ''; k = x = 0; return;
+    }
+    s += c.g; const at = width(s) - width(c.g) + k * LOOK.track;   // a kerned pair moves its second letter
+    if (k++) chars[i - 1].adv = at - x;
+    c.adv = width(c.g) + LOOK.track; x = at;
+  });
 }
 // one box: fill a row, then carry on in the row below
 function flow(max, at) {
@@ -317,7 +357,7 @@ function flow(max, at) {
     const w = { chars: chars.slice(a, b), from: a, pos: [], adv: [], w: 0 };
     if (a === b) { w.bud = true; w.w = 0; }
     for (const c of w.chars) { w.pos.push(w.w); w.adv.push(c.adv); w.w += c.adv; }
-    if (a !== b) w.w -= LOOK.track;   // no tracking after the last letter
+    if (a !== b && !isGap(chars[b - 1])) w.w -= LOOK.track;   // no tracking after the last letter
     w.pw = Math.max(LOOK.pill * 2, w.w + LOOK.pad * 2);
     lines.push({ words: [w], w: w.pw });
   };
@@ -751,7 +791,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { $(
 
 /* ---------- start ---------- */
 const refit = () => { size(); layout(); };
-const again = () => { memo.clear(); layout(); };
+const again = () => { memo.clear(); shapes.clear(); layout(); };
 if (initGL()) {
   cv.addEventListener('webglcontextlost', e => e.preventDefault());
   cv.addEventListener('webglcontextrestored', () => { initGL(); refit(); });
