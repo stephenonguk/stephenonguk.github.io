@@ -66,6 +66,7 @@
     slides.forEach(function (s, n) { s.inert = n !== i; });
     links.forEach(function (a, n) { if (n === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     document.body.classList.toggle('at-home', i === 0);
+    document.body.classList.toggle('on-light', names[i] === 'burbs');   // Burbs has a pale sky: black arrows and icons there
     history.replaceState(null, '', i ? '#' + names[i] : location.pathname + location.search);
     if (films[i]) { films[i].preload = 'auto'; if (!sounds[i]) play(films[i]); }   // films with sound wait for their play button
     var cap = slides[i].querySelector('.cap'); if (cap && !cut) { cap.classList.remove('rise'); void cap.offsetWidth; cap.classList.add('rise'); }   // the words fade up a touch as the slide lands
