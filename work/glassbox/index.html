@@ -58,6 +58,7 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
   <label for="stagger" id="stagger-row" hidden>Stagger <output id="stagger-o"></output><input id="stagger" type="range" min="0" max="200" value="100"></label>
   <label for="bend">Glass bend <output id="bend-o"></output><input id="bend" type="range" min="0" max="200" value="100"></label>
   <label for="fringe">Colour fringe <output id="fringe-o"></output><input id="fringe" type="range" min="0" max="200" value="100"></label>
+  <label for="pop">Type pop <output id="pop-o"></output><input id="pop" type="range" min="0" max="200" value="100"></label>
   <label for="speed">Speed <output id="speed-o"></output><input id="speed" type="range" min="30" max="200" value="100"></label>
   <button id="reset" type="button">Reset to 100</button>
 </form>
@@ -78,7 +79,7 @@ const LOOK = {
   row: .06,         // gap between rows where they touch
   neck: .105,       // how far the liquid reaches to join two pills
   stagger: .15,     // pills step up and down by this much
-  track: -.012,     // letter spacing
+  track: -.04,      // letter spacing, -4%
   space: .27,       // extra room for each extra space
   bendWidth: .305,   // how far in from the edge the glass bends
   bend: .60,        // how hard it bends (past half the width it mirrors)
@@ -86,14 +87,17 @@ const LOOK = {
   hint: ['Type', 'here'],
 };
 // Speeds: higher settles sooner. Nothing here overshoots.
-const MOVE = { lead: 40, follow: 27, back: 34, type: 32, caret: 48, zoom: 13, letterIn: 150, letterOut: 110 };
+const MOVE = { lead: 40, follow: 27, back: 34, type: 32, caret: 48, zoom: 13, letterIn: 90, letterOut: 120, pop: 230 };
+// Each letter pops in: from this size, a touch past full size, then settles. Only the type does this, the glass never bounces.
+const POP = { from: .3, over: 2.1, rise: .1 };
+const pop = t => 1 + (POP.over + 1) * (clamp(t, 0, 1) - 1) ** 3 + POP.over * (clamp(t, 0, 1) - 1) ** 2;
 const EMBER = [1, .42, .17], ICE = [.55, .84, 1];
 const MAX = 64;
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('glass'), ta = $('text'), panel = $('panel');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const P = { meld: 1, stagger: 1, bend: 1, fringe: 1, speed: 1 };
+const P = { meld: 1, stagger: 1, bend: 1, fringe: 1, pop: 1, speed: 1 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = t => 1 - (1 - clamp(t, 0, 1)) ** 3;
 
@@ -158,7 +162,7 @@ function read() {
   return true;
 }
 let lost = null;
-function leave(c, wait) { gone.push({ g: c.g, x: c.x, y: c.y, dim: c.dim, a: c.a ?? 1, b: c.b ?? 0, age: -wait }); }
+function leave(c, wait) { gone.push({ g: c.g, x: c.x, y: c.y, dim: c.dim, a: c.a ?? 1, b: c.b ?? 0, s: c.s ?? 1, w: c.w, age: -wait }); }
 
 /* ---------- cursor index: text field units to letters ---------- */
 function toLetter(u) { let n = 0; for (let i = 0; i < chars.length; i++) { if (n >= u) return i; n += chars[i].g.length; } return chars.length; }
@@ -260,7 +264,7 @@ function layout() {
       if (c.fresh) {
         c.fresh = false;
         const from = near || w.chars.slice(i + 1).find(k => !k.fresh);
-        c.x = c.tx + (from ? from.x - from.tx : (w.pill.L + w.pill.R) / 2 - (w.x + w.pw / 2)) + .2;
+        c.x = c.tx + (from ? from.x - from.tx : (w.pill.L + w.pill.R) / 2 - (w.x + w.pw / 2)) + .08;
         c.y = c.ty + (from ? from.y - from.ty : w.pill.y - w.y);
         c.vx = from ? from.vx || 0 : 0; c.vy = from ? from.vy || 0 : 0;
       }
@@ -274,7 +278,7 @@ function layout() {
   for (let i = 0; i <= n; i++) {
     const a = chars[i - 1], b = chars[i];
     if (budW && budW.from === i) last = { x: budW.x + budW.pw / 2, y: budW.y, l: budW.line };
-    else if (a && (a.pill || !isGap(a))) last = { x: a.tx + a.w + .03, y: a.ty - LOOK.base, l: a.line };
+    else if (a && (a.pill || !isGap(a))) last = { x: a.tx + a.w - LOOK.track + .03, y: a.ty - LOOK.base, l: a.line };
     else if (b && (b.pill || !isGap(b))) last = { x: b.tx - .03, y: b.ty - LOOK.base, l: b.line };
     else last = { x: last.x + LOOK.space, y: last.y, l: last.l };
     stops[i] = last;
@@ -290,7 +294,7 @@ function sizeWord(w) {
   let s = '', x = 0;
   w.pos = []; w.adv = [];
   w.chars.forEach((c, i) => { s += c.g; const e = width(s) + (i + 1) * LOOK.track; w.pos.push(x); w.adv.push(e - x); x = e; });
-  w.w = x;
+  w.w = x - LOOK.track;
   w.pw = Math.max(LOOK.pill * 2, x + LOOK.pad * 2);
 }
 // one box: each letter's width, spaces included
@@ -309,6 +313,7 @@ function flow(max, at) {
     const w = { chars: chars.slice(a, b), from: a, pos: [], adv: [], w: 0 };
     if (a === b) { w.bud = true; w.w = 0; }
     for (const c of w.chars) { w.pos.push(w.w); w.adv.push(c.adv); w.w += c.adv; }
+    if (a !== b) w.w -= LOOK.track;   // no tracking after the last letter
     w.pw = Math.max(LOOK.pill * 2, w.w + LOOK.pad * 2);
     lines.push({ words: [w], w: w.pw });
   };
@@ -411,8 +416,10 @@ function step(ms) {
     if (c.tx === undefined) continue;
     c.age += tick;
     const k = ease((c.age - (c.wait || 0)) / MOVE.letterIn);
-    c.a = k; c.b = calm.matches ? 0 : (1 - k) * .16;
-    if (k < 1) m += 1;
+    c.a = k; c.b = calm.matches ? 0 : (1 - k) * .12;
+    const t = (c.age - (c.wait || 0)) / MOVE.pop, q = calm.matches ? 0 : (1 - pop(t)) * P.pop;
+    c.s = Math.max(0, 1 - (1 - POP.from) * q); c.up = POP.rise * q;
+    if (t < 1) m += 1;
     if (c.age >= (c.wait || 0)) { m += spring(c, 'x', c.tx, MOVE.type, dt); m += spring(c, 'y', c.ty, MOVE.type, dt); }
   }
   for (const g of gone) {
@@ -445,21 +452,22 @@ function drawType() {
     for (const [p, r] of by) tx.fillRect(ox + r[0] * k, oy + (p.y - p.r) * k, (r[1] - r[0]) * k, p.r * 2 * k);
   }
   let soft = 0;
-  const put = (g, x, y, al, bl, dim) => {
-    if (al < .01) return;
+  const put = (g, x, y, al, bl, dim, z = 1, w = 0) => {
+    if (al < .01 || z < .02) return;
+    x += w / 2 * (1 - z); y -= .36 * (1 - z);   // grow from the middle of the letter
     const o = al * (dim ? .42 : 1), px = bl * k;
-    tx.setTransform(k / 100, 0, 0, k / 100, ox + x * k, oy + y * k);
+    tx.setTransform(k / 100 * z, 0, 0, k / 100 * z, ox + x * k, oy + y * k);
     tx.font = FONT;
     if (px > .7 && soft++ < 60) {
       // blur by drawing only the letter's shadow
       tx.shadowColor = `rgba(244,241,236,${o})`; tx.shadowBlur = px; tx.shadowOffsetX = 6000; tx.fillStyle = '#000';
-      tx.setTransform(k / 100, 0, 0, k / 100, ox + x * k - 6000, oy + y * k);
+      tx.setTransform(k / 100 * z, 0, 0, k / 100 * z, ox + x * k - 6000, oy + y * k);
       tx.fillText(g, 0, 0);
       tx.shadowColor = 'transparent'; tx.shadowBlur = 0; tx.shadowOffsetX = 0;
     } else { tx.fillStyle = `rgba(244,241,236,${o})`; tx.fillText(g, 0, 0); }
   };
-  for (const c of hint && !chars.length ? hintChars : chars) if (!isGap(c) && c.x !== undefined) put(c.g, c.x, c.y, c.a, c.b, c.dim);
-  for (const g of gone) put(g.g, g.x - .16 * (g.k || 0), g.y, g.a * (1 - (g.k || 0)), g.b + .15 * (g.k || 0), g.dim);
+  for (const c of hint && !chars.length ? hintChars : chars) if (!isGap(c) && c.x !== undefined) put(c.g, c.x, c.y + (c.up || 0), c.a, c.b, c.dim, c.s, c.w);
+  for (const g of gone) put(g.g, g.x - .05 * (g.k || 0), g.y, g.a * (1 - (g.k || 0) ** 2), g.b + .1 * (g.k || 0), g.dim, g.s * (1 - .7 * P.pop * (calm.matches ? 0 : 1) * (g.k || 0)), g.w);
 }
 const mid = () => cam.m;   // height of the glass on the page, 0 top to 1 bottom
 
