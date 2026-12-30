@@ -71,6 +71,7 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
    Every length below is in ems of the type, so the whole thing scales.
    ------------------------------------------------------------------ */
 const LOOK = {
+  size: .5,         // type size on the page, the glass follows. 1 = the first, big version
   pill: .74,        // pill radius (half its height)
   bud: .54,         // radius of the empty bubble that holds the cursor
   pad: .355,        // glass either side of a word
@@ -193,7 +194,7 @@ function layout() {
   if (!words) measure();
 
   // choose the largest size that fits the page
-  const phone = W < 620, em0 = Math.min(W * .17, 52 + W * .048, H * .2);
+  const phone = W < 620, em0 = Math.min(W * .17, 52 + W * .048, H * .2) * LOOK.size;
   const roomW = W - (phone ? 28 : slide ? 236 : 96), over = slide ? phone ? 112 : 72 : 12;
   const seen = H < FULL * .85 ? H : FULL * .58;   // what the keyboard leaves showing (a guess where the page can't see it)
   const roomH = typing() ? (seen - over) * .86 : H * (phone ? slide ? .44 : .5 : .62);
@@ -203,7 +204,7 @@ function layout() {
   for (let f = 1; ; f *= .93) {
     const em = em0 * f, max = roomW / em, lines = words ? wrap(list1, max, gap) : flow(max, at);
     best = { em, lines };
-    const limit = f > .8 ? 2 : f > .6 ? 3 : 99;
+    const limit = f > .8 ? 2 / LOOK.size : f > .6 ? 3 / LOOK.size : 99;
     if ((lines.length <= limit && lines.length * pitch * em <= roomH) || em < 15) break;
   }
   cam.ts = best.em;
