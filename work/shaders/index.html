@@ -39,9 +39,10 @@
     urchin: ['Click to wake him up', 'Tap to wake him up'],
     eyes: ['Move through the eyes', 'Drag through the eyes'],
     floppy: ['Log in to draw', 'Log in to draw'],
-    tv: ['Use the arrow keys', 'Hold an arrow to walk']
+    tv: ['Use the arrow keys', 'Hold an arrow to walk'],
+    politico: ['Just watch', 'Just watch']
   };
-  var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=9', tv: '/work/tv/?v=3' };   // these live in this site, not the playground
+  var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=9', tv: '/work/tv/?v=3', politico: '/work/politico/?v=1' };   // these live in this site, not the playground
   var names = Object.keys(prompts), touch = matchMedia('(hover: none)').matches ? 1 : 0;
   var stage = document.getElementById('stage'), bag = [], current = '', resting = false;
   function pick() {   // shuffled bag: every experiment shows once before any repeats

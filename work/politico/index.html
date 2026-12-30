@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Politico</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap">
+<style>
+  html { background: #010150; } html, body { margin: 0; height: 100%; overflow: hidden; }
+  /* the note grows out of the drawn frame, in the frame's own navy; --b is the frame's thickness, --under is the site's tabs */
+  .about { --b: calc(16 * min(100vh / 720, 100vw / 520)); position: fixed; left: calc(var(--b) - 1px); bottom: calc(var(--b) - 1px + var(--under, 0px)); width: 390px; box-sizing: border-box; padding: 20px 24px 14px 8px; background: #010163; color: #fff; font: 400 15px/1.45 "IBM Plex Mono", ui-monospace, Menlo, monospace; text-wrap: pretty; }
+  .about h1 { margin: 0 0 8px; font-size: 15px; line-height: 1.45; }
+  .about p { margin: 0 0 10px; }
+  .about small { display: block; font-size: 13px; }
+  @media (max-width: 699px) { .about { right: calc(var(--b) - 1px); width: auto; padding: 14px 8px 6px; font-size: 14px; } .about h1 { font-size: 14px; }
+    .slide .about { inset: 0 0 auto; padding: 124px calc(var(--b) + 8px) 12px; font-size: 13px; } .slide .about h1, .slide .about p { margin-bottom: 6px; font-size: 13px; } .slide .about small { font-size: 12px; } }   /* on the slide: under the Try another strip, away from the arrows */
+  @media (min-width: 700px) and (max-width: 1099px) { .about { width: 300px; font-size: 14px; } }
+</style>
+<script>
+  // On the Play slide: stay clear of the site's tabs
+  if (window.top !== window) { document.documentElement.className = 'slide'; document.documentElement.style.setProperty('--under', '58px'); }
+</script>
+</head>
+<body>
+<section class="about">
+  <h1>Politico</h1>
+  <p>The line sits where the world&rsquo;s governments lean. Red is left, blue is right.</p>
+  <p id="split">46% of people live under the left, 46% under the right and 8% in the centre.</p>
+  <small>Who&rsquo;s in power, not how people voted. <span id="source">146 of 194 countries, from Wikidata, 30&nbsp;December&nbsp;2026.</span></small>
+</section>
+<script>
+  window.onLean = function (d) {   // keep the words in step with lean.json
+    var day = new Date(d.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/ /g, '\u00a0');
+    document.getElementById('split').textContent = d.left + '% of people live under the left, ' + d.right + '% under the right and ' + d.centre + '% in the centre.';
+    document.getElementById('source').textContent = d.counted + ' of ' + d.of + ' countries, from Wikidata, ' + day + '.';
+  };
+</script>
+<script src="line.js?v=1"></script>
+<script src="politico.js?v=1"></script>
+</body>
+</html>
