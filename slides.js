@@ -66,7 +66,7 @@
     slides.forEach(function (s, n) { s.inert = n !== i; });
     links.forEach(function (a, n) { if (n === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     document.body.classList.toggle('at-home', i === 0);
-    document.body.classList.toggle('on-light', names[i] === 'burbs');   // Burbs has a pale sky: black arrows and icons there
+    document.body.classList.remove('on-light');   // white arrows and icons to start with: Play turns them black itself while a pale piece is up
     history.replaceState(null, '', i ? '#' + names[i] : location.pathname + location.search);
     if (films[i]) { films[i].preload = 'auto'; if (!sounds[i]) play(films[i]); }   // films with sound wait for their play button
     var cap = slides[i].querySelector('.cap'); if (cap && !cut) { cap.classList.remove('rise'); void cap.offsetWidth; cap.classList.add('rise'); }   // the words fade up a touch as the slide lands
@@ -141,7 +141,7 @@
 
   // ---- start ----
   function fit() { measure(); draw(); bar.scrollLeft = scrollFor(P); }
-  function fromHash() { var h = location.hash.slice(1), i = names.indexOf(h === 'shaders' ? 'play' : h);   // Play used to be called Shaders: old links still work
+  function fromHash() { var h = location.hash.slice(1), i = names.indexOf(h === 'shaders' || h === 'burbs' ? 'play' : h);   // Play used to be called Shaders, and Burbs had its own tab: old links still work
     return i < 0 ? 0 : i; }
   window.addEventListener('resize', fit);
   window.addEventListener('hashchange', function () { go(fromHash()); });
