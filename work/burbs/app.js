@@ -11,11 +11,11 @@ const GREENS = s('96ba96 649164 548d2a afd840');                                
 const PAINTS = s('2a808d 69c3db f29676 ab81cf d9ad44 8d4b39 dba1a1 b03030 f7f4c9 d4a773');   // teal, turquoise, peach, lilac, mustard, brick, dusty pink, barn red, lemon, sand: from the other neighbourhoods
 const COLOURS = {base:[...HOUSE, ...GREENS, ...PAINTS], roof:s('a63d27 662f6f 011822 204ba5 206d45 e36f61'), trim:TRIM, door:[...HOUSE, ...PAINTS], curtain:HOUSE};
 
-// ---- the fall, at 12 drawings a second. Every layer drops by itself: the plot, then the house on it, then the yards and fence ----
-const FPS = 12;
+// ---- the fall: every layer drops by itself, one just behind the other. Each moves at 12 drawings a second ----
+const FPS = 12, GAP = 1, NEXT = 1;   // the small delay before each layer, and between houses when there are twelve: in 24ths of a second
 const DROP = [[.80, .94, 1.10], [.42, .92, 1.12]];   // on the way down: [height (1 = up out of sight), width, height]
 const LAND = [[0, 1.13, .78], [.075, .97, 1.06], [.115, 1, 1], [.075, .98, 1.03], [0, 1.07, .89], [.022, .99, 1.02], [0, 1.03, .955], [0, .992, 1.012]];   // squash, bounce, settle: [height (1 = a whole house), width, height]
-const ORDER = {tile:0, base:4, path:5, roof:8, win:9, door:10, 'front-2':10, rwin:12, extra:12, 'front-1':12, fence:14};   // which drawing each layer starts on, so it lands just as what's under it touches down
+const ORDER = ['tile', 'base', 'roof', 'win', 'door', 'rwin', 'extra', 'path', 'front-2', 'front-1', 'fence'];   // the roof right behind the walls, so they hit and bounce together
 const LAST = DROP.length + LAND.length;
 
 const $ = i => document.getElementById(i), one = $('one'), many = $('many'), stage = $('stage'), tmp = document.createElement('canvas'), t2 = tmp.getContext('2d');
@@ -60,7 +60,7 @@ function pieces(burb) {
     const a = down((Math.min(...L.map(l => l[6])) - x0) * scale - 1), b = down((Math.min(...L.map(l => l[7])) - y0) * scale - 1);
     const c = document.createElement('canvas'), g = c.getContext('2d'); c.className = 'piece'; c.width = up((Math.max(...L.map(l => l[6] + l[4])) - x0) * scale + 1, u) - a; c.height = up((Math.max(...L.map(l => l[7] + l[5])) - y0) * scale + 1, u) - b;
     g.setTransform(scale, 0, 0, scale, -x0 * scale - a, -y0 * scale - b); paint(g, L, ho);
-    Object.assign(c.style, {left:a / dpr + 'px', top:b / dpr + 'px', width:c.width / dpr + 'px', height:c.height / dpr + 'px', visibility:'hidden'}); c.start = ORDER[slot.id]; return [c];
+    Object.assign(c.style, {left:a / dpr + 'px', top:b / dpr + 'px', width:c.width / dpr + 'px', height:c.height / dpr + 'px', visibility:'hidden'}); c.at = ORDER.indexOf(slot.id); return [c];
   });
 }
 
@@ -88,13 +88,13 @@ function snap() {   // sit on whole screen pixels, so nothing shifts when the lo
 }
 const settle = b => { b.el.replaceChildren(b.flat); b.flat.style.visibility = ''; b.p = null; };
 function lift() {   // swap each finished drawing for its loose layers, waiting above the window
-  for (const [i, b] of burbs.entries()) { b.p = pieces(b); b.wait = Math.floor(i * .75); b.end = b.wait + Math.max(...b.p.map(c => c.start)) + LAST; b.flat.style.visibility = 'hidden'; b.el.append(...b.p); for (const c of b.p) c.up = c.getBoundingClientRect().bottom + 10; }
+  for (const [i, b] of burbs.entries()) { b.p = pieces(b); [...b.p].sort((x, y) => x.at - y.at).forEach((c, n) => { c.start = n * GAP; }); b.wait = i * NEXT; b.end = b.wait + (b.p.length - 1) * GAP + LAST * 2; b.flat.style.visibility = 'hidden'; b.el.append(...b.p); for (const c of b.p) c.up = c.getBoundingClientRect().bottom + 10; }
 }
-function show(f) { for (const b of burbs) if (b.p) { if (f >= b.end) settle(b); else for (const c of b.p) pose(c, f - b.wait - c.start, c.up, b.h); } }
+function show(f) { for (const b of burbs) if (b.p) { if (f >= b.end) settle(b); else for (const c of b.p) pose(c, Math.floor((f - b.wait - c.start) / 2), c.up, b.h); } }
 function fall() {
   const mine = ++run; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   lift(); let t0 = 0, last = -1;
-  const step = now => { if (mine !== run) return; if (!t0) t0 = now; const f = Math.floor((now - t0) * FPS / 1000); if (f !== last) show(last = f); if (burbs.some(b => b.p)) requestAnimationFrame(step); };
+  const step = now => { if (mine !== run) return; if (!t0) t0 = now; const f = Math.floor((now - t0) * FPS * 2 / 1000); if (f !== last) show(last = f); if (burbs.some(b => b.p)) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
 // In the slideshow the page loads a slide early, so the first house waits up in the sky until its slide arrives
