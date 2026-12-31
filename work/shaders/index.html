@@ -22,6 +22,11 @@
   /* Bills has a slider along its bottom edge: end it above the site's tabs, on its own background colour */
   body.bills { background: #0e100a; }
   body.bills iframe { height: calc(100% - 72px); }
+  /* Burbs has its own strip of buttons: start it lower so that sits under this one, on its own sky */
+  body.burbs { background: #b2e1ee; --down: 52px; }
+  body.burbs iframe { margin-top: var(--down); height: calc(100% - var(--down)); }
+  @media (max-width: 699px) { body.burbs { --down: 56px; } body.burbs iframe { height: calc(100% - 2 * var(--down)); } }   /* phone: Burbs measures the arrows from the middle of the screen, so take the same off both ends */
+  @media (max-height: 480px) and (min-width: 700px) { body.burbs { --down: 66px; } }
 </style>
 </head>
 <body>
@@ -41,9 +46,11 @@
     floppy: ['Log in to draw', 'Log in to draw'],
     tv: ['Use the arrow keys', 'Hold an arrow to walk'],
     politico: ['Just watch', 'Just watch'],
-    glassbox: ['Type something', 'Tap and type']
+    glassbox: ['Type something', 'Tap and type'],
+    burbs: ['Click the house', 'Tap the house']
   };
   var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=9', tv: '/work/tv/?v=3', politico: '/work/politico/?v=1', glassbox: '/work/glassbox/?v=20' };   // these live in this site, not the playground
+  try { here.burbs = '/' + parent.document.querySelector('iframe[data-src^="work/burbs/"]').dataset.src; } catch (e) { here.burbs = '/work/burbs/'; }   // the same version as its own tab, so changes there show here too
   var names = Object.keys(prompts), touch = matchMedia('(hover: none)').matches ? 1 : 0;
   var stage = document.getElementById('stage'), bag = [], current = '', resting = false;
   function pick() {   // shuffled bag: every experiment shows once before any repeats
@@ -52,10 +59,14 @@
     return bag.pop();
   }
   window.nowDraw = function () { if (current === 'floppy') document.getElementById('prompt').textContent = touch ? 'Swipe to draw' : 'Drag to draw'; };   // the floppy disc page calls this once you're in
-  function show() { current = pick(); document.body.className = current; document.getElementById('prompt').textContent = prompts[current][touch]; stage.src = here[current] || '/playground/' + current + '/'; }
+  function light() {   // Burbs has a pale sky: black arrows and icons while it's up, as on its own tab. slides.js clears it when the slide leaves
+    try { if (parent !== window && !frameElement.closest('[inert]')) parent.document.body.classList.toggle('on-light', current === 'burbs'); } catch (e) {}
+  }
+  window.slidesStep = function (d) { try { if (parent !== window) parent.slidesStep(d); } catch (e) {} };   // arrow keys and swipes from the piece inside still change slides
+  function show() { current = pick(); light(); document.body.className = current; document.getElementById('prompt').textContent = prompts[current][touch]; stage.src = here[current] || '/playground/' + current + '/'; }
   // slides.js calls these as the slide leaves and returns: unload when off screen, pick a new one on return
   window.noLoop = function () { resting = true; stage.src = 'about:blank'; var on = parent.document.activeElement; if (parent !== window && (!on || on === frameElement || on === parent.document.body)) parent.focus(); };   // and hand the arrow keys back to the slides
-  window.loop = function () { if (resting) { resting = false; show(); } };
+  window.loop = function () { if (resting) { resting = false; show(); } else light(); };
   document.getElementById('next').addEventListener('click', show);
   show();
 </script>
