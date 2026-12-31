@@ -27,7 +27,7 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
 #open:hover,#reset:hover{color:#fff}
 :focus-visible{outline:1.5px solid #ff6b2c;outline-offset:2px}
 #text:focus-visible{outline:0}
-#panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:64px;width:min(280px,calc(100vw - 32px));padding:16px 18px 8px;border-radius:24px;background:#0a0908;box-shadow:inset 0 0 0 1px #2c2825}
+#panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:64px;width:min(280px,calc(100vw - 32px));max-height:calc(100% - 80px);overflow-y:auto;overscroll-behavior:contain;padding:16px 18px 8px;border-radius:24px;background:#0a0908;box-shadow:inset 0 0 0 1px #2c2825}
 #panel[hidden]{display:none}
 #panel label{display:grid;grid-template-columns:1fr auto;row-gap:2px;margin-bottom:8px}
 #panel label[hidden]{display:none}
@@ -43,7 +43,7 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
 /* on the site's Play slide: Adjust goes bottom left, clear of the tabs and contact icons */
 .slide #open{left:14px;right:auto;bottom:16px}
 .slide #panel{left:30px;right:auto;bottom:68px}
-@media (max-width:1239px){.slide #open{bottom:72px}.slide #panel{bottom:120px}}
+@media (max-width:1239px){.slide #open{bottom:72px}.slide #panel{bottom:120px;max-height:calc(100% - 136px)}}
 @media (max-width:699px){.slide #open,.slide #panel{display:none}}   /* phone: the slide's arrows need the room */
 </style>
 </head>
@@ -60,6 +60,7 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
   <label for="fringe">Colour fringe <output id="fringe-o"></output><input id="fringe" type="range" min="0" max="200" value="100"></label>
   <label for="pop">Type pop <output id="pop-o"></output><input id="pop" type="range" min="0" max="200" value="100"></label>
   <label for="smear">Cursor smear <output id="smear-o"></output><input id="smear" type="range" min="0" max="200" value="100"></label>
+  <label for="idle">Idle movement <output id="idle-o"></output><input id="idle" type="range" min="0" max="200" value="100"></label>
   <label for="speed">Speed <output id="speed-o"></output><input id="speed" type="range" min="30" max="200" value="100"></label>
   <button id="reset" type="button">Reset to 100</button>
 </form>
@@ -77,10 +78,12 @@ const LOOK = {
   bud: .66,         // radius of the empty bubble that holds the cursor
   pad: .53,         // glass either side of a word
   base: .305,       // type baseline, below the pill's centre
-  gap: .30,         // a bubble for each word: space between them. The glass stretches across it
+  gap: .38,         // a bubble for each word: space between them. The glass stretches across it
   leading: 1.05,    // one box: baseline to baseline, 105% of the type size. The rows of glass overlap into one block
-  row: .30,         // and between rows, where they touch
-  meld: .25,        // how far the glass reaches to join two bubbles. It lets go once the space is about 1.4 times this
+  rows: 1.5,        // baseline to baseline between rows of bubbles, 150% of the type size. The rows melt into each other
+  meld: .32,        // how far the glass reaches to join two bubbles: higher is a softer, thicker neck
+  wave: .15,        // how far the outline bows in and out. Mostly out, so the padding round the type is never eaten into
+  bob: .08,         // how far a bubble and its word float up and down
   neck: .105,       // one box: the same, between its rows
   stagger: .15,     // pills step up and down by this much
   track: -.06,      // letter spacing, -6%
@@ -92,12 +95,14 @@ const LOOK = {
   fringe: .13,      // colour split in the bend
 };
 // Speeds: higher settles sooner. Nothing here overshoots.
-const MOVE = { lead: 40, follow: 27, back: 34, type: 32, caret: 48, tail: 13, zoom: 13, letterIn: 90, letterOut: 120, pop: 230 };
+const MOVE = { lead: 40, follow: 27, back: 34, type: 32, caret: 48, tail: 13, zoom: 13, letterIn: 90, letterOut: 120, pop: 230, birth: 260, death: 420, melt: 20 };   // melt: how a bubble goes back into its neighbour
 // On load the glass wipes in from the left edge: its front lands first, the back catches up `lag` later. No overshoot. In ms.
 const INTRO = { wait: 200, time: 800, lag: 240, thin: .4 };   // thin: how much slimmer the glass gets at full stretch
 // Each letter pops in: from this size, a touch past full size, then settles. Only the type does this, the glass never bounces.
 const POP = { from: .3, over: 2.1, rise: .1 };
 const pop = t => 1 + (POP.over + 1) * (clamp(t, 0, 1) - 1) ** 3 + POP.over * (clamp(t, 0, 1) - 1) ** 2;
+// Idle: every bubble has its own slow rhythm. Seconds for one wave to pass, and for one float up and down.
+const IDLE = { wave: [5, 7.5], swell: [7, 10], bob: [5.5, 8.5] };
 const CURSOR = [228 / 255, 242 / 255, 34 / 255];   // Ramp yellow, #E4F222
 const EMBER = [1, .42, .17], ICE = [.55, .84, 1];
 const MAX = 64;
@@ -105,7 +110,7 @@ const MAX = 64;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('glass'), ta = $('text'), panel = $('panel');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const P = { meld: 1, stagger: 1, bend: 1, fringe: 1, pop: 1, smear: 1, speed: 1 };
+const P = { meld: 1, stagger: 1, bend: 1, fringe: 1, pop: 1, smear: 1, idle: 1, speed: 1 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = t => 1 - (1 - clamp(t, 0, 1)) ** 3;
 
@@ -182,7 +187,7 @@ let sel = [0, 0], line = 0;
 let words = true;          // true: a bubble for each word. false: one box holds everything
 let clock = 0, energy = 0, lastKey = -9999;
 const cam = { s: 0, vs: 0, ts: 1, m: .48, tm: .48, first: true };
-const caret = { x: 0, y: 0, tx: 0, ty: 0, first: true, at: 0, go: 0, head: 0, tail: 0 };
+const caret = { x: 0, y: 0, tx: 0, ty: 0, first: true, at: 0, go: 0, head: 0, tail: 0, ride: 0 };
 // The cursor smears as it jumps: its front edge gets there first and its tail catches up.
 // Measured along the text, not the page, because the text slides the other way to stay centred.
 const smear = () => { const d = (caret.head - caret.tail) * P.smear; return calm.matches ? 0 : clamp(d < 0 ? d * .55 : d, -.6, 1.1); };   // lighter when deleting
@@ -193,6 +198,8 @@ const view = () => { try { return slide ? top.visualViewport : self.visualViewpo
 const root = document.documentElement;
 if (matchMedia('(hover: none) and (pointer: coarse)').matches) root.classList.add('touch');
 const typing = () => root.classList.contains('touch') && document.activeElement === ta;   // the phone keyboard is up
+let seams = [];
+let loose = 0;             // 0 as the glass lands, then it relaxes into its wavy shape
 let W = 1, H = 1, PR = 1, quality = 1, moving = true;
 const intro = { on: !calm.matches, t: 0, n: 0, a: 0, b: 1, far: 0 };
 // how far a point still has to travel. u: 0 at the back of the glass, 1 at the front
@@ -231,6 +238,13 @@ function leave(c, wait) { gone.push({ g: c.g, x: c.x, y: c.y, dim: c.dim, a: c.a
 function toLetter(u) { let n = 0; for (let i = 0; i < chars.length; i++) { if (n >= u) return i; n += chars[i].g.length; } return chars.length; }
 function toUnit(i) { let n = 0; for (let k = 0; k < i; k++) n += chars[k].g.length; return n; }
 
+// each bubble gets its own shape and pace, so no two move together
+let born = 0;
+const between = ([a, b], k) => Math.PI * 2 / (a + (b - a) * k);
+function rhythm() {
+  const k = n => (++born * n) % 1;
+  return { f1: k(.618) * 6.28, f2: k(.755) * 6.28, f3: k(.57) * 6.28, w1: between(IDLE.wave, k(.38)), w2: -between(IDLE.swell, k(.83)), w3: between(IDLE.bob, k(.29)), ride: 0 };
+}
 /* ---------- lay the words out as pills ---------- */
 function layout() {
   const r = LOOK.pill, n = chars.length, at = sel[1], step = words ? LOOK.stagger * P.stagger : 0;
@@ -260,8 +274,8 @@ function layout() {
   const seen = H < FULL * .85 ? H : FULL * .58;   // what the keyboard leaves showing (a guess where the page can't see it)
   const roomH = typing() ? (seen - over) * .86 : H * (phone ? slide ? .44 : .5 : .62);
   cam.tm = typing() ? (over + seen) / 2 / FULL : phone ? .4 : .48;
-  const pitch = words ? r * 2 + LOOK.row + step * .7 - Math.max(0, P.meld - 1) * .1 : LOOK.leading;
-  const tall = k => words ? k * pitch : (k - 1) * pitch + r * 2;
+  const pitch = words ? LOOK.rows + Math.max(0, 1 - P.meld) * (r * 2 + step * 2 + .3 - LOOK.rows) : LOOK.leading;   // with the meld down, rows part again
+  const tall = k => (k - 1) * pitch + (r + (words ? step : 0)) * 2;
   let best;
   for (let f = 1; ; f *= .93) {
     const em = em0 * f, max = roomW / em, lines = words ? wrap(list1, max, gap) : flow(max, at);
@@ -276,23 +290,15 @@ function layout() {
   const before = pills, used = new Set(), placed = [];
   const was = stops;
   stops = [];
-  const touch = r * 2 + LOOK.row + Math.max(0, 1 - P.meld) * .14;
   best.lines.forEach((ln, li) => {
-    let x = -ln.w / 2, drop = -1e9;
+    let x = -ln.w / 2;
     ln.words.forEach((w, wi) => {
       x += wi ? w.lead : 0;
       w.x = x; w.line = li;
-      w.y = ln.words.length === 1 ? 0 : ((wi + li) % 2 ? 1 : -1) * step;
+      w.y = ln.words.length === 1 ? 0 : (wi % 2 ? 1 : -1) * step * (rows > 1 ? .55 : 1);   // gentler over several rows, so the lines stay evenly spaced
       x += w.pw;
     });
-    // settle this row against the one above, so the glass always joins somewhere
-    const up = best.lines[li - 1];
-    if (up && words) for (const a of up.words) for (const b of ln.words) {
-      const dx = Math.max(0, a.x + r - (b.x + b.pw - r), b.x + r - (a.x + a.pw - r));
-      if (dx < touch) drop = Math.max(drop, a.y + Math.sqrt(touch * touch - dx * dx) - b.y);
-    }
-    if (up && drop < -1e8) drop = (up.y ?? 0) + pitch;
-    ln.y = up ? drop : 0;
+    ln.y = li * pitch;
     for (const w of ln.words) { w.y += ln.y; placed.push(w); }
   });
   const middle = best.lines[rows - 1].y / 2;
@@ -307,17 +313,34 @@ function layout() {
   if (n && !placed.some(w => w.pill) && before.length) { placed[0].pill = before[0]; used.add(before[0]); }
   pills = placed.map((w, i) => {
     let p = w.pill;
+    // moved to another row: it doesn't race across the other words. The old bubble melts where it was and a new one swells out of the glass
+    if (p && words && p.row !== w.line && Math.abs(w.x + w.pw / 2 - (p.tL + p.tR) / 2) > 1) {
+      for (const c of w.chars) if (!c.fresh && c.x !== undefined) { leave(c, 0); c.hop = true; }
+      used.delete(p); p = null;
+    }
     const rr = w.bud && words && (n || rows > 1) ? LOOK.bud : r;
     if (!p) {
-      const prev = i ? placed[i - 1].pill : null, next = placed.slice(i + 1).find(k => k.pill);
-      const home = prev || (next && next.pill), s = r * .5;
-      const cx = prev ? prev.R - r * .9 : home ? home.L + r * .9 : 0;
-      p = w.pill = { L: cx - s, R: cx + s, y: home ? home.y : w.y, r: s, wait: w.chars.length ? Math.max(0, (w.chars[0].wait || 0) - (w.chars[0].age || 0)) : 0 };
+      // it comes out of the bubble next to it, or out of the row above when it's the first in its own row
+      const near = k => k && k.line === w.line && k.pill && k.pill.row === w.line ? k.pill : null, prev = near(placed[i - 1]);
+      const home = prev || near(placed[i + 1]), s = r * .5;
+      const cx = prev ? prev.R - r * .9 : home ? home.L + r * .9 : w.x + w.pw / 2;
+      p = w.pill = { L: cx - s, R: cx + s, y: home ? home.y : w.y + (before.length ? (w.line ? -.4 : .4) : 0), r: s, life: before.length ? 0 : 1, ...rhythm(), wait: w.chars.length ? Math.max(0, (w.chars[0].wait || 0) - (w.chars[0].age || 0)) : Math.max(0, (i && placed[i - 1].pill.wait) || 0) };
     }
     p.tL = w.x; p.tR = w.x + w.pw; p.ty = w.y; p.tr = rr; p.row = w.line;
     return p;
   });
   for (const p of before) if (!used.has(p)) dying.push(Object.assign(p, { age: 0 }));
+  // glass between the rows, so no hole opens where four bubbles meet
+  for (let i = 0; i < Math.max(rows - 1, seams.length); i++) {
+    const a = words && i < rows - 1 && pitch < r * 2 ? best.lines[i].words : [], b = a.length ? best.lines[i + 1].words : [];
+    const end = l => l[l.length - 1].x + l[l.length - 1].pw, q = seams[i] ||= { L: 0, R: 0, y: 0, on: 0, want: false };
+    q.want = false;
+    if (!b.length) continue;
+    const L = Math.max(a[0].x, b[0].x) + r, R = Math.min(end(a), end(b)) - r;
+    if (R <= L) continue;
+    q.want = true; q.tL = L; q.tR = R; q.ty = (best.lines[i].y + best.lines[i + 1].y) / 2 - middle;
+    if (!q.on) { q.L = q.R = (L + R) / 2; q.y = q.ty; q.vL = q.vR = q.vy = 0; }
+  }
   bud = null;
   for (const w of placed) if (w.bud) bud = w.pill;
 
@@ -333,6 +356,7 @@ function layout() {
         c.y = c.ty + (from ? from.y - from.ty : w.pill.y - w.y);
         c.vx = from ? from.vx || 0 : 0; c.vy = from ? from.vy || 0 : 0;
       }
+      if (c.hop) { c.hop = false; c.x = c.tx; c.y = c.ty; c.vx = c.vy = 0; c.age = 0; c.wait = 70 + i * 10; c.a = 0; }   // the glass comes out first, then the letters pop in
       near = c;
     });
   }
@@ -358,7 +382,8 @@ function layout() {
   // how far it moved along its row: over the new letters when typing, over the lost ones when deleting
   const on = at > caret.at ? stops : was, a0 = on[caret.at], a1 = on[at];
   if (a0 && a1 && a0.l === a1.l) caret.go += a1.x - a0.x;
-  caret.at = at;
+  if (caret.n !== n && caret.l !== s.l) { caret.x = s.x; caret.y = s.y; caret.vx = caret.vy = 0; }   // new row: straight there, not across the words
+  caret.at = at; caret.n = n; caret.l = s.l;
   if (caret.first) { caret.x = s.x; caret.y = s.y; caret.first = false; }
   moving = true;
 }
@@ -455,6 +480,9 @@ function wrap(words, max, gap) {
   return lines;
 }
 
+// the bubble the cursor is in
+const caretPill = () => bud || chars[sel[1] - 1]?.pill || chars[sel[1]]?.pill || pills[pills.length - 1];
+
 /* ---------- one step of motion ---------- */
 function step(ms, real = ms) {
   clock += ms;
@@ -473,13 +501,17 @@ function step(ms, real = ms) {
       if (p.wait > 0) return;
       // its turn: bud off the end of the pill before it, wherever that is by now
       const q = pills[i - 1];
-      if (q) { const s = p.r, x = q.R - q.r * .9; p.L = x - s; p.R = x + s; p.y = q.y; }
+      const s = p.r;
+      if (q && q.row === p.row) { const x = q.R - q.r * .9; p.L = x - s; p.R = x + s; p.y = q.y; }
       const dx = (p.L + p.R - p.tL - p.tR) / 2 + .2, dy = p.y - p.ty;
       for (const c of chars) if (c.pill === p) { c.x = c.tx + dx; c.y = c.ty + dy; }
     }
+    // a new bubble comes in from nothing: the glass round it swells, then lets it out
+    if (p.life < 1) { p.life = Math.min(1, p.life + tick / MOVE.birth); m += 1; }
+    const soft = .62 + .38 * p.life;
     // the edge that reaches out goes first, the other follows
-    m += spring(p, 'R', p.tR, p.tR > p.R ? MOVE.lead : MOVE.back, dt);
-    m += spring(p, 'L', p.tL, p.tL < p.L ? MOVE.follow : MOVE.back, dt);
+    m += spring(p, 'R', p.tR, (p.tR > p.R ? MOVE.lead : MOVE.back) * soft, dt);
+    m += spring(p, 'L', p.tL, (p.tL < p.L ? MOVE.follow : MOVE.back) * soft, dt);
     m += spring(p, 'y', p.ty, MOVE.follow, dt);
     m += spring(p, 'r', p.tr, MOVE.follow, dt);
   });
@@ -487,8 +519,19 @@ function step(ms, real = ms) {
   if (words) for (let i = 1; i < pills.length; i++) {
     const a = pills[i - 1], b = pills[i];
     if (a.row !== b.row || a.wait > 0 || b.wait > 0) continue;
-    const slack = (b.L - a.R) - Math.max(0, b.tL - a.tR);
-    if (slack > 0) { a.R += slack / 2; b.L -= slack / 2; }
+    const room = Math.max(0, b.tL - a.tR), slack = (b.L - a.R) - room;
+    if (b.life < 1) {   // a new bubble stretches out of the one before it, and only lets go down to the neck
+      const e = b.life * b.life * (3 - 2 * b.life);
+      b.L = Math.min(b.L, a.R + room * e - LOOK.pill * .8 * (1 - e)); b.R = Math.max(b.R, b.L + .3);
+      continue;
+    }
+    if (slack > 0) { const k = (1 - Math.exp(-70 * dt)) / 2; a.R += slack * k; b.L -= slack * k; }
+  }
+  for (const q of seams) {
+    const on = clamp(q.on + (q.want ? tick / MOVE.birth : -tick / MOVE.birth) * .6, 0, 1);
+    if (on !== q.on) m += 1;
+    q.on = on;
+    if (on) m += spring(q, 'L', q.tL, MOVE.follow, dt) + spring(q, 'R', q.tR, MOVE.follow, dt) + spring(q, 'y', q.ty, MOVE.follow, dt);
   }
   for (const p of dying) {
     p.age += tick; m += 1;
@@ -501,10 +544,10 @@ function step(ms, real = ms) {
     }
     if (!home) home = { x: cx, y: p.y };
     const s = LOOK.pill * .3;
-    spring(p, 'R', home.x + s, MOVE.back, dt); spring(p, 'L', home.x - s, MOVE.back, dt);
-    spring(p, 'y', home.y, MOVE.follow, dt); spring(p, 'r', s, MOVE.follow, dt);
+    spring(p, 'R', home.x + s, MOVE.melt, dt); spring(p, 'L', home.x - s, MOVE.melt, dt);
+    spring(p, 'y', home.y, MOVE.melt, dt); spring(p, 'r', s, MOVE.melt, dt);
   }
-  dying = dying.filter(p => p.age < 300);
+  dying = dying.filter(p => p.age < MOVE.death);
   for (const c of chars) {
     if (c.tx === undefined) continue;
     c.age += tick;
@@ -525,6 +568,15 @@ function step(ms, real = ms) {
   m += spring(caret, 'y', caret.ty, MOVE.caret, dt);
   m += spring(caret, 'head', caret.go, MOVE.caret, dt) + spring(caret, 'tail', caret.go, MOVE.tail, dt);
   energy *= Math.exp(-dt * 3.4);
+  // idle: never stops, and is drawn without touching the type
+  if (!intro.on || intro.t > INTRO.wait + INTRO.lag + INTRO.time * .5) loose = Math.min(1, loose + Math.min(real, 250) / 1100);
+  const it = calm.matches ? 0 : P.idle * Math.min(real, 250) / 1000;
+  for (const p of [...pills, ...dying]) {
+    p.f1 += p.w1 * it; p.f2 += p.w2 * it; p.f3 += p.w3 * it;
+    p.ride = words && !calm.matches ? LOOK.bob * Math.min(P.idle, 1.6) * Math.sin(p.f3) * loose * loose * (3 - 2 * loose) : 0;
+  }
+  const cp = caretPill();
+  if (cp) { spring(caret, 'ride', cp.ride, 14, ms / 1000); }
   moving = m > .0015;
 }
 
@@ -543,9 +595,10 @@ function drawType() {
       const x0 = chars[i - 1]?.pill !== p ? p.L : c.x, x1 = chars[i + 1]?.pill !== p ? p.R : c.x + c.w, r = by.get(p);
       by.set(p, r ? [Math.min(r[0], x0), Math.max(r[1], x1)] : [x0, x1]);
     }
+    const cap = words && rows > 1 ? .65 : 9;
     for (const [p, r] of by) {
       // rows share the glass in one box, so each highlight stops halfway to the next row
-      const i = pills.indexOf(p), up = !words && i > 0 ? LOOK.leading / 2 : p.r, dn = !words && i < pills.length - 1 ? LOOK.leading / 2 : p.r;
+      const i = pills.indexOf(p), up = !words && i > 0 ? LOOK.leading / 2 : Math.min(p.r, cap), dn = !words && i < pills.length - 1 ? LOOK.leading / 2 : Math.min(p.r, cap);
       tx.fillRect(ox + r[0] * k, oy + (p.y - up) * k, (r[1] - r[0]) * k, (up + dn) * k);
     }
   }
@@ -574,20 +627,25 @@ const VERT = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.;gl_Position=vec4(p,0.,1.);}`;
 // pass 1: distance to the melded outline, with its slope
 const FIELD = `
-uniform vec4 uBox[${MAX}];uniform int uN;uniform float uK;
-vec3 field(vec2 p){
-  float m=1e3,s=1.;vec2 g=vec2(0.);
+uniform vec4 uBox[${MAX}],uWave[${MAX}];uniform int uN;uniform float uK,uAmp,uOwn;
+const vec2 W1=vec2(1.55,1.),W2=vec2(-.85,1.9);
+// distance, slope, and how far the type here floats up or down with its bubble
+vec4 field(vec2 p){
+  float m=1e3,s=1.,y=0.,z=1.;vec2 g=vec2(0.);
   for(int i=0;i<uN;i++){
-    vec4 b=uBox[i];vec2 q=p-b.xy;q.x-=clamp(q.x,-b.z,b.z);
-    float l=length(q),d=l-b.w;vec2 n=q/max(l,1e-4);
-    if(d<m){float w=exp((d-m)/uK);s=s*w+1.;g=g*w+n;m=d;}
-    else{float w=exp((m-d)/uK);s+=w;g+=n*w;}
+    vec4 b=uBox[i],v=uWave[i];vec2 o=p-b.xy*uOwn,q=p-b.xy;q.x-=clamp(q.x,-b.z,b.z);
+    float l=length(q),a=dot(o,W1)+v.x,c=dot(o,W2)+v.y;
+    vec2 n=q/max(l,1e-4);float f=uAmp*(.4+.6*n.y*n.y);   // the ends move less, so the joins stay put
+    float d=l-b.w-f*(.55+.6*sin(a)+.4*sin(c))+v.z;
+    n-=f*(.6*cos(a)*W1+.4*cos(c)*W2);
+    if(d<m){float w=exp((d-m)/uK);s=s*w+1.;g=g*w+n;w*=w;w*=w;y=y*w+v.w;z=z*w+1.;m=d;}
+    else{float w=exp((m-d)/uK);s+=w;g+=n*w;w*=w;w*=w;y+=v.w*w;z+=w;}
   }
-  return vec3(m-uK*log(s),g/s);
+  return vec4(m-uK*log(s),g/s,y/z);
 }`;
 const PASS1 = `#version 300 es
 precision highp float;uniform vec2 uRes,uOrg;uniform float uEm;out vec4 o;${FIELD}
-void main(){vec2 p=vec2(gl_FragCoord.x-uOrg.x,uRes.y-gl_FragCoord.y-uOrg.y)/uEm;o=vec4(field(p),1.);}`;
+void main(){vec2 p=vec2(gl_FragCoord.x-uOrg.x,uRes.y-gl_FragCoord.y-uOrg.y)/uEm;o=field(p);}`;
 const pass2 = direct => `#version 300 es
 precision highp float;
 uniform vec2 uRes,uOrg,uCaret,uLight;uniform float uEm,uPx,uBend,uBendW,uFringe,uCaretA,uEnergy,uSmear;uniform vec3 uBlur;
@@ -603,12 +661,13 @@ float trail(vec2 p){
   float t=(uCaret.x-p.x)/uSmear;if(t<0.||t>1.)return 0.;
   return uCaretA*smoothstep(.012,-.012,abs(p.y-uCaret.y)-.44)*exp(-3.2*max(t-min(.18,.25/L),0.))*smoothstep(1.,.7,t)*smoothstep(0.,.12,L);
 }
+float ride;
 vec3 content(vec2 p){
-  return mix(texture(uType,(p*uEm+uOrg)/uRes).rgb,CURSOR,max(.3*cursor(p),.2*trail(p)));
+  return mix(texture(uType,((p-vec2(0.,ride))*uEm+uOrg)/uRes).rgb,CURSOR,max(.3*cursor(p),.2*trail(p)));
 }
 void main(){
   vec2 f=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y),p=(f-uOrg)/uEm;
-  vec3 F=${direct ? 'field(p)' : 'texture(uField,gl_FragCoord.xy/uRes).xyz'};
+  vec4 F=${direct ? 'field(p)' : 'texture(uField,gl_FragCoord.xy/uRes)'};ride=F.w;
   float len=length(F.yz);vec2 n=F.yz/max(len,1e-3);
   float d=-F.x/max(len,.06),px=d*uEm;            // depth inside the glass
   float cover=smoothstep(-.8*uPx,.8*uPx,px);
@@ -707,47 +766,68 @@ function block(list) {
   }
   return out;
 }
-const boxes = new Float32Array(MAX * 4);
+const boxes = new Float32Array(MAX * 4), waves = new Float32Array(MAX * 4);
+let crop = [0, 0, 1, 1];   // only the part of the page with glass on it is drawn, which keeps the idle cheap
 function draw() {
   const em = cam.s * PR, org = [cv.width / 2, cv.height * mid()], neck = Math.max(.004, (words ? LOOK.meld : LOOK.neck) * Math.min(P.meld, 1.35));
   if (intro.on) {
     intro.a = Math.min(...pills.map(p => p.L)); intro.b = Math.max(...pills.map(p => p.R));
     intro.far = W / 2 / cam.s + intro.b + .3;   // starts just off the left edge
   }
-  if (moving || dirty) {
+  const amp = LOOK.wave * (words ? 1 : .5) * loose * loose * (3 - 2 * loose);
+  if (moving || dirty) {   // the type only needs drawing again when it changes, not for the idle
     drawType();
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texType);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
-    let n = 0;
-    const live = pills.filter(p => !(p.wait > 0));
-    for (const p of [...(words ? live : block(live)), ...dying].slice(0, MAX)) {
-      const L = slip(p.L), R = slip(p.R), w = Math.max(0, (R - L) / 2), long = clamp((R - L - p.R + p.L) / 5, 0, 1);
-      const r = Math.min(p.r * (1 - INTRO.thin * long * (2 - long)), w);
-      boxes.set([(L + R) / 2, p.y, w - r, r], n++ * 4);
-    }
-    count = n;
-    if (half) {
-      gl.useProgram(prog1);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-      gl.viewport(0, 0, cv.width >> 1, cv.height >> 1);
-      gl.uniform2f(U1.uRes, cv.width >> 1, cv.height >> 1); gl.uniform2f(U1.uOrg, org[0] / 2, org[1] / 2); gl.uniform1f(U1.uEm, em / 2);
-      gl.uniform4fv(U1['uBox[0]'], boxes); gl.uniform1i(U1.uN, n); gl.uniform1f(U1.uK, neck);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    }
     dirty = false;
   }
+  let n = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  const live = pills.filter(p => !(p.wait > 0)), one = pills[0];
+  for (const p of [...(words ? live : block(live)), ...dying].slice(0, MAX)) {
+    const L = slip(p.L), R = slip(p.R), w = Math.max(0, (R - L) / 2), long = clamp((R - L - p.R + p.L) / 5, 0, 1);
+    const h = Math.min(p.r * (1 - INTRO.thin * long * (2 - long)), w), y = p.y + (p.ride || 0), f = words ? p : one;
+    // coming or going: a bubble fades in and out of the melt, so nothing pops
+    const k = clamp((p.life ?? 1) * (p.age === undefined ? 1 : 1 - p.age / MOVE.death), .0001, 1), there = k * k * (3 - 2 * k);
+    boxes.set([(L + R) / 2, y, w - h, h], n * 4);
+    waves.set([f.f1 % 6.2832, f.f2 % 6.2832, -neck * Math.log(there), p.ride || 0], n++ * 4);
+    x0 = Math.min(x0, L); x1 = Math.max(x1, R); y0 = Math.min(y0, y - h); y1 = Math.max(y1, y + h);
+  }
+  for (const q of seams) if (q.on > 0 && n < MAX) {
+    const L = slip(q.L), R = slip(q.R);
+    boxes.set([(L + R) / 2, q.y, Math.max(0, R - L) / 2, .45], n * 4);
+    waves.set([0, 0, -neck * Math.log(Math.max(.0001, q.on * q.on * (3 - 2 * q.on))), 0], n++ * 4);
+  }
+  count = n;
+  const out = amp * 1.3 + neck * 1.2 + .1, cx0 = Math.max(0, org[0] + (x0 - out) * em), cx1 = Math.min(cv.width, org[0] + (x1 + out) * em);
+  const cy0 = Math.max(0, cv.height - org[1] - (y1 + out) * em), cy1 = Math.min(cv.height, cv.height - org[1] + (out - y0) * em);
+  crop = [cx0, cy0, Math.max(0, cx1 - cx0), Math.max(0, cy1 - cy0)];
+  const shape = U => { gl.uniform4fv(U['uBox[0]'], boxes); gl.uniform4fv(U['uWave[0]'], waves); gl.uniform1i(U.uN, n); gl.uniform1f(U.uK, neck); gl.uniform1f(U.uAmp, amp); gl.uniform1f(U.uOwn, words ? 1 : 0); };
+  gl.enable(gl.SCISSOR_TEST);
+  if (half) {
+    gl.useProgram(prog1);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, cv.width >> 1, cv.height >> 1);
+    gl.scissor(crop[0] / 2 - 2, crop[1] / 2 - 2, crop[2] / 2 + 5, crop[3] / 2 + 5);
+    gl.uniform2f(U1.uRes, cv.width >> 1, cv.height >> 1); gl.uniform2f(U1.uOrg, org[0] / 2, org[1] / 2); gl.uniform1f(U1.uEm, em / 2);
+    shape(U1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(...crop.map(Math.floor));
   gl.viewport(0, 0, cv.width, cv.height);
   gl.useProgram(prog2);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texType);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texField);
   gl.uniform1i(U2.uType, 0); gl.uniform1i(U2.uField, 1);
-  if (!half) { gl.uniform4fv(U2['uBox[0]'], boxes); gl.uniform1i(U2.uN, count); gl.uniform1f(U2.uK, neck); }
+  if (!half) shape(U2);
   gl.uniform2f(U2.uRes, cv.width, cv.height); gl.uniform2f(U2.uOrg, ...org); gl.uniform1f(U2.uEm, em); gl.uniform1f(U2.uPx, Math.max(1, PR * .8));
   gl.uniform1f(U2.uBend, LOOK.bend * P.bend); gl.uniform1f(U2.uBendW, LOOK.bendWidth); gl.uniform1f(U2.uFringe, LOOK.fringe * P.fringe);
-  gl.uniform2f(U2.uCaret, caret.x + away(.92), caret.y); gl.uniform1f(U2.uSmear, intro.on ? Math.min(2.4, away(.92) - away(.1)) * P.smear : smear());
-  const x0 = slip(intro.a), x1 = slip(intro.b);
-  gl.uniform3f(U2.uBlur, x0, x1 - x0, intro.on ? clamp((x1 - x0 - intro.b + intro.a) / 3, 0, 1) : 0);
+  // the cursor floats with its bubble, and never gets ahead of the glass
+  const cp = caretPill(), cx = cp && !(cp.wait > 0) ? Math.min(caret.x, Math.max(cp.R - .3, (cp.L + cp.R) / 2)) : caret.x;
+  gl.uniform2f(U2.uCaret, cx + away(.92), caret.y + (caret.ride || 0)); gl.uniform1f(U2.uSmear, intro.on ? Math.min(2.4, away(.92) - away(.1)) * P.smear : smear());
+  const b0 = slip(intro.a), b1 = slip(intro.b);
+  gl.uniform3f(U2.uBlur, b0, b1 - b0, intro.on ? clamp((b1 - b0 - intro.b + intro.a) / 3, 0, 1) : 0);
   const since = clock - lastKey, on = document.activeElement === ta || !chars.length;
   gl.uniform1f(U2.uCaretA, sel[0] !== sel[1] || !on ? 0 : since < 450 ? 1 : .5 + .5 * clamp(Math.cos((since - 450) / 530 * Math.PI) * 2.4, -1, 1));
   gl.uniform1f(U2.uEnergy, energy);
@@ -759,18 +839,20 @@ function draw() {
 let count = 0;
 
 /* ---------- loop ---------- */
-let prev = 0, slow = 0, skip = false, pace = 0, tuned = false;
-const api = self.glassBox = { auto: true, set(t) { ta.value = t; ta.setSelectionRange(t.length, t.length); sync(); }, tick(ms) { sync(); step(ms); draw(); }, intro() { intro.on = !calm.matches; intro.t = intro.n = 0; }, params: P };
+let prev = 0, slow = 0, due = 0, pace = 0, tuned = false;
+const api = self.glassBox = { auto: true, set(t) { ta.value = t; ta.setSelectionRange(t.length, t.length); sync(); }, tick(ms) { sync(); step(ms); draw(); }, intro() { intro.on = !calm.matches; intro.t = intro.n = loose = 0; }, params: P };
 function frame(now) {
   requestAnimationFrame(frame);
   if (!api.auto || !gl || gl.isContextLost()) return;
   const raw = now - prev; prev = now;
   if (raw <= 0) return;
   sync();
-  const idle = !moving && energy < .004;
-  if (idle && raw < 24 && !dirty) skip = !skip; else skip = false;   // half rate while nothing moves
-  if (skip) { step(Math.min(raw, 64)); return; }
+  const idle = !moving && energy < .004 && !dirty;
   step(Math.min(raw, 64), raw);
+  // nobody typing: the drift is slow, so 30 frames a second is plenty, and 20 once the page has been left alone for a minute
+  due += raw;
+  if (idle && due < (clock - lastKey > 60000 ? 46 : 29)) return;
+  due = 0;
   draw();
   tune(raw);
 }
