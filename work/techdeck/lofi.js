@@ -8,6 +8,7 @@ const LOFI = (() => {
   const Q = new URLSearchParams(location.search), on = !Q.has('look') || Q.get('look') === 'lofi';
   const ACROSS = +Q.get('across') || 420;   // pixels across the short side of the page (the reel is about 200; this was 300, more 16-bit)
   const SHADES = +Q.get('shades') || 3;     // steps between two palette colours: 1 is dots only, more is smoother
+  const FPS = +Q.get('fps') || 15;          // pictures a second. Only the picture: the board still moves and lands at full speed underneath
   const SS = 2;                             // drawn this many times finer, then averaged down
   const SHARE = 0.115;                      // deck length as a share of the page, in the folio
   const GRAFFITI = Q.has('graffiti');       // the big painted peeps on the floor too, under the stickers
@@ -109,10 +110,13 @@ void main() {
     const p = px();
     return { p, w: Math.ceil(innerWidth / p), h: Math.ceil(innerHeight / p), density: SS / p + 1e-6 };
   }
+  let due = 0;
   function paint(canvas) {
     if (!cv) start();
-    const { p, w, h } = size();
-    if (cv.width !== w || cv.height !== h || cv.dataset.p !== String(p)) {
+    const { p, w, h } = size(), now = performance.now(), resized = cv.width !== w || cv.height !== h || cv.dataset.p !== String(p);
+    if (!resized && now < due - 4) return;   // hold the last picture
+    due = Math.max(due + 1000 / FPS, now + 500 / FPS);
+    if (resized) {
       cv.width = w; cv.height = h; cv.dataset.p = p;
       cv.style.width = w * p + 'px'; cv.style.height = h * p + 'px';
       document.documentElement.style.setProperty('--px', type() + 'px');
