@@ -3,13 +3,13 @@
 //
 // How it works: p5 draws the scene at a low resolution, then paint() squashes that to the palette on a canvas of its own,
 // which the browser scales back up with hard pixels. The physics never knows. ?look=led (or any older look) turns it off.
-// Colours, pixel size, glow and the deck art are all in this file.
+// Colours, pixel size and the glow are in this file; the deck art is still art.js.
 const LOFI = (() => {
   const Q = new URLSearchParams(location.search), on = !Q.has('look') || Q.get('look') === 'lofi';
   const ACROSS = +Q.get('across') || 300;   // pixels across the short side of the page (the reel is about 200)
   const SS = 2;                             // drawn this many times finer, then averaged down
   const SHARE = 0.115;                      // deck length as a share of the page, in the folio
-  const FLOOR_ART = Q.has('graffiti');      // the peeps and stickers on the floor
+  const GRAFFITI = Q.has('graffiti');       // the big painted peeps on the floor too, under the stickers
   const px = () => Math.max(2, Math.round(Math.min(innerWidth, innerHeight) / ACROSS));
 
   const C = {
@@ -18,12 +18,19 @@ const LOFI = (() => {
     night: '#151022', plum: '#2a1f4c', purple: '#443776', violet: '#6256a6',
     teal: '#15303f', navy: '#184c78', blue: '#1f6bb0', sky: '#4a86cf', peri: '#8fa6ea',
     pink: '#d4566c', maroon: '#8a2c3c', wine: '#431620',
+    peach: '#f2a583',
+    char: '#26262b', grey: '#55555e',                                                        // the grip tape
+    lilac: '#e3e5ff', mist: '#b2b7ea', indigo: '#626afa', neon: '#b012ee', magenta: '#ee1478',   // and the peeps' own colours
+    orange: '#ff8a10', mint: '#1fe0a4', lime: '#8ceb28', green: '#3fa556', forest: '#1c4538', cyan: '#12d0ee',
   };
   // which colours may be stippled together (left to itself it mixes browns into the purples)
   const MIX = [
+    ['pink', 'peach', 'cream', 'white'], ['peach', 'gold', 'yellow'], ['peach', 'orange', 'pink'], ['pink', 'violet', 'purple'], ['maroon', 'purple', 'plum'], ['wine', 'plum', 'night'],   // the skies
     ['black', 'umber', 'brown', 'ochre', 'gold', 'yellow', 'white'], ['black', 'umber', 'taupe', 'sand', 'cream', 'white'], ['gold', 'yellow', 'cream', 'sand'],
     ['black', 'wine', 'maroon', 'pink', 'cream'], ['pink', 'gold', 'ochre', 'maroon', 'yellow'],
     ['black', 'night', 'plum', 'purple', 'violet', 'peri'], ['black', 'night', 'teal', 'navy', 'blue', 'sky', 'peri', 'white'], ['plum', 'navy', 'teal'],
+    ['black', 'char', 'grey', 'mist', 'lilac'], ['lilac', 'white'], ['indigo', 'mist', 'lilac'], ['black', 'night', 'indigo'], ['black', 'plum', 'neon'], ['neon', 'mist'], ['black', 'wine', 'magenta'], ['magenta', 'orange'], ['magenta', 'neon'], ['magenta', 'mist'],
+    ['orange', 'yellow', 'gold'], ['black', 'brown', 'orange'], ['black', 'forest', 'green', 'mint'], ['green', 'lime'], ['lime', 'yellow'], ['mint', 'cyan'], ['forest', 'lime'], ['navy', 'cyan'], ['cyan', 'sky'],
   ];
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
@@ -114,8 +121,31 @@ void main() {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  // ---------- the time of day ----------
+  // The light goes by the clock where you are, with a hard cut from one mood to the next (blended, orange and blue go to mud).
+  // Every mood is one of the reel's: dark
+  // with a purple glow, the pink screen, and the bright blue once the smiley is out. ?hour=18.5 tries a time.
+  // rest and air: the glow's colours from the board out, on the floor and up in the air (the last one is the whole floor)
+  // dim: the light on the stickers away from the glow. label: the small type
+  const NIGHT = { rest: ['#8fa6ea', '#443776', '#151022', '#0c0b0b'], air: ['#8fa6ea', '#4a86cf', '#184c78', '#15303f'], dim: '#4d4678', label: '#8fa6ea' };
+  const DAWN = { rest: ['#fff3e6', '#f2a583', '#d4566c', '#443776'], air: ['#fff3e6', '#f2a583', '#d4566c', '#6256a6'], dim: '#a89ad0', label: '#f0dccb' };
+  const DAY = { rest: ['#e3e5ff', '#8fa6ea', '#1f6bb0', '#1f6bb0'], air: ['#fff3e6', '#e3e5ff', '#8fa6ea', '#4a86cf'], dim: '#d8dcf4', label: '#fff3e6' };
+  const DUSK = { rest: ['#f2a583', '#d4566c', '#8a2c3c', '#431620'], air: ['#f9c800', '#ff8a10', '#d4566c', '#8a2c3c'], dim: '#a8707c', label: '#f2a583' };
+  const HOURS = [[0, NIGHT], [6, DAWN], [9, DAY], [16, DUSK], [20, NIGHT]];   // from this hour on
+  let now = null, nextLook = 0;
+  function sky() {
+    const ms = performance.now();
+    if (now && ms < nextLook) return now;
+    nextLook = ms + 10000;
+    const d = new Date(), h = Q.has('hour') ? +Q.get('hour') : d.getHours() + d.getMinutes() / 60, [from, A] = HOURS.filter(([t]) => h >= t).pop() || HOURS[0];
+    if (now && now.from === from) return now;
+    now = { from, rest: A.rest.map(rgb), air: A.air.map(rgb), dim: rgb(A.dim) };
+    document.documentElement.style.setProperty('--label', A.label);
+    return now;
+  }
+
   // ---------- the glow ----------
-  // pop: 0 at rest (purple, close in, on black), 1 with the board up in the air (blue, wide). It snaps up and eases back
+  // pop: 0 at rest (close in), 1 with the board up in the air (wide and bright). It snaps up and eases back
   let pop = 0, lights = { pop: 0, at: Array(12).fill(0), by: [0, 0, 0] };
   function track(d, L, dt) {
     const up = deck.air || deck.grind ? Math.min(1, 0.35 + d.z / (0.7 * L)) : 0, target = fly ? 0.6 : up;
@@ -130,81 +160,17 @@ void main() {
   }
 
   // ---------- the decks ----------
-  // Drawn for the bottom (portrait: w across, h along) and the grip (landscape on the page). wide: which way the face reads
-  const TAU = Math.PI * 2;
-  const pill = (x, cx, cy, len, thick, a) => { x.lineCap = 'round'; x.lineWidth = thick; x.beginPath(); x.moveTo(cx - Math.sin(a) * len / 2, cy - Math.cos(a) * len / 2); x.lineTo(cx + Math.sin(a) * len / 2, cy + Math.cos(a) * len / 2); x.stroke(); };
-  // the reel's smiley, squashed to fit rx by ry (its line keeps one weight, as it does on the end card)
-  function face(x, cx, cy, rx, ry, mood = 1, ink = C.black) {
-    const t = Math.min(rx, ry) * 0.26;
-    x.save(); x.translate(cx, cy); x.strokeStyle = ink; x.lineCap = 'round';
-    pill(x, -rx * 0.3, -ry * 0.34, ry * 0.26, t, 0); pill(x, rx * 0.3, -ry * 0.34, ry * 0.26, t, 0);
-    x.lineWidth = t; x.beginPath();
-    if (mood > 0) x.ellipse(0, ry * 0.08, rx * 0.62, ry * 0.52, 0, 0.12, Math.PI - 0.12);
-    else x.ellipse(0, ry * 0.62, rx * 0.42, ry * 0.36, 0, Math.PI + 0.25, TAU - 0.25);
-    x.stroke(); x.restore();
-  }
-  function ball(x, cx, cy, rx, ry, mood = 1) {
-    const g = x.createRadialGradient(cx - rx * 0.25, cy - ry * 0.4, 0, cx, cy, Math.max(rx, ry) * 1.15);
-    g.addColorStop(0, C.yellow); g.addColorStop(0.55, C.yellow); g.addColorStop(0.82, C.gold); g.addColorStop(1, C.brown);
-    x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, TAU); x.fill();
-    face(x, cx, cy, rx, ry, mood);
-  }
-  const fade = (x, w, h, stops) => { const g = x.createLinearGradient(0, 0, 0, h); stops.forEach(([a, c]) => g.addColorStop(a, c)); x.fillStyle = g; x.fillRect(0, 0, w, h); };
-  function keys(x, w, h) {   // the laptop's keyboard
-    fade(x, w, h, [[0, C.white], [0.4, C.cream], [1, C.sand]]);
-    const wide = w > h, rows = wide ? 3 : 8, cols = wide ? 8 : 3, gx = w * (wide ? 0.09 : 0.1), gy = h * (wide ? 0.1 : 0.09), cw = (w - 2 * gx) / cols, ch = (h - 2 * gy) / rows, s = Math.min(cw, ch) * 0.13;
-    x.fillStyle = C.black;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { x.fillRect(gx + c * cw + s, gy + r * ch + s, cw - 2 * s, ch - 2 * s); }
-  }
-  // each: base (the ply's edge and the noses), wheels, and what goes on both sides. w and h: the side as you read it
-  const ART = [
-    { base: C.yellow, wheel: C.cream, draw(x, w, h) { fade(x, w, h, [[0, C.yellow], [0.5, C.yellow], [1, C.ochre]]); face(x, w / 2, h / 2, w * (w > h ? 0.3 : 0.4), h * (w > h ? 0.46 : 0.3)); } },
-    { base: C.maroon, wheel: C.yellow, draw(x, w, h) { fade(x, w, h, [[0, C.pink], [0.45, C.maroon], [1, C.wine]]); const r = Math.min(w, h) * 0.43; ball(x, w / 2, h / 2, r, r, -1); } },
-    { base: C.cream, wheel: C.sky, draw: keys },
-    { base: C.purple, wheel: C.peri, draw(x, w, h) {
-      x.fillStyle = C.plum; x.fillRect(0, 0, w, h);
-      const m = Math.min(w, h), g = x.createRadialGradient(0, 0, m * 0.36, 0, 0, m * 1.15);
-      g.addColorStop(0, C.peri); g.addColorStop(0.35, C.sky); g.addColorStop(0.65, C.purple); g.addColorStop(1, C.plum);
-      x.save(); x.translate(w / 2, h / 2); x.fillStyle = g; x.fillRect(-w / 2, -h / 2, w, h); x.restore();
-      ball(x, w / 2, h / 2, m * 0.38, m * 0.38);
-    } },
-    { base: C.blue, wheel: C.pink, draw(x, w, h) {
-      fade(x, w, h, [[0, C.sky], [0.5, C.blue], [1, C.navy]]);
-      const wide = w > h, m = Math.min(w, h);             // squashed, like the ones on the end card
-      ball(x, w / 2, h / 2, (wide ? 0.95 : 0.36) * m, (wide ? 0.4 : 0.92) * m);
-    } },
-    { base: C.gold, wheel: [C.pink, C.sky, C.cream, C.violet], draw(x, w, h) {
-      const wide = w > h, g = wide ? x.createLinearGradient(0, 0, w, 0) : x.createLinearGradient(0, h, 0, 0);
-      [[0.06, C.plum], [0.3, C.maroon], [0.5, C.pink], [0.7, C.gold], [0.92, C.yellow]].forEach(([a, c]) => g.addColorStop(a, c));
-      x.fillStyle = g; x.fillRect(0, 0, w, h);
-    } },
-  ];
-  // the board's texture for deck i. turn: how the bottom reads, as makePeepDeck has it (0: stood on end, in the quiver)
-  function deckTex(i, boardTex, boardModel, size, turn) {
-    const a = ART[i % ART.length], c = makeBlackDeck(boardTex, rgb(a.base)), G = GRAPHIC;
-    const x = c.getContext('2d'), k = c.width / 1024;
-    const im = x.getImageData(0, 0, c.width, Math.round(288 * k)), d = im.data, lo = rgb(C.taupe), hi = rgb(C.white);
-    for (let i = 0; i < d.length; i += 4) {                                               // the trucks: cream plastic, like the laptop, not grey metal
+  // They keep their own art and black grip (art.js). Only the trucks change: cream plastic, like the reel's laptop, as grey
+  // metal turns to mush this small. c: the deck's texture, before its wheels are painted
+  function plastic(c) {
+    const x = c.getContext('2d'), im = x.getImageData(0, 0, c.width, Math.round(288 * c.width / 1024)), d = im.data, lo = rgb(C.sand), hi = rgb(C.white);
+    for (let i = 0; i < d.length; i += 4) {
       const v = (d[i] + d[i + 1] + d[i + 2]) / 765;
       if (v > 0.2 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 26) for (let q = 0; q < 3; q++) d[i + q] = lo[q] + (hi[q] - lo[q]) * v;
     }
     x.putImageData(im, 0, 0);
-    paintWheels(c, boardModel, Array.isArray(a.wheel) ? a.wheel.map(rgb) : rgb(a.wheel));
-    const side = (B, along, rot) => {        // a picture 3.2 x 1 (or 1 x 3.2), turned and stretched onto its patch of the texture
-      const W = along ? 230 : 736, H = along ? 736 : 230, s = scratch(W, H); a.draw(s.getContext('2d'), W, H);
-      x.save(); x.beginPath(); x.rect(B.x * k, B.y * k, B.w * k, B.h * k); x.clip();
-      x.translate((B.x + B.w / 2) * k, (B.y + B.h / 2) * k); x.scale(B.w * k / 230, B.h * k / 736); x.rotate(rot);
-      x.drawImage(s, -W / 2, -H / 2); x.restore();
-    };
-    side(G, turn === 0, turn);
-    for (const gx of [452, 677]) side({ x: gx, y: 290, w: 226, h: 734 }, false, GRIP_TURN);   // the grip is two pieces in the texture, over and under
-    if (size === c.width) return fromCanvas(c);
-    const out = scratch(size, Math.round(size * c.height / c.width)), o = out.getContext('2d');
-    o.imageSmoothingQuality = 'high'; o.drawImage(c, 0, 0, out.width, out.height);
-    return fromCanvas(out);
   }
-  const GRIP_TURN = -Math.PI / 2;
 
   if (on) document.documentElement.classList.add('lofi');
-  return { on, px, size, paint, track, glowing: () => lights, deckTex, C, rgb, SHARE, FLOOR_ART };
+  return { on, px, size, paint, track, glowing: () => lights, plastic, C, rgb, SHARE, GRAFFITI, sky };
 })();

@@ -414,7 +414,6 @@ function preload() {
   boardModel = loadModel('model/fingerboard_ramp.obj');
   boardTex = loadImage('model/fingerboard_ramp_tex.png');
   DECKS.forEach(dk => { if (dk.src) dk.img = loadImage(dk.src); });
-  if (LOFI.on && !LOFI.FLOOR_ART) { if (BAG_ON) stickerImgs = STICKERS.map(n => loadImage('stickers/' + n + '.webp')); return; }   // a clean floor
   clientImgs = ['clients-a', 'clients-b'].map(n => loadImage('stickers/' + n + '.webp'));   // the client list, as stickers
   lotImgs = Array.from({ length: 8 }, (_, i) => loadImage('lots/lot' + (i + 1) + '.webp'));   // Lots, season 1
   faceImgs = Array.from({ length: FACE_COUNT }, (_, i) => loadImage('faces/f' + String(i + 1).padStart(2, '0') + '.webp'));   // the old stickers on the floor
@@ -442,20 +441,18 @@ function setup() {
       g.bentPos = g.basePos.slice();
     }
     const black0 = makeBlackDeck(boardTex);
-    if (LOFI.on) DECKS.forEach((dk, i) => {
-      dk.tex = LOFI.deckTex(i, boardTex, boardModel, boardTex.width, -Math.PI / 2);
-      if (RACK_ON) dk.rackTex = LOFI.deckTex(i, boardTex, boardModel, 512, RACK_TURN);
-    });
-    else DECKS.forEach(dk => {
+    DECKS.forEach(dk => {
       const black = dk.base ? makeBlackDeck(boardTex, dk.base) : cloneCanvas(black0);        // each deck gets its own neon wheels, black bearings and wear
+      if (LOFI.on) LOFI.plastic(black);
       paintWheels(black, boardModel, dk.wheel);
       wearGrip(black, dk.wear);
-      dk.tex = dk.img ? makePeepDeck(black, dk.img, black.width, -Math.PI / 2, dk.wear, dk.base, dk.pattern) : boardTex;
-      if (RACK_ON) dk.rackTex = dk.img ? makePeepDeck(black, dk.img, 512, RACK_TURN, dk.wear, dk.base, dk.pattern) : boardTex;   // stood on end, for the quiver
+      dk.tex = dk.img ? makePeepDeck(black, dk.img, black.width, -Math.PI / 2, LOFI.on ? null : dk.wear, dk.base, dk.pattern) : boardTex;
+      if (RACK_ON) dk.rackTex = dk.img ? makePeepDeck(black, dk.img, 512, RACK_TURN, LOFI.on ? null : dk.wear, dk.base, dk.pattern) : boardTex;   // stood on end, for the quiver
     });
   }
   floorShader = createShader(FLOOR_VERT, FLOOR_FRAG);
-  if (MODEL && (!LOFI.on || LOFI.FLOOR_ART)) { floorArt = makeFloorPeeps(Object.fromEntries(DECKS.map(dk => [dk.name, dk.img]))); floorStickers = makeFloorStickerLayer(faceImgs, clientImgs, lotImgs); }
+  if (MODEL) { floorArt = LOFI.on && !LOFI.GRAFFITI ? createImage(8, 8) : makeFloorPeeps(Object.fromEntries(DECKS.map(dk => [dk.name, dk.img])));   // (lofi: just the stickers)
+    floorStickers = makeFloorStickerLayer(faceImgs, clientImgs, lotImgs); }
   if (document.fonts) document.fonts.ready.then(() => { rackCache = null; });   // the hint can change height once its font is in
   hudCtx = el('hud').getContext('2d');
   sizeHud();
@@ -1028,7 +1025,7 @@ const FLOOR_PAINT = { fade: 0.56, wear: 0.36, middle: 0.14, reach: 1.5 };   // r
 const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // the floor's colour at a spot, 0-255, as the shader works it out (without the grain); skip: leave that lamp out
 function floorAt(x, y, skip = -1) {
-  if (LOOK.halo) return [24, 20, 40];
+  if (LOOK.halo) return LOFI.sky().rest[3];
   let c = LOOK.floor.slice();
   (LOOK.lamps || []).forEach((lp, j) => {
     if (j === skip) return;
@@ -1072,6 +1069,7 @@ uniform vec4 uGlow[3];    // what glows: x, y, and half its length along x and y
 uniform vec3 uGlowBy;     // how far each reaches (0: not there)
 uniform vec3 uRest[4];    // the glow's colours, from the board out
 uniform vec3 uAir[4];
+uniform vec3 uDim;         // the light on the stickers away from the glow
 uniform float uTarmac;   // how light the floor itself is: the paint gets the light the floor gets
 float hash(vec2 p) { p = mod(p, 289.0); return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 vec3 ramp(vec3 a, vec3 b, vec3 c, vec3 d, float t) {
@@ -1117,7 +1115,7 @@ void main() {
     float scuff = noise(vec2(q.x * 0.8 + q.y * 0.2 + 40.0, (q.y - q.x * 0.25) * 22.0 + 60.0));
     float gone = uPaint.y + uPaint.z * exp(-dot(q, q) / (uPaint.w * uPaint.w)) + 0.2 * smoothstep(0.68, 0.95, scuff);
     float k = uPaint.x * smoothstep(gone - 0.17, gone + 0.19, held);
-    vec3 on = uHalo > 0.5 ? mix(vec3(0.1, 0.09, 0.16), vec3(0.95), shine) + c * 0.3 : c / uTarmac;
+    vec3 on = uHalo > 0.5 ? mix(uDim * 0.4, vec3(0.95), shine) + c * 0.3 : c / uTarmac;
     c = c * (1.0 - art.a * k) + art.rgb * k * on;   // (the picture's colours come multiplied by its alpha)
   }
   vec2 suv = q / uStkSize + 0.5;
@@ -1127,8 +1125,9 @@ void main() {
     float held2 = 0.3 * fine + 0.3 * mid + 0.4 * noise(q * 9.0 + 5.0);
     float scuff2 = noise(vec2(q.x * 0.9 + q.y * 0.3 + 70.0, (q.y - q.x * 0.3) * 26.0 + 10.0));
     float k2 = smoothstep(0.06, 0.14, held2 - 0.16 * smoothstep(0.62, 0.9, scuff2));   // solid paper; it only goes where it has worn right through
+    if (uHalo > 0.5) k2 = mix(1.0, k2, 0.35);                                           // (worn less in lofi: small holes only read as noise)
     float dirt = 0.78 + 0.22 * noise(q * 5.0 + 21.0);                                   // dulled by the street, not shiny
-    c = c * (1.0 - stk.a * k2) + stk.rgb * k2 * dirt * (uHalo > 0.5 ? mix(vec3(0.12, 0.11, 0.2), vec3(1.0), shine) : lit / uTarmac);
+    c = c * (1.0 - stk.a * k2) + stk.rgb * k2 * dirt * (uHalo > 0.5 ? mix(uDim, vec3(1.12), smoothstep(0.0, 0.7, shine)) : lit / uTarmac);
   }
   if (uHalo < 0.5) c += (hash(gl_FragCoord.xy) - 0.5) / 128.0;
   gl_FragColor = vec4(c, 1.0);
@@ -1151,9 +1150,9 @@ function drawFloor(D) {
   }
   S.setUniform('uHalo', LOOK.halo ? 1 : 0);
   if (LOOK.halo) {
-    const g = LOFI.glowing(), col3 = names => names.flatMap(n => LOFI.rgb(LOFI.C[n]).map(v => v / 255));
+    const g = LOFI.glowing(), sky = LOFI.sky(), col3 = cs => cs.flat().map(v => v / 255);
     S.setUniform('uPop', g.pop); S.setUniform('uGlow', g.at); S.setUniform('uGlowBy', g.by);
-    S.setUniform('uRest', col3(['peri', 'purple', 'night', 'black'])); S.setUniform('uAir', col3(['peri', 'sky', 'navy', 'teal']));
+    S.setUniform('uRest', col3(sky.rest)); S.setUniform('uAir', col3(sky.air)); S.setUniform('uDim', col3([sky.dim]));
   }
   S.setUniform('uGrain', LOOK.grain || 0); S.setUniform('uScale', deckLength());
   S.setUniform('uPaint', floorArt ? [FLOOR_PAINT.fade, FLOOR_PAINT.wear, FLOOR_PAINT.middle, FLOOR_PAINT.reach] : [0, 0, 0, 1]);
@@ -1306,7 +1305,7 @@ function rackView() {
   camera(0, 0, height, 0, 0, 0, 0, 1, 0);
 }
 function bakeRack() {
-  const R = rackLayout(), key = [lookName, width, height, R.len, R.left, R.bottom].join();
+  const R = rackLayout(), key = [lookName, LOFI.on && LOFI.sky().from, width, height, R.len, R.left, R.bottom].join();
   if (key === rackKey) return;
   rackKey = key;
   noStroke();
@@ -1329,7 +1328,13 @@ function bakeRack() {
   rackPics = DECKS.map((dk, i) => {
     const old = rackPics[i], pic = old && old.width === w && old.height === h ? old : createImage(w, h), c = pic.drawingContext;
     c.clearRect(0, 0, w, h);
-    c.drawImage(drawingContext.canvas, Math.round(slotX(R, i) * k - w / 2), Math.round(R.cy * k - h / 2), w, h, 0, 0, w, h);
+    const cut = to => to.drawImage(drawingContext.canvas, Math.round(slotX(R, i) * k - w / 2), Math.round(R.cy * k - h / 2), w, h, 0, 0, w, h);
+    if (LOFI.on) {                 // a line round each deck, one big pixel wide, in the glow's colour: the black ones stand out from a dark floor
+      const m = scratch(w, h), mx = m.getContext('2d');
+      cut(mx); mx.globalCompositeOperation = 'source-in'; mx.fillStyle = `rgb(${LOFI.sky().rest[1].join(',')})`; mx.fillRect(0, 0, w, h);
+      for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) c.drawImage(m, dx, dy);
+    }
+    cut(c);
     pic.setModified(true);
     return pic;
   });

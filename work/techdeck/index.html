@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>Tech Deck · Stephen Ong</title>
-    <!-- In a slide of the folio. art.js is a straight copy of the Playground's techdeck/. sketch.js is too, plus the hooks for lofi.js (the reel's look), which the Playground does not have. No Back link here, and the Playground's colours are written in. -->
+    <!-- In a slide of the folio. art.js and sketch.js are copies of the Playground's techdeck/, plus the hooks for lofi.js (the reel's look), which the Playground does not have. No Back link here, and the Playground's colours are written in. -->
   <style>
     :root { --solar: #E4F222; --black: #0C0A08; --gray-2: #D7D4CE; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; --out: cubic-bezier(0.16, 1, 0.3, 1); }
     html, body { margin: 0; height: 100%; overflow: hidden; background: rgb(26,27,29); }
@@ -60,10 +60,11 @@
     #lofi { position: fixed; top: 0; left: 0; z-index: 1; pointer-events: none; image-rendering: pixelated; }
     .lofi #hud { inset: 0 auto auto 0; image-rendering: pixelated; }
     .lofi .ui { font-family: var(--small); font-size: calc(var(--px) * 8); letter-spacing: 0; line-height: 1.25; -webkit-font-smoothing: none; }
+    .lofi #score, .lofi #hint, .lofi #msg.stomp { text-shadow: var(--px) var(--px) 0 #0c0b0b; }   /* so it reads by day too */
     .lofi #score { color: var(--cream); }
     .lofi #score b { font: 400 calc(var(--px) * 37.333)/0.8 var(--big); color: var(--yellow); margin-bottom: calc(var(--px) * 3); }
-    .lofi #score small { font-size: inherit; color: #8fa6ea; }
-    .lofi #hint { width: max-content; max-width: 92vw; color: #8fa6ea; }
+    .lofi #score small { font-size: inherit; color: var(--label, #8fa6ea); }
+    .lofi #hint { width: max-content; max-width: 92vw; color: var(--label, #8fa6ea); }
     .lofi #hint b { font: 400 calc(var(--px) * 18.667)/1 var(--big); letter-spacing: 0; text-transform: none; color: var(--cream); margin-bottom: calc(var(--px) * 2); }
     .lofi #msg { padding: calc(var(--px) * 2) calc(var(--px) * 4) calc(var(--px) * 3); font: 400 calc(var(--px) * 18.667)/1 var(--big); text-transform: none; background: var(--yellow); color: #0c0b0b; }
     .lofi #msg { bottom: calc(44px + var(--px) * 36); }   /* above the hint */
@@ -99,7 +100,7 @@
   </div>
   <canvas id="hud"></canvas>
   <script src="https://cdn.jsdelivr.net/npm/p5@1.11.10/lib/p5.min.js"></script>
-  <script src="art.js?v=24"></script>
+  <script src="art.js?v=25"></script>
   <script src="lofi.js?v=1"></script>
   <script src="sketch.js?v=68"></script>
   <script src="clip.js?v=6"></script>
