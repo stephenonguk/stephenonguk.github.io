@@ -31,6 +31,7 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
 #text:focus-visible{outline:0}
 #panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:64px;width:min(280px,calc(100vw - 32px));max-height:calc(100% - 80px);overflow-y:auto;overscroll-behavior:contain;padding:18px 20px 16px;box-sizing:border-box;border:1.5px solid transparent;border-radius:28px;background:var(--glass);font-size:15px;letter-spacing:-.03em}
 #panel[hidden]{display:none}
+#panel{scrollbar-width:none}#panel::-webkit-scrollbar{display:none}
 #panel label{display:grid;grid-template-columns:1fr auto;row-gap:2px;margin-bottom:8px}
 #panel label[hidden]{display:none}
 #panel .tick{align-items:center;min-height:44px;margin:0;cursor:pointer}
@@ -45,7 +46,7 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
 /* on the site's Play slide: Adjust goes bottom left, clear of the tabs and contact icons */
 .slide #open{left:14px;right:auto;bottom:16px}
 .slide #panel{left:116px;right:auto;bottom:68px}
-@media (max-width:1239px){.slide #open{bottom:72px}.slide #panel{bottom:120px;max-height:calc(100% - 136px)}}
+@media (max-width:1239px){.slide #open{bottom:72px}.slide #panel{bottom:120px;max-height:calc(100% - 204px)}.slide #panel label:not(.tick){margin-bottom:3px}}
 @media (max-width:699px){.slide #open,.slide #panel{display:none}}   /* phone: the slide's arrows need the room */
 </style>
 </head>

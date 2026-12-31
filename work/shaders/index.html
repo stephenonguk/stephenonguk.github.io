@@ -53,7 +53,7 @@
     glassbox: ['Type something', 'Tap and type'],
     burbs: ['Click the house', 'Tap the house']
   };
-  var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=9', tv: '/work/tv/?v=3', politico: '/work/politico/?v=1', glassbox: '/work/glassbox/?v=21' };   // these live in this site, not the playground
+  var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=9', tv: '/work/tv/?v=3', politico: '/work/politico/?v=1', glassbox: '/work/glassbox/?v=22' };   // these live in this site, not the playground
   try { here.burbs = '/' + parent.document.querySelector('iframe[data-src^="work/burbs/"]').dataset.src; } catch (e) { here.burbs = '/work/burbs/'; }   // the same version as its own tab, so changes there show here too
   var names = Object.keys(prompts), touch = matchMedia('(hover: none)').matches ? 1 : 0;
   var stage = document.getElementById('stage'), say = document.getElementById('prompt'), dots = document.getElementById('dots'), current = '', resting = false, seen = false, at = 0;
