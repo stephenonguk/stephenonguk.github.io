@@ -52,7 +52,7 @@
     .folio #hint { bottom: 96px; }
     .folio #bag { right: 92px; bottom: 88px; }
 
-    /* the lofi look (lofi.js), after the opening shot of the reel. --px is one of its big pixels: everything sits on that grid */
+    /* the lofi look (lofi.js), after the opening shot of the reel. --px is one pixel of the lettering and buttons, which are chunkier than the picture's */
     @font-face { font-family: "Jersey 10"; src: url(fonts/jersey-10.woff2) format("woff2"); font-display: swap; }
     @font-face { font-family: Silkscreen; src: url(fonts/silkscreen.woff2) format("woff2"); font-display: swap; }
     .lofi { --px: 3px; --big: "Jersey 10", var(--mono); --small: Silkscreen, var(--mono); --cream: #f0dccb; --yellow: #f9c800; background: #0c0b0b; }
@@ -101,7 +101,7 @@
   <canvas id="hud"></canvas>
   <script src="https://cdn.jsdelivr.net/npm/p5@1.11.10/lib/p5.min.js"></script>
   <script src="art.js?v=25"></script>
-  <script src="lofi.js?v=1"></script>
+  <script src="lofi.js?v=2"></script>
   <script src="sketch.js?v=68"></script>
   <script src="clip.js?v=6"></script>
   <script src="obstacles.js?v=5"></script>

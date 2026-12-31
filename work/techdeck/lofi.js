@@ -6,11 +6,13 @@
 // Colours, pixel size and the glow are in this file; the deck art is still art.js.
 const LOFI = (() => {
   const Q = new URLSearchParams(location.search), on = !Q.has('look') || Q.get('look') === 'lofi';
-  const ACROSS = +Q.get('across') || 300;   // pixels across the short side of the page (the reel is about 200)
+  const ACROSS = +Q.get('across') || 420;   // pixels across the short side of the page (the reel is about 200; this was 300, more 16-bit)
+  const SHADES = +Q.get('shades') || 3;     // steps between two palette colours: 1 is dots only, more is smoother
   const SS = 2;                             // drawn this many times finer, then averaged down
   const SHARE = 0.115;                      // deck length as a share of the page, in the folio
   const GRAFFITI = Q.has('graffiti');       // the big painted peeps on the floor too, under the stickers
-  const px = () => Math.max(2, Math.round(Math.min(innerWidth, innerHeight) / ACROSS));
+  const px = () => { const d = window.devicePixelRatio || 1; return Math.max(Math.ceil(1.3 * d), Math.round(Math.min(innerWidth, innerHeight) / ACROSS * d)) / d; };   // a whole number of the screen's own pixels, so they stay even
+  const type = () => Math.max(2, Math.round(Math.min(innerWidth, innerHeight) / 300));   // the lettering and buttons keep their own, chunkier size
 
   const C = {
     black: '#0c0b0b', white: '#fff3e6', cream: '#f0dccb', sand: '#cfb99d', taupe: '#8a7462',
@@ -61,7 +63,7 @@ const LOFI = (() => {
 precision highp float;
 uniform sampler2D uSrc, uLut, uPal;
 uniform vec2 uRes;
-uniform float uN;
+uniform float uN, uShades;
 float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
 float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 void main() {
@@ -70,8 +72,8 @@ void main() {
   float th = bayer4(cell) + 0.03125;
   vec3 k = clamp(floor(c * 31.0 + th), 0.0, 31.0);                    // (dithered into the table too, so its steps do not band)
   vec4 m = texture2D(uLut, vec2((k.r + k.g * 32.0 + 0.5) / 1024.0, (k.b + 0.5) / 32.0));
-  float ix = th < m.b ? m.g : m.r;
-  gl_FragColor = vec4(texture2D(uPal, vec2((ix * 255.0 + 0.5) / uN, 0.5)).rgb, 1.0);
+  float t = min(floor(m.b * uShades + 1.0 - th), uShades) / uShades;   // the nearest shades between the two, stippled together
+  gl_FragColor = vec4(mix(texture2D(uPal, vec2((m.r * 255.0 + 0.5) / uN, 0.5)).rgb, texture2D(uPal, vec2((m.g * 255.0 + 0.5) / uN, 0.5)).rgb, t), 1.0);
 }`;
   let cv, gl, uni, src;
   function start() {
@@ -100,7 +102,7 @@ void main() {
     src = tex(0, gl.LINEAR);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     uni = k => gl.getUniformLocation(prog, k);
-    gl.uniform1i(uni('uSrc'), 0); gl.uniform1i(uni('uLut'), 1); gl.uniform1i(uni('uPal'), 2); gl.uniform1f(uni('uN'), n);
+    gl.uniform1i(uni('uSrc'), 0); gl.uniform1i(uni('uLut'), 1); gl.uniform1i(uni('uPal'), 2); gl.uniform1f(uni('uN'), n); gl.uniform1f(uni('uShades'), SHADES);
   }
   // the page rounded up to whole pixels, and how finely p5 draws it
   function size() {
@@ -113,7 +115,7 @@ void main() {
     if (cv.width !== w || cv.height !== h || cv.dataset.p !== String(p)) {
       cv.width = w; cv.height = h; cv.dataset.p = p;
       cv.style.width = w * p + 'px'; cv.style.height = h * p + 'px';
-      document.documentElement.style.setProperty('--px', p + 'px');
+      document.documentElement.style.setProperty('--px', type() + 'px');
       gl.viewport(0, 0, w, h); gl.uniform2f(uni('uRes'), w, h);
     }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src);
