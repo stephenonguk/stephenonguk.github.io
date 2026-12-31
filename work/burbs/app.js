@@ -13,7 +13,7 @@ const COLOURS = {base:[...HOUSE, ...GREENS, ...PAINTS], roof:s('a63d27 662f6f 01
 
 // ---- the fall: every layer drops by itself, one just behind the other, at 24 frames a second ----
 const FPS = 24, GAP = 1, NEXT = 1;   // the small delay before each layer, and between houses when there are twelve, in frames
-const DROP = [[.88, .95, 1.08], [.70, .94, 1.10], [.48, .93, 1.11], [.24, .93, 1.11]];   // on the way down: [height (1 = up out of sight), width, height]
+const DROP = [[.22, .97, 1.05], [.15, .95, 1.09]];   // it pops in just above and drops: [height (1 = a whole house), width, height]
 const EASE = [0, 100, 0, 70, 25];    // how soft each key of the bounce is, as After Effects influence: lands, top of the bounce, lands, top of the little bounce, rests
 const LONG = [5, 4, 4, 3], HIGH = [.115, .035], SQUASH = [.22, .07];   // frames between those keys; how high each bounce goes (1 = a whole house); how flat it squashes when it lands
 function eased(a, b, x) {   // the curve between two keys with those influences
@@ -85,20 +85,20 @@ function picture() {
   many.style.gridTemplateColumns = 'repeat(' + cols + ', auto)';
   burbs = []; many.replaceChildren(...Array.from({length:12}, (_, i) => { const n = 1 + (num - 1 + i * 811) % 9999, b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Open this house'); b.onclick = () => { dozen = false; build(n); }; burbs.push(burb(b, make(n), best, dpr)); return b; })); snap();
 }
-function pose(c, f, up, h) {   // one layer on one drawing of its fall
+function pose(c, f, h) {   // one layer on one drawing of its fall
   c.style.visibility = f < 0 ? 'hidden' : 'visible'; if (f < 0) return;
-  const falling = f < DROP.length, [y, sx, sy] = falling ? DROP[f] : LAND[f - DROP.length] || [0, 1, 1];
-  c.style.transform = y || sx !== 1 || sy !== 1 ? `translateY(${(-y * (falling ? up : h)).toFixed(1)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` : '';
+  const [y, sx, sy] = DROP[f] || LAND[f - DROP.length] || [0, 1, 1];
+  c.style.transform = y || sx !== 1 || sy !== 1 ? `translateY(${(-y * h).toFixed(1)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` : '';
 }
 function snap() {   // sit on whole screen pixels, so nothing shifts when the loose layers become the finished drawing
   for (const {el} of burbs) el.style.left = el.style.top = '';
   const at = burbs.map(b => b.el.getBoundingClientRect()); burbs.forEach(({el, dpr}, i) => { const q = dpr / unit(dpr), f = v => Math.round(v * q) / q - v + 'px'; el.style.left = f(at[i].left); el.style.top = f(at[i].top); });
 }
 const settle = b => { b.el.replaceChildren(b.flat); b.flat.style.visibility = ''; b.p = null; };
-function lift() {   // swap each finished drawing for its loose layers, waiting above the window
-  for (const [i, b] of burbs.entries()) { b.p = pieces(b); [...b.p].sort((x, y) => x.at - y.at).forEach((c, n) => { c.start = n * GAP; }); b.wait = i * NEXT; b.end = b.wait + (b.p.length - 1) * GAP + LAST; b.flat.style.visibility = 'hidden'; b.el.append(...b.p); for (const c of b.p) c.up = c.getBoundingClientRect().bottom + 10; }
+function lift() {   // swap each finished drawing for its loose layers, waiting to drop
+  for (const [i, b] of burbs.entries()) { b.p = pieces(b); [...b.p].sort((x, y) => x.at - y.at).forEach((c, n) => { c.start = n * GAP; }); b.wait = i * NEXT; b.end = b.wait + (b.p.length - 1) * GAP + LAST; b.flat.style.visibility = 'hidden'; b.el.append(...b.p); }
 }
-function show(f) { for (const b of burbs) if (b.p) { if (f >= b.end) settle(b); else for (const c of b.p) pose(c, f - b.wait - c.start, c.up, b.h); } }
+function show(f) { for (const b of burbs) if (b.p) { if (f >= b.end) settle(b); else for (const c of b.p) pose(c, f - b.wait - c.start, b.h); } }
 function fall() {
   const mine = ++run; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   lift(); let t0 = 0, last = -1;
