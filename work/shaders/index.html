@@ -7,18 +7,22 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   iframe { width: 100%; height: 100%; border: 0; display: block; }
-  /* one flat black strip, same as the site's tabs along the bottom */
-  .bar { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); display: flex; width: max-content; background: #000; color: #fff; pointer-events: none; font: 700 15px/1 "IBM Plex Mono", ui-monospace, monospace; --pad: 18px; }
-  .bar > * { height: 44px; box-sizing: border-box; display: flex; align-items: center; padding: 0 var(--pad); white-space: nowrap; }
-  #prompt { margin: 0; font-weight: 400; }
-  button { pointer-events: auto; gap: 8px; border: 0; border-radius: 0; cursor: pointer; color: #fff; font: inherit; background: linear-gradient(#fff, #fff) no-repeat var(--pad) calc(100% - 7px) / 0 2px; }
-  @media (hover: hover) { button { transition: background-size .25s cubic-bezier(.25, 0, 0, 1); } button:hover { background-size: calc(100% - 2 * var(--pad)) 2px; } }
+  /* one flat black strip, same as the site's tabs along the bottom: back, what to do, next. Always the same width, so back and next stay under your finger */
+  .bar { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); display: flex; width: max-content; height: 44px; background: #000; color: #fff; pointer-events: none; font: 700 15px/1 "IBM Plex Mono", ui-monospace, monospace; --pad: 14px; }
+  .say { position: relative; display: flex; justify-content: center; padding: 12px var(--pad) 0; white-space: nowrap; }
+  #prompt { margin: 0; font-weight: 400; text-align: center; }
+  /* one dash for each piece, the bright one is where you are: the tabs' underline, cut up */
+  #dots { position: absolute; left: var(--pad); right: var(--pad); bottom: 8px; height: 2px; display: flex; gap: 4px; }
+  #dots i { flex: 1; background: #fff; opacity: .3; }
+  #dots i.on { opacity: 1; }
+  button { pointer-events: auto; width: 48px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0; cursor: pointer; color: #fff; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   button:focus-visible { outline: 3px solid #ffd60a; outline-offset: -3px; }
-  button svg { width: 18px; height: 18px; transition: transform .5s cubic-bezier(.16,1,.3,1); }
-  button:active svg { transform: rotate(180deg); transition-duration: .1s; }
-  @media (max-width: 699px) { .bar { top: 66px; font-size: 14px; --pad: 12px; } }
+  button svg { width: 22px; height: 22px; transition: transform .25s cubic-bezier(.25, 0, 0, 1); }
+  @media (hover: hover) { #back:hover svg { transform: translateX(-3px); } #next:hover svg { transform: translateX(3px); } }
+  #back:active svg { transform: translateX(-6px); transition-duration: .05s; } #next:active svg { transform: translateX(6px); transition-duration: .05s; }
+  @media (max-width: 699px) { .bar { top: 66px; font-size: 14px; --pad: 10px; } }
   @media (max-width: 399px) { .bar { font-size: 13px; } }
-  @media (max-width: 359px) { .bar { font-size: 11.5px; --pad: 9px; } }
+  @media (max-width: 359px) { .bar { font-size: 11.5px; --pad: 6px; } }
   /* Bills has a slider along its bottom edge: end it above the site's tabs, on its own background colour */
   body.bills { background: #0e100a; }
   body.bills iframe { height: calc(100% - 72px); }
@@ -31,7 +35,7 @@
 </head>
 <body>
 <iframe id="stage" title="A random playground experiment"></iframe>
-<div class="bar"><p id="prompt" aria-live="polite"></p><button id="next" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg>Try another</button></div>
+<div class="bar" role="group" aria-label="Pieces"><button id="back" type="button" aria-label="Previous piece"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5"/></svg></button><div class="say"><p id="prompt" aria-live="polite"></p><span id="dots" aria-hidden="true"></span></div><button id="next" type="button" aria-label="Next piece"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M8.5 4.5 16 12l-7.5 7.5"/></svg></button></div>
 <script>
   // what to do with each one: [with a mouse, on a touch screen]
   var prompts = {
@@ -52,23 +56,28 @@
   var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=9', tv: '/work/tv/?v=3', politico: '/work/politico/?v=1', glassbox: '/work/glassbox/?v=20' };   // these live in this site, not the playground
   try { here.burbs = '/' + parent.document.querySelector('iframe[data-src^="work/burbs/"]').dataset.src; } catch (e) { here.burbs = '/work/burbs/'; }   // the same version as its own tab, so changes there show here too
   var names = Object.keys(prompts), touch = matchMedia('(hover: none)').matches ? 1 : 0;
-  var stage = document.getElementById('stage'), bag = [], current = '', resting = false;
-  function pick() {   // shuffled bag: every experiment shows once before any repeats
-    if (!bag.length) bag = names.slice().sort(function () { return Math.random() - .5; });
-    if (bag[bag.length - 1] === current) bag.unshift(bag.pop());
-    return bag.pop();
-  }
-  window.nowDraw = function () { if (current === 'floppy') document.getElementById('prompt').textContent = touch ? 'Swipe to draw' : 'Drag to draw'; };   // the floppy disc page calls this once you're in
+  var stage = document.getElementById('stage'), say = document.getElementById('prompt'), dots = document.getElementById('dots'), current = '', resting = false, seen = false, at = 0;
+  for (var i = names.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = names[i]; names[i] = names[j]; names[j] = t; }   // shuffled once a visit; back and next step round that order, so every piece shows once before any repeats
+  names.forEach(function () { dots.appendChild(document.createElement('i')); });
+  say.style.width = Math.max.apply(null, names.map(function (n) { return prompts[n][touch].length; })) + 'ch';   // as wide as the longest one
+  window.nowDraw = function () { if (current === 'floppy') say.textContent = touch ? 'Swipe to draw' : 'Drag to draw'; };   // the floppy disc page calls this once you're in
   function light() {   // Burbs has a pale sky: black arrows and icons while it's up, as on its own tab. slides.js clears it when the slide leaves
-    try { if (parent !== window && !frameElement.closest('[inert]')) parent.document.body.classList.toggle('on-light', current === 'burbs'); } catch (e) {}
+    try { if (parent !== window && frameElement.closest('[inert]')) return; } catch (e) {}   // loaded a slide early: not on screen yet
+    seen = true;
+    try { if (parent !== window) parent.document.body.classList.toggle('on-light', current === 'burbs'); } catch (e) {}
   }
   window.slidesStep = function (d) { try { if (parent !== window) parent.slidesStep(d); } catch (e) {} };   // arrow keys and swipes from the piece inside still change slides
-  function show() { current = pick(); light(); document.body.className = current; document.getElementById('prompt').textContent = prompts[current][touch]; stage.src = here[current] || '/playground/' + current + '/'; }
-  // slides.js calls these as the slide leaves and returns: unload when off screen, pick a new one on return
+  function show(d) {   // d: 1 for the next piece, -1 for the one before, 0 for the same
+    at = (at + d + names.length) % names.length; current = names[at]; light();
+    document.body.className = current; say.textContent = prompts[current][touch]; stage.src = here[current] || '/playground/' + current + '/';
+    for (var k = 0; k < names.length; k++) dots.children[k].className = k === at ? 'on' : '';
+  }
+  // slides.js calls these as the slide leaves and returns: unload when off screen, move on to the next one on return
   window.noLoop = function () { resting = true; stage.src = 'about:blank'; var on = parent.document.activeElement; if (parent !== window && (!on || on === frameElement || on === parent.document.body)) parent.focus(); };   // and hand the arrow keys back to the slides
-  window.loop = function () { if (resting) { resting = false; show(); } else light(); };
-  document.getElementById('next').addEventListener('click', show);
-  show();
+  window.loop = function () { if (resting) { resting = false; show(seen ? 1 : 0); } else light(); };
+  document.getElementById('back').addEventListener('click', function () { show(-1); });
+  document.getElementById('next').addEventListener('click', function () { show(1); });
+  show(0);
 </script>
 </body>
 </html>
