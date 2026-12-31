@@ -8,7 +8,7 @@ const LOFI = (() => {
   const Q = new URLSearchParams(location.search), on = !Q.has('look') || Q.get('look') === 'lofi';
   const ACROSS = +Q.get('across') || 420;   // pixels across the short side of the page (the reel is about 200; this was 300, more 16-bit)
   const SHADES = +Q.get('shades') || 3;     // steps between two palette colours: 1 is dots only, more is smoother
-  const FPS = +Q.get('fps') || 15;          // pictures a second. Only the picture: the board still moves and lands at full speed underneath
+  const FPS = +Q.get('fps') || 24;          // pictures a second. Only the picture: the board still moves and lands at full speed underneath
   const SS = 2;                             // drawn this many times finer, then averaged down
   const SHARE = 0.115;                      // deck length as a share of the page, in the folio
   const GRAFFITI = Q.has('graffiti');       // the big painted peeps on the floor too, under the stickers
