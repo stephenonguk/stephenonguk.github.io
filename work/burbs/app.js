@@ -11,12 +11,20 @@ const GREENS = s('96ba96 649164 548d2a afd840');                                
 const PAINTS = s('2a808d 69c3db f29676 ab81cf d9ad44 8d4b39 dba1a1 b03030 f7f4c9 d4a773');   // teal, turquoise, peach, lilac, mustard, brick, dusty pink, barn red, lemon, sand: from the other neighbourhoods
 const COLOURS = {base:[...HOUSE, ...GREENS, ...PAINTS], roof:s('a63d27 662f6f 011822 204ba5 206d45 e36f61'), trim:TRIM, door:[...HOUSE, ...PAINTS], curtain:HOUSE};
 
-// ---- the fall: every layer drops by itself, one just behind the other. Each moves at 12 drawings a second ----
-const FPS = 12, GAP = 1, NEXT = 1;   // the small delay before each layer, and between houses when there are twelve: in 24ths of a second
-const DROP = [[.80, .94, 1.10], [.42, .92, 1.12]];   // on the way down: [height (1 = up out of sight), width, height]
-const LAND = [[0, 1.13, .78], [.075, .97, 1.06], [.115, 1, 1], [.075, .98, 1.03], [0, 1.07, .89], [.022, .99, 1.02], [0, 1.03, .955], [0, .992, 1.012]];   // squash, bounce, settle: [height (1 = a whole house), width, height]
-const ORDER = ['tile', 'base', 'roof', 'win', 'door', 'rwin', 'extra', 'path', 'front-2', 'front-1', 'fence'];   // the roof right behind the walls, so they hit and bounce together
+// ---- the fall: every layer drops by itself, one just behind the other, at 24 frames a second ----
+const FPS = 24, GAP = 1, NEXT = 1;   // the small delay before each layer, and between houses when there are twelve, in frames
+const DROP = [[.88, .95, 1.08], [.70, .94, 1.10], [.48, .93, 1.11], [.24, .93, 1.11]];   // on the way down: [height (1 = up out of sight), width, height]
+const EASE = [0, 100, 0, 70, 25];    // how soft each key of the bounce is, as After Effects influence: lands, top of the bounce, lands, top of the little bounce, rests
+const LONG = [5, 4, 4, 3], HIGH = [.115, .035], SQUASH = [.22, .07];   // frames between those keys; how high each bounce goes (1 = a whole house); how flat it squashes when it lands
+function eased(a, b, x) {   // the curve between two keys with those influences
+  if (x <= 0) return 0; if (x >= 1) return 1; const p = a / 100, q = 1 - b / 100; let lo = 0, hi = 1, u = x;
+  for (let n = 0; n < 30; n++) { u = (lo + hi) / 2; if (3 * (1 - u) * (1 - u) * u * p + 3 * (1 - u) * u * u * q + u * u * u < x) lo = u; else hi = u; }
+  return u * u * (3 - 2 * u);
+}
+const LAND = [[0, 1 + SQUASH[0] * .6, 1 - SQUASH[0]]];   // it stays squashed for one extra frame, so the hit reads
+for (const s of [0, 1, 2, 3]) for (let i = 0; i < LONG[s]; i++) { const e = eased(EASE[s], EASE[s + 1], i / LONG[s]), n = s >> 1, up = s % 2 === 0, q = up ? SQUASH[n] * (1 - e) : 0; LAND.push([HIGH[n] * (up ? e : 1 - e), 1 + q * .6, 1 - q]); }
 const LAST = DROP.length + LAND.length;
+const ORDER = ['tile', 'base', 'roof', 'win', 'door', 'rwin', 'extra', 'path', 'front-2', 'front-1', 'fence'];   // the roof right behind the walls, so they hit and bounce together
 
 const $ = i => document.getElementById(i), one = $('one'), many = $('many'), stage = $('stage'), tmp = document.createElement('canvas'), t2 = tmp.getContext('2d');
 const small = Math.min(screen.width, screen.height) < 600;   // phones: three-quarter size art, to go easy on memory
@@ -80,7 +88,7 @@ function picture() {
 function pose(c, f, up, h) {   // one layer on one drawing of its fall
   c.style.visibility = f < 0 ? 'hidden' : 'visible'; if (f < 0) return;
   const falling = f < DROP.length, [y, sx, sy] = falling ? DROP[f] : LAND[f - DROP.length] || [0, 1, 1];
-  c.style.transform = y || sx !== 1 || sy !== 1 ? `translateY(${(-y * (falling ? up : h)).toFixed(1)}px) scale(${sx}, ${sy})` : '';
+  c.style.transform = y || sx !== 1 || sy !== 1 ? `translateY(${(-y * (falling ? up : h)).toFixed(1)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` : '';
 }
 function snap() {   // sit on whole screen pixels, so nothing shifts when the loose layers become the finished drawing
   for (const {el} of burbs) el.style.left = el.style.top = '';
@@ -88,13 +96,13 @@ function snap() {   // sit on whole screen pixels, so nothing shifts when the lo
 }
 const settle = b => { b.el.replaceChildren(b.flat); b.flat.style.visibility = ''; b.p = null; };
 function lift() {   // swap each finished drawing for its loose layers, waiting above the window
-  for (const [i, b] of burbs.entries()) { b.p = pieces(b); [...b.p].sort((x, y) => x.at - y.at).forEach((c, n) => { c.start = n * GAP; }); b.wait = i * NEXT; b.end = b.wait + (b.p.length - 1) * GAP + LAST * 2; b.flat.style.visibility = 'hidden'; b.el.append(...b.p); for (const c of b.p) c.up = c.getBoundingClientRect().bottom + 10; }
+  for (const [i, b] of burbs.entries()) { b.p = pieces(b); [...b.p].sort((x, y) => x.at - y.at).forEach((c, n) => { c.start = n * GAP; }); b.wait = i * NEXT; b.end = b.wait + (b.p.length - 1) * GAP + LAST; b.flat.style.visibility = 'hidden'; b.el.append(...b.p); for (const c of b.p) c.up = c.getBoundingClientRect().bottom + 10; }
 }
-function show(f) { for (const b of burbs) if (b.p) { if (f >= b.end) settle(b); else for (const c of b.p) pose(c, Math.floor((f - b.wait - c.start) / 2), c.up, b.h); } }
+function show(f) { for (const b of burbs) if (b.p) { if (f >= b.end) settle(b); else for (const c of b.p) pose(c, f - b.wait - c.start, c.up, b.h); } }
 function fall() {
   const mine = ++run; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   lift(); let t0 = 0, last = -1;
-  const step = now => { if (mine !== run) return; if (!t0) t0 = now; const f = Math.floor((now - t0) * FPS * 2 / 1000); if (f !== last) show(last = f); if (burbs.some(b => b.p)) requestAnimationFrame(step); };
+  const step = now => { if (mine !== run) return; if (!t0) t0 = now; const f = Math.floor((now - t0) * FPS / 1000); if (f !== last) show(last = f); if (burbs.some(b => b.p)) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
 // In the slideshow the page loads a slide early, so the first house waits up in the sky until its slide arrives
@@ -121,5 +129,5 @@ $('bar').hidden = stage.hidden = false; $('build').lastChild.textContent = 'Load
   D.box = [b[0] - 10, b[1] - 10, b[2] + 10, b[3] + 10];
   sheets = await art(); build(rand());
 })().catch(() => { $('build').lastChild.textContent = 'Didn’t load. Refresh to try again'; });
-self.burbs = {make, draw, build, COLOURS, FPS, get D() { return D; }, get now() { return {num, house, dozen, k, falling:burbs.some(b => b.p)}; }, still(f) { run++; if (!burbs[0].p) lift(); show(f); }};
+self.burbs = {make, draw, build, COLOURS, FPS, LAND, LAST, get D() { return D; }, get now() { return {num, house, dozen, k, falling:burbs.some(b => b.p)}; }, still(f) { run++; if (!burbs[0].p) lift(); show(f); }};
 }
