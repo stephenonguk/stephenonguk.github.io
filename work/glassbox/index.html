@@ -78,11 +78,13 @@ const LOOK = {
   bud: .66,         // radius of the empty bubble that holds the cursor
   pad: .53,         // glass either side of a word
   base: .305,       // type baseline, below the pill's centre
-  gap: .38,         // a bubble for each word: space between them. The glass stretches across it
+  gap: -.45,        // a bubble for each word: space between them. Below 0 they overlap, which puts the words about 60% of the type size apart
   leading: 1.05,    // one box: baseline to baseline, 105% of the type size. The rows of glass overlap into one block
-  rows: 1.5,        // baseline to baseline between rows of bubbles, 150% of the type size. The rows melt into each other
-  meld: .32,        // how far the glass reaches to join two bubbles: higher is a softer, thicker neck
+  rows: 1.1,        // baseline to baseline between rows of bubbles, 110% of the type size. Below that, a y above an l can touch. The rows melt into each other
+  meld: .22,        // how far the glass reaches to join two bubbles: higher is a softer, fuller neck
+  belly: .07,       // each bubble is this much fuller in the middle and slimmer where it joins, so the waist between words shows
   wave: .15,        // how far the outline bows in and out. Mostly out, so the padding round the type is never eaten into
+  level: .15,       // over several rows the stagger drops to this share, so the lines can sit close
   bob: .08,         // how far a bubble and its word float up and down
   neck: .105,       // one box: the same, between its rows
   stagger: .15,     // pills step up and down by this much
@@ -199,6 +201,7 @@ const root = document.documentElement;
 if (matchMedia('(hover: none) and (pointer: coarse)').matches) root.classList.add('touch');
 const typing = () => root.classList.contains('touch') && document.activeElement === ta;   // the phone keyboard is up
 let seams = [];
+let swell = 0, many = 0;   // the shared float, and how much of it is on (0 one row, 1 several)
 let loose = 0;             // 0 as the glass lands, then it relaxes into its wavy shape
 let W = 1, H = 1, PR = 1, quality = 1, moving = true;
 const intro = { on: !calm.matches, t: 0, n: 0, a: 0, b: 1, far: 0 };
@@ -248,7 +251,7 @@ function rhythm() {
 /* ---------- lay the words out as pills ---------- */
 function layout() {
   const r = LOOK.pill, n = chars.length, at = sel[1], step = words ? LOOK.stagger * P.stagger : 0;
-  const near = LOOK.gap + (P.meld < 1 ? (1 - P.meld) * .16 : -(P.meld - 1) * .62);
+  const near = LOOK.gap + (P.meld < 1 ? (1 - P.meld) * (.54 - LOOK.gap) : -(P.meld - 1) * .1);   // with the meld down, bubbles part again
   // stepped pills tuck in closer, so the neck between them keeps its size
   const gap = Math.sqrt(Math.max(1, (r * 2 + near) ** 2 - (2 * step) ** 2)) - r * 2;
   let list1 = [], cur = null, spaces = 0;
@@ -295,7 +298,7 @@ function layout() {
     ln.words.forEach((w, wi) => {
       x += wi ? w.lead : 0;
       w.x = x; w.line = li;
-      w.y = ln.words.length === 1 ? 0 : (wi % 2 ? 1 : -1) * step * (rows > 1 ? .55 : 1);   // gentler over several rows, so the lines stay evenly spaced
+      w.y = ln.words.length === 1 ? 0 : (wi % 2 ? 1 : -1) * step * (rows > 1 ? LOOK.level : 1);   // gentler over several rows, so the lines stay evenly spaced
       x += w.pw;
     });
     ln.y = li * pitch;
@@ -453,12 +456,15 @@ function flow(max, at) {
   if (!lines.some(l => l.words.length)) add(0, 0);
   return lines;
 }
+// a short word sits in a round bubble with room to spare: take that off, so the space between words stays even
+const spare = w => w.bud ? 0 : Math.min(1, P.meld) * Math.max(0, (w.pw - w.w - LOOK.track) / 2 - LOOK.pad);
 function wrap(words, max, gap) {
   const lines = [];
   let ln = { words: [], w: 0 };
   const next = () => { lines.push(ln); ln = { words: [], w: 0 }; };
   const put = w => {
-    let lead = w.joined ? Math.min(gap, 0) - .2 : gap + (w.extra || 0);
+    const a = ln.words[ln.words.length - 1];
+    let lead = w.joined ? Math.min(gap, 0) - .2 : gap + (w.extra || 0) - (a ? spare(a) + spare(w) : 0);
     if (ln.words.length && ln.w + lead + w.pw > max) { next(); }
     w.lead = lead;
     ln.w += (ln.words.length ? lead : 0) + w.pw;
@@ -515,11 +521,17 @@ function step(ms, real = ms) {
     m += spring(p, 'y', p.ty, MOVE.follow, dt);
     m += spring(p, 'r', p.tr, MOVE.follow, dt);
   });
+  // the first and last bubble of a row keep their full end
+  pills.forEach((p, i) => {
+    const a = pills[i - 1]?.row === p.row ? 0 : 1, b = pills[i + 1]?.row === p.row ? 0 : 1;
+    if (p.eL === undefined) { p.eL = a; p.eR = b; }
+    m += spring(p, 'eL', a, 12, dt) + spring(p, 'eR', b, 12, dt);
+  });
   // neighbours hold on to each other: the space between them never opens wider than it should be, so the join doesn't snap as the row moves
   if (words) for (let i = 1; i < pills.length; i++) {
     const a = pills[i - 1], b = pills[i];
     if (a.row !== b.row || a.wait > 0 || b.wait > 0) continue;
-    const room = Math.max(0, b.tL - a.tR), slack = (b.L - a.R) - room;
+    const room = b.tL - a.tR, slack = (b.L - a.R) - room;
     if (b.life < 1) {   // a new bubble stretches out of the one before it, and only lets go down to the neck
       const e = b.life * b.life * (3 - 2 * b.life);
       b.L = Math.min(b.L, a.R + room * e - LOOK.pill * .8 * (1 - e)); b.R = Math.max(b.R, b.L + .3);
@@ -571,9 +583,12 @@ function step(ms, real = ms) {
   // idle: never stops, and is drawn without touching the type
   if (!intro.on || intro.t > INTRO.wait + INTRO.lag + INTRO.time * .5) loose = Math.min(1, loose + Math.min(real, 250) / 1100);
   const it = calm.matches ? 0 : P.idle * Math.min(real, 250) / 1000;
+  swell = (swell + it * .9) % 6.2832; many += ((rows > 1 ? 1 : 0) - many) * (1 - Math.exp(-Math.min(real, 250) / 160));
   for (const p of [...pills, ...dying]) {
     p.f1 += p.w1 * it; p.f2 += p.w2 * it; p.f3 += p.w3 * it;
-    p.ride = words && !calm.matches ? LOOK.bob * Math.min(P.idle, 1.6) * Math.sin(p.f3) * loose * loose * (3 - 2 * loose) : 0;
+    // on one row every bubble floats on its own. Over several, one slow swell rolls through them all, so words above each other rise and fall together and never touch
+    const own = Math.sin(p.f3), roll = .82 * Math.sin(swell - (p.L + p.R) * .15) + .18 * own;
+    p.ride = words && !calm.matches ? LOOK.bob * (own * Math.min(P.idle, 1.6) * (1 - many) + roll * Math.min(P.idle, 1) * many) * loose * loose * (3 - 2 * loose) : 0;
   }
   const cp = caretPill();
   if (cp) { spring(caret, 'ride', cp.ride, 14, ms / 1000); }
@@ -592,10 +607,13 @@ function drawType() {
     for (let i = a; i < b; i++) {
       const c = chars[i], p = c && c.pill;
       if (!p) continue;
-      const x0 = chars[i - 1]?.pill !== p ? p.L : c.x, x1 = chars[i + 1]?.pill !== p ? p.R : c.x + c.w, r = by.get(p);
+      // bubbles overlap, so each highlight meets the next one halfway
+      const k = pills.indexOf(p), q0 = pills[k - 1], q1 = pills[k + 1];
+      const e0 = q0 && q0.row === p.row ? Math.max(p.L, (p.L + q0.R) / 2) : p.L, e1 = q1 && q1.row === p.row ? Math.min(p.R, (p.R + q1.L) / 2) : p.R;
+      const x0 = chars[i - 1]?.pill !== p ? e0 : c.x, x1 = chars[i + 1]?.pill !== p ? e1 : c.x + c.w, r = by.get(p);
       by.set(p, r ? [Math.min(r[0], x0), Math.max(r[1], x1)] : [x0, x1]);
     }
-    const cap = words && rows > 1 ? .65 : 9;
+    const cap = words && rows > 1 ? LOOK.rows / 2 : 9;
     for (const [p, r] of by) {
       // rows share the glass in one box, so each highlight stops halfway to the next row
       const i = pills.indexOf(p), up = !words && i > 0 ? LOOK.leading / 2 : Math.min(p.r, cap), dn = !words && i < pills.length - 1 ? LOOK.leading / 2 : Math.min(p.r, cap);
@@ -627,21 +645,24 @@ const VERT = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.;gl_Position=vec4(p,0.,1.);}`;
 // pass 1: distance to the melded outline, with its slope
 const FIELD = `
-uniform vec4 uBox[${MAX}],uWave[${MAX}];uniform int uN;uniform float uK,uAmp,uOwn;
+uniform vec4 uBox[${MAX}],uWave[${MAX}];uniform int uN;uniform float uK,uAmp,uOwn,uBelly;
 const vec2 W1=vec2(1.55,1.),W2=vec2(-.85,1.9);
-// distance, slope, and how far the type here floats up or down with its bubble
+// distance, direction (its length is how thick the glass is here), and how far the type here floats up or down with its bubble
 vec4 field(vec2 p){
-  float m=1e3,s=1.,y=0.,z=1.;vec2 g=vec2(0.);
+  float m=1e3,m2=1e3,s=1.,y=0.,z=1.;vec2 g=vec2(0.);
   for(int i=0;i<uN;i++){
     vec4 b=uBox[i],v=uWave[i];vec2 o=p-b.xy*uOwn,q=p-b.xy;q.x-=clamp(q.x,-b.z,b.z);
     float l=length(q),a=dot(o,W1)+v.x,c=dot(o,W2)+v.y;
     vec2 n=q/max(l,1e-4);float f=uAmp*(.4+.6*n.y*n.y);   // the ends move less, so the joins stay put
     float d=l-b.w-f*(.55+.6*sin(a)+.4*sin(c))+v.z;
     n-=f*(.6*cos(a)*W1+.4*cos(c)*W2);
-    if(d<m){float w=exp((d-m)/uK);s=s*w+1.;g=g*w+n;w*=w;w*=w;y=y*w+v.w;z=z*w+1.;m=d;}
-    else{float w=exp((m-d)/uK);s+=w;g+=n*w;w*=w;w*=w;y+=v.w*w;z+=w;}
+    float h=max(b.z+b.w,.05),u=clamp((p.x-b.x)/h,-1.,1.)*3.14159,e=uBelly*b.w;d-=e*cos(u);n.x+=e*sin(u)*3.14159/h;
+    if(d<m){m2=m;float w=exp((d-m)/uK);s=s*w+1.;g=g*w+n;w*=w;w*=w;y=y*w+v.w;z=z*w+1.;m=d;}
+    else{m2=min(m2,d);float w=exp((m-d)/uK);s+=w;g+=n*w;w*=w;w*=w;y+=v.w*w;z+=w;}
   }
-  return vec4(m-uK*log(s),g/s,y/z);
+  g/=s;float l=length(g),j=(m2-m)/.45;
+  // thinner where two bubbles join, so the bend stays off the letters either side of the waist
+  return vec4((m-uK*log(s))/max(l,.06),g/max(l,1e-3)*(1.-.62*uOwn*exp(-j*j)),y/z);
 }`;
 const PASS1 = `#version 300 es
 precision highp float;uniform vec2 uRes,uOrg;uniform float uEm;out vec4 o;${FIELD}
@@ -669,17 +690,17 @@ void main(){
   vec2 f=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y),p=(f-uOrg)/uEm;
   vec4 F=${direct ? 'field(p)' : 'texture(uField,gl_FragCoord.xy/uRes)'};ride=F.w;
   float len=length(F.yz);vec2 n=F.yz/max(len,1e-3);
-  float d=-F.x/max(len,.06),px=d*uEm;            // depth inside the glass
+  float d=-F.x,px=d*uEm;            // depth inside the glass
   float cover=smoothstep(-.8*uPx,.8*uPx,px);
   if(cover<=0.){o=vec4(0.,0.,0.,1.);return;}
-  float t=clamp(1.-d/uBendW,0.,1.),h=t*t;
+  float z=clamp(len,.05,1.),t=clamp(1.-d/(uBendW*z),0.,1.),h=t*t;
   // bend: near the edge, look back into the glass. Each colour bends by its own amount.
   vec3 c=vec3(0.),w=vec3(0.);
   if(h>.0005){
     for(int i=0;i<13;i++){
       float a=float(i)/12.;
       vec3 k=exp(-pow((vec3(a)-vec3(.1,.5,.9))/.27,vec3(2.)));
-      c+=k*content(p-n*uBend*h*(1.+uFringe*(a-.5)*2.));w+=k;
+      c+=k*content(p-n*uBend*z*h*(1.+uFringe*(a-.5)*2.));w+=k;
     }
     c/=w;
   }else c=content(p);
@@ -774,7 +795,7 @@ function draw() {
     intro.a = Math.min(...pills.map(p => p.L)); intro.b = Math.max(...pills.map(p => p.R));
     intro.far = W / 2 / cam.s + intro.b + .3;   // starts just off the left edge
   }
-  const amp = LOOK.wave * (words ? 1 : .5) * loose * loose * (3 - 2 * loose);
+  const amp = LOOK.wave * (words ? 1 : .5) * loose * loose * (3 - 2 * loose), belly = words ? LOOK.belly * loose * loose * (3 - 2 * loose) : 0;
   if (moving || dirty) {   // the type only needs drawing again when it changes, not for the idle
     drawType();
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texType);
@@ -784,7 +805,7 @@ function draw() {
   let n = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   const live = pills.filter(p => !(p.wait > 0)), one = pills[0];
   for (const p of [...(words ? live : block(live)), ...dying].slice(0, MAX)) {
-    const L = slip(p.L), R = slip(p.R), w = Math.max(0, (R - L) / 2), long = clamp((R - L - p.R + p.L) / 5, 0, 1);
+    const L = slip(p.L) - belly * (p.eL || 0), R = slip(p.R) + belly * (p.eR || 0), w = Math.max(0, (R - L) / 2), long = clamp((slip(p.R) - slip(p.L) - p.R + p.L) / 5, 0, 1);
     const h = Math.min(p.r * (1 - INTRO.thin * long * (2 - long)), w), y = p.y + (p.ride || 0), f = words ? p : one;
     // coming or going: a bubble fades in and out of the melt, so nothing pops
     const k = clamp((p.life ?? 1) * (p.age === undefined ? 1 : 1 - p.age / MOVE.death), .0001, 1), there = k * k * (3 - 2 * k);
@@ -801,7 +822,7 @@ function draw() {
   const out = amp * 1.3 + neck * 1.2 + .1, cx0 = Math.max(0, org[0] + (x0 - out) * em), cx1 = Math.min(cv.width, org[0] + (x1 + out) * em);
   const cy0 = Math.max(0, cv.height - org[1] - (y1 + out) * em), cy1 = Math.min(cv.height, cv.height - org[1] + (out - y0) * em);
   crop = [cx0, cy0, Math.max(0, cx1 - cx0), Math.max(0, cy1 - cy0)];
-  const shape = U => { gl.uniform4fv(U['uBox[0]'], boxes); gl.uniform4fv(U['uWave[0]'], waves); gl.uniform1i(U.uN, n); gl.uniform1f(U.uK, neck); gl.uniform1f(U.uAmp, amp); gl.uniform1f(U.uOwn, words ? 1 : 0); };
+  const shape = U => { gl.uniform4fv(U['uBox[0]'], boxes); gl.uniform4fv(U['uWave[0]'], waves); gl.uniform1i(U.uN, n); gl.uniform1f(U.uK, neck); gl.uniform1f(U.uAmp, amp); gl.uniform1f(U.uOwn, words ? 1 : 0); gl.uniform1f(U.uBelly, belly / LOOK.pill); };
   gl.enable(gl.SCISSOR_TEST);
   if (half) {
     gl.useProgram(prog1);
