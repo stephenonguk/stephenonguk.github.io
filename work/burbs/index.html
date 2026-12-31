@@ -12,32 +12,22 @@
   body { display: flex; flex-direction: column; padding: var(--top) 0 var(--under); font: 700 15px/1 "IBM Plex Mono", ui-monospace, monospace; color: #fff; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
   /* flat black strips, the same as the site's tabs */
-  .strip { flex: none; display: flex; align-self: center; width: max-content; max-width: calc(100% - 2 * var(--side)); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; background: #000; }
+  .strip { position: relative; z-index: 2; flex: none; display: flex; align-self: center; width: max-content; max-width: calc(100% - 2 * var(--side)); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; background: #000; }
   .strip::-webkit-scrollbar { display: none; }
   .strip > * { flex: none; height: 44px; display: flex; align-items: center; white-space: nowrap; }
   button { height: 44px; padding: 0 var(--pad); border: 0; border-radius: 0; cursor: pointer; color: #fff; font: inherit; display: flex; align-items: center; gap: 8px; touch-action: manipulation;
     background: linear-gradient(#fff, #fff) no-repeat var(--pad) calc(100% - 7px) / 0 2px; }
   button[aria-pressed=true] { background-size: calc(100% - 2 * var(--pad)) 2px; }
   @media (hover: hover) { button { transition: background-size .25s cubic-bezier(.25, 0, 0, 1); } button:hover { background-size: calc(100% - 2 * var(--pad)) 2px; } }
-  button:focus-visible, input:focus-visible { outline: 3px solid #ffd60a; outline-offset: -3px; }
+  button:focus-visible { outline: 3px solid #ffd60a; outline-offset: -3px; }
   button svg { width: 18px; height: 18px; }
-  .more button, .count { font-weight: 400; }
-  .count { padding: 0 2px; min-width: 5ch; justify-content: center; }
-  .chip.on button { padding: 0 10px; background-size: 0 2px; }
-  .chip.on .step { font-size: 22px; padding: 0 12px; }
-  #cols i { width: 16px; height: 16px; border: 2px solid #fff; }
   #stage { flex: 1; min-height: 0; margin: 10px 12px 0; display: flex; align-items: center; justify-content: center; }
-  #one { display: block; cursor: pointer; }
+  #one, #many button { position: relative; }
+  #one { flex: none; cursor: pointer; }
+  .piece { position: absolute; transform-origin: 50% 100%; }
   #many { display: grid; justify-content: center; align-content: center; }
   #many button { height: auto; padding: 0; background: none; display: block; }
   #many canvas { display: block; }
-  /* the lock */
-  #lock { margin: auto; display: flex; flex-direction: column; align-items: center; }
-  #lock div { display: flex; background: #000; }
-  #lock input { width: 220px; height: 52px; padding: 0 18px; border: 0; border-radius: 0; background: #000; color: #fff; font: 400 16px/1 "IBM Plex Mono", ui-monospace, monospace; }
-  #lock input::placeholder { color: #b9b9b9; opacity: 1; }
-  #lock button { height: 52px; }
-  #say { height: 44px; margin: 0; display: flex; align-items: center; color: #000; }
   @media (max-width: 1399px) { body { --pad: 9px; } }
   @media (min-width: 700px) { .dozen #stage { margin-left: var(--side); margin-right: var(--side); } }   /* twelve: keep them all clear of the arrows */
   @media (max-width: 1099px) { body { --side: 96px; } }
@@ -46,56 +36,30 @@
     body { font-size: 14px; }
     #stage { margin: 8px 6px 0; }
     body.dozen { --under: calc(100vh - ((100vh - 60px) / 2 + (100vw * 9 / 16 + 150px) / 2 + 14px)); }
-    #lock { margin-top: 18vh; }
   }
   @media (max-height: 480px) and (min-width: 700px) { body { --top: 6px; --under: 58px; } .strip > *, button { height: 34px; } #stage { margin-top: 4px; } }
 </style>
 </head>
 <body>
-<form id="lock" hidden><div><input id="word" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required><button>Open</button></div><p id="say" role="status"></p></form>
-<nav class="strip" id="hoods" aria-label="Neighbourhood" hidden></nav>
-<div class="strip" id="bar" hidden><button id="build" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg><span>Build another</span></button><button id="twelve" type="button" aria-pressed="false">Show 12</button><button id="edit" type="button" aria-pressed="false">Edit</button></div>
-<div class="strip more" id="parts" aria-label="Parts" hidden></div>
-<div class="strip more" id="cols" aria-label="Colours" hidden></div>
-<div id="stage" hidden><canvas id="one" role="img" aria-label="A house. Click for another."></canvas><div id="many" hidden></div></div>
+<div class="strip" id="bar" hidden><button id="build" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg><span>Build another</span></button><button id="twelve" type="button" aria-pressed="false">Show 12</button></div>
+<div id="stage" hidden><div id="one" role="img" aria-label="A house. Click for another."></div><div id="many" hidden></div></div>
 <script>
-// The lock. The generator and its art are scrambled (AES-256) with a key made from the password, so without it these files can't be read.
 (function () {
-  var SALT = 'jbZ7n9/CeblVLXu/kP6rew==', ROUNDS = 1000000, V = 'db5ebf8a', KEEP = 'burbs-key';
-  var $ = function (i) { return document.getElementById(i); }, form = $('lock'), word = $('word'), say = $('say');
-  var bytes = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
-  async function open(key, file) {
-    var r = await fetch(file + '?v=' + V); if (!r.ok) throw new Error('missing');
-    var b = await r.arrayBuffer(); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12));
-  }
-  async function start(raw) {
-    var key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-    var code = await open(key, 'app.bin');   // the wrong password stops here
-    window.unlock = function (file) { return open(key, file); };
-    form.hidden = true;
-    var s = document.createElement('script'); s.textContent = new TextDecoder().decode(code); document.body.appendChild(s);
-  }
-  form.addEventListener('submit', async function (e) {
-    e.preventDefault(); say.textContent = 'Opening…';
-    try {
-      var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(word.value.trim()), 'PBKDF2', false, ['deriveBits']);
-      var raw = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(SALT), iterations: ROUNDS }, base, 256);
-      await start(raw); word.value = ''; word.blur();
-      try { localStorage.setItem(KEEP, btoa(String.fromCharCode.apply(null, new Uint8Array(raw)))); } catch (x) {}   // stay open on this device: the key, never the password
-    } catch (x) { say.textContent = x.name === 'OperationError' ? 'Wrong password. Try again.' : 'That didn’t load. Try again.'; word.select(); }
-  });
+  var V = '099d7609', END = { '': '.avif', s: '-s.avif', w: '-s.webp' };
+  window.unlock = async function (f) {   // app.js asks for its files here
+    var r = await fetch(f.replace('parts.bin', 'parts.json').replace(/^(art\/.*\d)([sw]?)\.bin$/, function (m, a, e) { return a + END[e]; }) + '?v=' + V); if (!r.ok) throw new Error('missing'); return r.arrayBuffer();
+  };
+  try { localStorage.removeItem('burbs-key'); } catch (x) {}   // left over from when it had a password
   // in the slideshow: the arrow keys and swipes still change slides
   function step(d) { try { if (parent !== window && parent.slidesStep) parent.slidesStep(d); } catch (x) {} }
-  addEventListener('keydown', function (e) { if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.target === word) return; var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); step(d); } });
+  addEventListener('keydown', function (e) { if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return; var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); step(d); } });
   var sx, sy, one = false;
-  addEventListener('touchstart', function (e) { one = e.touches.length === 1 && !e.target.closest('.strip, input'); sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchstart', function (e) { one = e.touches.length === 1 && !e.target.closest('.strip'); sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   addEventListener('touchend', function (e) { if (!one) return; one = false; var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; if (Math.abs(dx) > 48 && Math.abs(dx) > 1.5 * Math.abs(dy)) step(dx < 0 ? 1 : -1); }, { passive: true });
   window.noLoop = function () { try { if (parent !== window && parent.document.activeElement === frameElement) parent.focus(); } catch (x) {} };   // slides.js calls this as the slide leaves: give it the arrow keys back
   window.loop = function () {};
-  var kept = null; try { kept = localStorage.getItem(KEEP); } catch (x) {}
-  if (!self.crypto || !crypto.subtle) { form.hidden = false; say.textContent = 'Needs https to open.'; return; }
-  if (kept) start(bytes(kept)).catch(function () { form.hidden = false; }); else form.hidden = false;
 })();
 </script>
+<script src="app.js?v=099d7609"></script>
 </body>
 </html>
