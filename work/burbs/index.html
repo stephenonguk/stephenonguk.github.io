@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Burbs</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400&display=swap">
 <style>
   /* Sits in a slide: keep clear of the site's little head, arrows, contact icons and tabs */
   :root { color-scheme: light; } body { --top: 24px; --side: 124px; --under: 84px; --pad: 14px; }
@@ -11,16 +11,21 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #b2e1ee; }
   body { display: flex; flex-direction: column; padding: var(--top) 0 var(--under); font: 700 15px/1 "IBM Plex Mono", ui-monospace, monospace; color: #fff; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
-  /* flat black strips, the same as the site's tabs */
-  .strip { position: relative; z-index: 2; flex: none; display: flex; align-self: center; width: max-content; max-width: calc(100% - 2 * var(--side)); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; background: #000; }
-  .strip::-webkit-scrollbar { display: none; }
+  /* Burbs' own buttons, drawn like the houses: thick black line, flat colour, darker underneath.
+     They take the roof and wall colours of the house that's up (see dress() below) */
+  .strip { position: relative; z-index: 2; flex: none; display: flex; align-self: center; width: max-content; max-width: calc(100% - 2 * var(--side)); gap: 8px; }
   .strip > * { flex: none; height: 44px; display: flex; align-items: center; white-space: nowrap; }
-  button { height: 44px; padding: 0 var(--pad); border: 0; border-radius: 0; cursor: pointer; color: #fff; font: inherit; display: flex; align-items: center; gap: 8px; touch-action: manipulation;
-    background: linear-gradient(#fff, #fff) no-repeat var(--pad) calc(100% - 7px) / 0 2px; }
-  button[aria-pressed=true] { background-size: calc(100% - 2 * var(--pad)) 2px; }
-  @media (hover: hover) { button { transition: background-size .25s cubic-bezier(.25, 0, 0, 1); } button:hover { background-size: calc(100% - 2 * var(--pad)) 2px; } }
+  button { padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; touch-action: manipulation; }
+  .strip button { position: relative; padding: 0 16px 6px; gap: 7px; font: 400 22px/1 "Londrina Solid", "IBM Plex Mono", sans-serif; color: var(--ink, #000); }
+  .strip button > * { position: relative; }
+  .strip .again { width: 18px; height: 18px; }
+  .strip .drawn { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+  .drawn .side { fill: var(--dark, #91463e); } .drawn .face { fill: var(--fill, #e36f61); } .drawn .line { fill: none; stroke: #000; stroke-width: 3.5; stroke-linejoin: round; }
+  /* pressed: it sinks onto its base. Show 12 stays down while it's on */
+  .drawn .down, button:active .up, button[aria-pressed=true] .up { display: none; } button:active .down, button[aria-pressed=true] .down { display: inline; }
+  .strip button:active > :not(.drawn), .strip button[aria-pressed=true] > :not(.drawn) { transform: translateY(4px); }
+  @media (hover: hover) { .strip button:hover .face { fill: var(--lit, #e8887d); } }
   button:focus-visible { outline: 3px solid #ffd60a; outline-offset: -3px; }
-  button svg { width: 18px; height: 18px; }
   #stage { flex: 1; min-height: 0; margin: 10px 12px 0; display: flex; align-items: center; justify-content: center; }
   #one, #many button { position: relative; }
   #one { flex: none; cursor: pointer; }
@@ -37,11 +42,11 @@
     #stage { margin: 8px 6px 0; }
     body.dozen { --under: calc(100vh - ((100vh - 60px) / 2 + (100vw * 9 / 16 + 150px) / 2 + 14px)); }
   }
-  @media (max-height: 480px) and (min-width: 700px) { body { --top: 6px; --under: 58px; } .strip > *, button { height: 34px; } #stage { margin-top: 4px; } }
+  @media (max-height: 480px) and (min-width: 700px) { body { --top: 6px; --under: 58px; } .strip > * { height: 38px; } #stage { margin-top: 4px; } }
 </style>
 </head>
 <body>
-<div class="strip" id="bar" hidden><button id="build" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg><span>Build another</span></button><button id="twelve" type="button" aria-pressed="false">Show 12</button></div>
+<div class="strip" id="bar" hidden><button id="build" type="button"><svg class="again" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg><span>Build another</span></button><button id="twelve" type="button" aria-pressed="false"><span>Show 12</span></button></div>
 <div id="stage" hidden><div id="one" role="img" aria-label="A house. Click for another."></div><div id="many" hidden></div></div>
 <script>
 (function () {
@@ -61,5 +66,33 @@
 })();
 </script>
 <script src="app.js?v=4f2a926e"></script>
+<script>
+(function () {   // the two buttons: drawn to fit their words, a slightly different line each time, in the colours of the house that's up
+  var bar = document.getElementById('bar'), NS = 'http://www.w3.org/2000/svg', all = [].slice.call(bar.querySelectorAll('button')), was = '';
+  function rgb(hex) { return [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); }); }
+  function mix(hex, to, k) { return 'rgb(' + rgb(hex).map(function (v) { return Math.round(v + (to - v) * k); }) + ')'; }
+  function box(x, y, w, h, r) {   // a rounded box by hand: every corner and side is a touch off
+    function j(n) { return (Math.random() - .5) * 2 * n; }
+    var c = [r + j(2.5), r + j(2.5), r + j(2.5), r + j(2.5)], a = j(1.6), b = j(.9), d = j(1.6), e = j(.9), X = x + w, Y = y + h;
+    return 'M' + [[[x + c[0], y]], [[x + w / 2, y + a], [X - c[1], y]], [[X, y], [X, y + c[1]]], [[X + b, y + h / 2], [X, Y - c[2]]], [[X, Y], [X - c[2], Y]], [[x + w / 2, Y + d], [x + c[3], Y]], [[x, Y], [x, Y - c[3]]], [[x + e, y + h / 2], [x, y + c[0]]], [[x, y], [x + c[0], y]]].map(function (q) { return q.map(function (t) { return t[0].toFixed(1) + ' ' + t[1].toFixed(1); }).join(' '); }).join('Q') + 'Z';
+  }
+  function dress() {
+    if (bar.hidden) return;
+    var now = self.burbs && self.burbs.now, col = now && now.house ? [now.house.col.roof, now.house.col.base] : ['#e36f61', '#efcf6c'];
+    var key = col + '|' + (now && now.num) + '|' + all.map(function (b) { return b.offsetWidth + 'x' + b.offsetHeight; }); if (key === was) return; was = key;
+    all.forEach(function (b, i) {
+      var c = col[i], v = rgb(c), w = b.offsetWidth, h = b.offsetHeight, m = 2, s = b.querySelector('.drawn');
+      b.style.setProperty('--fill', c); b.style.setProperty('--dark', mix(c, 0, .36)); b.style.setProperty('--lit', mix(c, 255, .18)); b.style.setProperty('--ink', .3 * v[0] + .59 * v[1] + .11 * v[2] < 118 ? '#fff' : '#000');
+      if (!s) { s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'drawn'); s.setAttribute('aria-hidden', 'true'); b.insertBefore(s, b.firstChild); }
+      s.innerHTML = [['up', 0], ['down', 4]].map(function (k) {
+        var y = m + k[1], base = box(m, y, w - 2 * m, h - 2 * m - k[1], 10), face = box(m, y, w - 2 * m, h - 2 * m - 6, 10);
+        return '<g class="' + k[0] + '"><path class="side" d="' + base + '"/><path class="face" d="' + face + '"/><path class="line" d="' + base + '"/><path class="line" d="' + face + '"/></g>';
+      }).join('');
+    });
+  }
+  new MutationObserver(dress).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });   // a new house, or new words
+  addEventListener('resize', dress); if (document.fonts) document.fonts.addEventListener('loadingdone', dress); dress();
+})();
+</script>
 </body>
 </html>

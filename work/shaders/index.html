@@ -3,43 +3,39 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Playground experiments</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   iframe { width: 100%; height: 100%; border: 0; display: block; }
-  /* Play's own controls: a little game pad, so they never pass for the site's black strips or for a piece's own buttons.
-     Everything sits on a 3px grid (--p). Always the same width, so back and next stay under your finger */
-  .bar { --p: 3px; position: fixed; top: 24px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; height: 48px; color: #000; pointer-events: none; font: 400 23px/1 "Jersey 15", "IBM Plex Mono", ui-monospace, monospace; }
-  .say, .say::before { clip-path: polygon(calc(3*var(--p)) 0,calc(100% - 3*var(--p)) 0,calc(100% - 3*var(--p)) var(--p),calc(100% - 2*var(--p)) var(--p),calc(100% - 2*var(--p)) calc(2*var(--p)),calc(100% - var(--p)) calc(2*var(--p)),calc(100% - var(--p)) calc(3*var(--p)),100% calc(3*var(--p)),100% calc(100% - 3*var(--p)),calc(100% - var(--p)) calc(100% - 3*var(--p)),calc(100% - var(--p)) calc(100% - 2*var(--p)),calc(100% - 2*var(--p)) calc(100% - 2*var(--p)),calc(100% - 2*var(--p)) calc(100% - var(--p)),calc(100% - 3*var(--p)) calc(100% - var(--p)),calc(100% - 3*var(--p)) 100%,calc(3*var(--p)) 100%,calc(3*var(--p)) calc(100% - var(--p)),calc(2*var(--p)) calc(100% - var(--p)),calc(2*var(--p)) calc(100% - 2*var(--p)),var(--p) calc(100% - 2*var(--p)),var(--p) calc(100% - 3*var(--p)),0 calc(100% - 3*var(--p)),0 calc(3*var(--p)),var(--p) calc(3*var(--p)),var(--p) calc(2*var(--p)),calc(2*var(--p)) calc(2*var(--p)),calc(2*var(--p)) var(--p),calc(3*var(--p)) var(--p)); }
-  .say { position: relative; flex: none; box-sizing: border-box; padding: 8px 18px 0; background: #000; text-align: center; white-space: nowrap; }
-  .say::before { content: ""; position: absolute; inset: var(--p); background: #fff; }
-  #prompt { position: relative; margin: 0; }
-  #size { display: block; height: 0; overflow: hidden; visibility: hidden; } #size span { display: block; }   /* every prompt, unseen: the longest sets the width */
-  #dots { position: absolute; left: 18px; right: 18px; bottom: 9px; height: var(--p); display: flex; justify-content: center; gap: var(--p); }   /* one for each piece, the dark one is where you are */
-  #dots i { width: 6px; background: #000; opacity: .18; }
+  /* one flat black strip, same as the site's tabs along the bottom: back, what to do, next. Always the same width, so back and next stay under your finger */
+  .bar { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); display: flex; width: max-content; height: 44px; background: #000; color: #fff; pointer-events: none; font: 700 15px/1 "IBM Plex Mono", ui-monospace, monospace; --pad: 14px; }
+  .say { position: relative; display: flex; justify-content: center; padding: 12px var(--pad) 0; white-space: nowrap; }
+  #prompt { margin: 0; font-weight: 400; text-align: center; }
+  /* one dash for each piece, the bright one is where you are: the tabs' underline, cut up */
+  #dots { position: absolute; left: var(--pad); right: var(--pad); bottom: 8px; height: 2px; display: flex; gap: 4px; }
+  #dots i { flex: 1; background: #fff; opacity: .3; }
   #dots i.on { opacity: 1; }
-  button { pointer-events: auto; flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  button svg { display: block; width: 48px; height: 48px; }
-  .k { fill: #000; } .y { fill: #ffd60a; } .h { fill: #fff3b0; } .d { fill: #f08a00; }
-  .down, button:active .up { display: none; } button:active .down { display: inline; }   /* pressed: it goes down, no easing, like a real one */
-  @media (hover: hover) { button:hover .y { fill: #ffe566; } }
-  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 9px #000; }
-  @media (max-width: 699px) { .bar { top: 66px; } }
-  @media (max-width: 374px) { .bar { gap: 3px; font-size: 20px; } .say { padding: 10px 12px 0; } #dots { left: 12px; right: 12px; } }
-  @media (max-height: 480px) and (min-width: 700px) { .bar { top: 10px; } }
+  button { pointer-events: auto; width: 48px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0; cursor: pointer; color: #fff; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 3px solid #ffd60a; outline-offset: -3px; }
+  button svg { width: 22px; height: 22px; transition: transform .25s cubic-bezier(.25, 0, 0, 1); }
+  @media (hover: hover) { #back:hover svg { transform: translateX(-3px); } #next:hover svg { transform: translateX(3px); } }
+  #back:active svg { transform: translateX(-6px); transition-duration: .05s; } #next:active svg { transform: translateX(6px); transition-duration: .05s; }
+  @media (max-width: 699px) { .bar { top: 66px; font-size: 14px; --pad: 10px; } }
+  @media (max-width: 399px) { .bar { font-size: 13px; } }
+  @media (max-width: 359px) { .bar { font-size: 11.5px; --pad: 6px; } }
   /* Bills has a slider along its bottom edge: end it above the site's tabs, on its own background colour */
   body.bills { background: #0e100a; }
   body.bills iframe { height: calc(100% - 72px); }
-  /* Burbs has its own strip of buttons: start it lower so that sits under Play's controls, on its own sky */
-  body.burbs { background: #b2e1ee; --down: 58px; }
+  /* Burbs has its own buttons: start it lower so they sit under this one, on its own sky */
+  body.burbs { background: #b2e1ee; --down: 56px; }
   body.burbs iframe { margin-top: var(--down); height: calc(100% - var(--down)); }
-  @media (max-width: 699px) { body.burbs { --down: 62px; } body.burbs iframe { height: calc(100% - 2 * var(--down)); } }   /* phone: Burbs measures the arrows from the middle of the screen, so take the same off both ends */
-  @media (max-height: 480px) and (min-width: 700px) { body.burbs { --down: 60px; } }
+  @media (max-width: 699px) { body.burbs { --down: 60px; } body.burbs iframe { height: calc(100% - 2 * var(--down)); } }   /* phone: Burbs measures the arrows from the middle of the screen, so take the same off both ends */
+  @media (max-height: 480px) and (min-width: 700px) { body.burbs { --down: 66px; } }
 </style>
 </head>
 <body>
 <iframe id="stage" title="A random playground experiment"></iframe>
-<div class="bar" role="group" aria-label="Pieces"><button id="back" type="button" aria-label="Previous piece"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><g class="up"><path class="k" d="M3 0h10v1h-10zM2 1h2v1h-2zM12 1h2v1h-2zM1 2h2v1h-2zM13 2h2v1h-2zM0 3h2v1h-2zM9 3h1v1h-1zM14 3h2v1h-2zM0 4h1v1h-1zM8 4h2v1h-2zM15 4h1v1h-1zM0 5h1v1h-1zM7 5h3v1h-3zM15 5h1v1h-1zM0 6h1v1h-1zM6 6h4v1h-4zM15 6h1v1h-1zM0 7h1v1h-1zM7 7h3v1h-3zM15 7h1v1h-1zM0 8h1v1h-1zM8 8h2v1h-2zM15 8h1v1h-1zM0 9h1v1h-1zM9 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM15 10h1v1h-1zM0 11h1v1h-1zM15 11h1v1h-1zM0 12h2v1h-2zM14 12h2v1h-2zM1 13h2v1h-2zM13 13h2v1h-2zM2 14h2v1h-2zM12 14h2v1h-2zM3 15h10v1h-10z"/><path class="d" d="M1 10h1v1h-1zM4 10h1v1h-1zM8 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM1 11h3v1h-3zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM13 11h2v1h-2zM2 12h12v1h-12zM3 13h10v1h-10zM4 14h8v1h-8z"/><path class="y" d="M4 2h8v1h-8zM3 3h6v1h-6zM10 3h3v1h-3zM2 4h6v1h-6zM10 4h4v1h-4zM1 5h6v1h-6zM10 5h5v1h-5zM1 6h5v1h-5zM10 6h5v1h-5zM1 7h6v1h-6zM10 7h5v1h-5zM1 8h7v1h-7zM10 8h5v1h-5zM1 9h8v1h-8zM10 9h5v1h-5zM2 10h2v1h-2zM5 10h3v1h-3zM9 10h3v1h-3zM13 10h1v1h-1zM4 11h1v1h-1zM6 11h1v1h-1zM8 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1z"/><path class="h" d="M4 1h8v1h-8zM3 2h1v1h-1zM12 2h1v1h-1zM2 3h1v1h-1zM13 3h1v1h-1zM1 4h1v1h-1zM14 4h1v1h-1z"/></g><g class="down"><path class="k" d="M3 2h10v1h-10zM2 3h2v1h-2zM12 3h2v1h-2zM1 4h2v1h-2zM13 4h2v1h-2zM0 5h2v1h-2zM9 5h1v1h-1zM14 5h2v1h-2zM0 6h1v1h-1zM8 6h2v1h-2zM15 6h1v1h-1zM0 7h1v1h-1zM7 7h3v1h-3zM15 7h1v1h-1zM0 8h1v1h-1zM6 8h4v1h-4zM15 8h1v1h-1zM0 9h1v1h-1zM7 9h3v1h-3zM15 9h1v1h-1zM0 10h1v1h-1zM8 10h2v1h-2zM15 10h1v1h-1zM0 11h1v1h-1zM9 11h1v1h-1zM15 11h1v1h-1zM0 12h2v1h-2zM14 12h2v1h-2zM1 13h2v1h-2zM13 13h2v1h-2zM2 14h2v1h-2zM12 14h2v1h-2zM3 15h10v1h-10z"/><path class="d" d="M4 12h1v1h-1zM8 12h1v1h-1zM12 12h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM4 14h8v1h-8z"/><path class="y" d="M4 4h8v1h-8zM3 5h6v1h-6zM10 5h3v1h-3zM2 6h6v1h-6zM10 6h4v1h-4zM1 7h6v1h-6zM10 7h5v1h-5zM1 8h5v1h-5zM10 8h5v1h-5zM1 9h6v1h-6zM10 9h5v1h-5zM1 10h7v1h-7zM10 10h5v1h-5zM1 11h8v1h-8zM10 11h5v1h-5zM2 12h2v1h-2zM5 12h3v1h-3zM9 12h3v1h-3zM13 12h1v1h-1zM4 13h1v1h-1zM6 13h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM12 13h1v1h-1z"/><path class="h" d="M4 3h8v1h-8zM3 4h1v1h-1zM12 4h1v1h-1zM2 5h1v1h-1zM13 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1z"/></g></svg></button><div class="say"><p id="prompt" aria-live="polite"></p><span id="size" aria-hidden="true"></span><span id="dots" aria-hidden="true"></span></div><button id="next" type="button" aria-label="Next piece"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><g class="up"><path class="k" d="M3 0h10v1h-10zM2 1h2v1h-2zM12 1h2v1h-2zM1 2h2v1h-2zM13 2h2v1h-2zM0 3h2v1h-2zM6 3h1v1h-1zM14 3h2v1h-2zM0 4h1v1h-1zM6 4h2v1h-2zM15 4h1v1h-1zM0 5h1v1h-1zM6 5h3v1h-3zM15 5h1v1h-1zM0 6h1v1h-1zM6 6h4v1h-4zM15 6h1v1h-1zM0 7h1v1h-1zM6 7h3v1h-3zM15 7h1v1h-1zM0 8h1v1h-1zM6 8h2v1h-2zM15 8h1v1h-1zM0 9h1v1h-1zM6 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM15 10h1v1h-1zM0 11h1v1h-1zM15 11h1v1h-1zM0 12h2v1h-2zM14 12h2v1h-2zM1 13h2v1h-2zM13 13h2v1h-2zM2 14h2v1h-2zM12 14h2v1h-2zM3 15h10v1h-10z"/><path class="d" d="M1 10h1v1h-1zM4 10h1v1h-1zM8 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM1 11h3v1h-3zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM13 11h2v1h-2zM2 12h12v1h-12zM3 13h10v1h-10zM4 14h8v1h-8z"/><path class="y" d="M4 2h8v1h-8zM3 3h3v1h-3zM7 3h6v1h-6zM2 4h4v1h-4zM8 4h6v1h-6zM1 5h5v1h-5zM9 5h6v1h-6zM1 6h5v1h-5zM10 6h5v1h-5zM1 7h5v1h-5zM9 7h6v1h-6zM1 8h5v1h-5zM8 8h7v1h-7zM1 9h5v1h-5zM7 9h8v1h-8zM2 10h2v1h-2zM5 10h3v1h-3zM9 10h3v1h-3zM13 10h1v1h-1zM4 11h1v1h-1zM6 11h1v1h-1zM8 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1z"/><path class="h" d="M4 1h8v1h-8zM3 2h1v1h-1zM12 2h1v1h-1zM2 3h1v1h-1zM13 3h1v1h-1zM1 4h1v1h-1zM14 4h1v1h-1z"/></g><g class="down"><path class="k" d="M3 2h10v1h-10zM2 3h2v1h-2zM12 3h2v1h-2zM1 4h2v1h-2zM13 4h2v1h-2zM0 5h2v1h-2zM6 5h1v1h-1zM14 5h2v1h-2zM0 6h1v1h-1zM6 6h2v1h-2zM15 6h1v1h-1zM0 7h1v1h-1zM6 7h3v1h-3zM15 7h1v1h-1zM0 8h1v1h-1zM6 8h4v1h-4zM15 8h1v1h-1zM0 9h1v1h-1zM6 9h3v1h-3zM15 9h1v1h-1zM0 10h1v1h-1zM6 10h2v1h-2zM15 10h1v1h-1zM0 11h1v1h-1zM6 11h1v1h-1zM15 11h1v1h-1zM0 12h2v1h-2zM14 12h2v1h-2zM1 13h2v1h-2zM13 13h2v1h-2zM2 14h2v1h-2zM12 14h2v1h-2zM3 15h10v1h-10z"/><path class="d" d="M4 12h1v1h-1zM8 12h1v1h-1zM12 12h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM4 14h8v1h-8z"/><path class="y" d="M4 4h8v1h-8zM3 5h3v1h-3zM7 5h6v1h-6zM2 6h4v1h-4zM8 6h6v1h-6zM1 7h5v1h-5zM9 7h6v1h-6zM1 8h5v1h-5zM10 8h5v1h-5zM1 9h5v1h-5zM9 9h6v1h-6zM1 10h5v1h-5zM8 10h7v1h-7zM1 11h5v1h-5zM7 11h8v1h-8zM2 12h2v1h-2zM5 12h3v1h-3zM9 12h3v1h-3zM13 12h1v1h-1zM4 13h1v1h-1zM6 13h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM12 13h1v1h-1z"/><path class="h" d="M4 3h8v1h-8zM3 4h1v1h-1zM12 4h1v1h-1zM2 5h1v1h-1zM13 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1z"/></g></svg></button></div>
+<div class="bar" role="group" aria-label="Pieces"><button id="back" type="button" aria-label="Previous piece"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5"/></svg></button><div class="say"><p id="prompt" aria-live="polite"></p><span id="dots" aria-hidden="true"></span></div><button id="next" type="button" aria-label="Next piece"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M8.5 4.5 16 12l-7.5 7.5"/></svg></button></div>
 <script>
   // what to do with each one: [with a mouse, on a touch screen]
   var prompts = {
@@ -57,20 +53,19 @@
     glassbox: ['Type something', 'Tap and type'],
     burbs: ['Click the house', 'Tap the house']
   };
-  var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=9', tv: '/work/tv/?v=3', politico: '/work/politico/?v=1', glassbox: '/work/glassbox/?v=20' };   // these live in this site, not the playground
+  var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=9', tv: '/work/tv/?v=3', politico: '/work/politico/?v=1', glassbox: '/work/glassbox/?v=21' };   // these live in this site, not the playground
   try { here.burbs = '/' + parent.document.querySelector('iframe[data-src^="work/burbs/"]').dataset.src; } catch (e) { here.burbs = '/work/burbs/'; }   // the same version as its own tab, so changes there show here too
   var names = Object.keys(prompts), touch = matchMedia('(hover: none)').matches ? 1 : 0;
   var stage = document.getElementById('stage'), say = document.getElementById('prompt'), dots = document.getElementById('dots'), current = '', resting = false, seen = false, at = 0;
   for (var i = names.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = names[i]; names[i] = names[j]; names[j] = t; }   // shuffled once a visit; back and next step round that order, so every piece shows once before any repeats
   names.forEach(function () { dots.appendChild(document.createElement('i')); });
-  names.forEach(function (n) { document.getElementById('size').appendChild(document.createElement('span')).textContent = prompts[n][touch]; });
-  function snug() { var b = say.parentNode; b.style.width = ''; b.style.width = 2 * Math.ceil(b.getBoundingClientRect().width / 2) + 'px'; }   // a whole number of pixels, so the sign's edges stay crisp
-  snug(); addEventListener('resize', snug); if (document.fonts) document.fonts.addEventListener('loadingdone', snug);
+  say.style.width = Math.max.apply(null, names.map(function (n) { return prompts[n][touch].length; })) + 'ch';   // as wide as the longest one
   window.nowDraw = function () { if (current === 'floppy') say.textContent = touch ? 'Swipe to draw' : 'Drag to draw'; };   // the floppy disc page calls this once you're in
-  function light() {   // Burbs has a pale sky: black arrows and icons while it's up, as on its own tab. slides.js clears it when the slide leaves
+  var pale = { burbs: 1, rock: 1, dollar: 1 };
+  function light() {   // these have a pale background: black arrows and icons while they're up. slides.js clears it when the slide leaves
     try { if (parent !== window && frameElement.closest('[inert]')) return; } catch (e) {}   // loaded a slide early: not on screen yet
     seen = true;
-    try { if (parent !== window) parent.document.body.classList.toggle('on-light', current === 'burbs'); } catch (e) {}
+    try { if (parent !== window) parent.document.body.classList.toggle('on-light', !!pale[current]); } catch (e) {}
   }
   window.slidesStep = function (d) { try { if (parent !== window) parent.slidesStep(d); } catch (e) {} };   // arrow keys and swipes from the piece inside still change slides
   function show(d) {   // d: 1 for the next piece, -1 for the one before, 0 for the same
@@ -81,7 +76,6 @@
   // slides.js calls these as the slide leaves and returns: unload when off screen, move on to the next one on return
   window.noLoop = function () { resting = true; stage.src = 'about:blank'; var on = parent.document.activeElement; if (parent !== window && (!on || on === frameElement || on === parent.document.body)) parent.focus(); };   // and hand the arrow keys back to the slides
   window.loop = function () { if (resting) { resting = false; show(seen ? 1 : 0); } else light(); };
-  document.addEventListener('touchstart', function () {}, { passive: true });   // iPhones only show a button going down if the page listens for touches
   document.getElementById('back').addEventListener('click', function () { show(-1); });
   document.getElementById('next').addEventListener('click', function () { show(1); });
   show(0);

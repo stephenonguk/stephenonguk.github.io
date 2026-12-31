@@ -11,6 +11,8 @@
 <style>
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+/* the controls are made of the same stuff as the piece: dark glass with a thin bright edge that splits into colour, and the cursor's yellow */
+:root{--edge:conic-gradient(from 200deg,#fff,#6d7480 9%,#33363c 22%,#7fb2ff 30%,#fff 36%,#8a8f98 46%,#fff 54%,#ffb27a 60%,#4a4644 70%,#2f3237 84%,#9cc4ff 94%,#fff);--glass:linear-gradient(#050506,#0d0d10) padding-box,var(--edge) border-box;--cursor:#e4f222}
 body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;font:400 14px/1.4 Inter,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 #stage{position:fixed;inset:0;cursor:text;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #glass{display:block;width:100%;height:100%}
@@ -22,27 +24,27 @@ body{margin:0;background:#000;color:#f4f1ec;color-scheme:dark;overflow:hidden;fo
 .touch #text::selection{background:transparent;color:transparent}
 .plain #glass{display:none}
 .plain #text{opacity:1;pointer-events:auto;border-radius:24px;border:1px solid #555;padding:12px 20px}
-#open,#reset{height:44px;padding:0 16px;border:0;background:none;color:#a8a29b;font:inherit;cursor:pointer;border-radius:22px}
+#open,#reset{height:44px;padding:0 18px;border:1.5px solid transparent;background:var(--glass);color:#f4f1ec;font:500 16px/1 Inter,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.04em;cursor:pointer;border-radius:22px}
 #open{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
-#open:hover,#reset:hover{color:#fff}
-:focus-visible{outline:1.5px solid #ff6b2c;outline-offset:2px}
+#open:hover,#reset:hover,#open[aria-expanded=true]{color:var(--cursor)}
+:focus-visible{outline:1.5px solid var(--cursor);outline-offset:2px}
 #text:focus-visible{outline:0}
-#panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:64px;width:min(280px,calc(100vw - 32px));max-height:calc(100% - 80px);overflow-y:auto;overscroll-behavior:contain;padding:16px 18px 8px;border-radius:24px;background:#0a0908;box-shadow:inset 0 0 0 1px #2c2825}
+#panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:64px;width:min(280px,calc(100vw - 32px));max-height:calc(100% - 80px);overflow-y:auto;overscroll-behavior:contain;padding:18px 20px 16px;box-sizing:border-box;border:1.5px solid transparent;border-radius:28px;background:var(--glass);font-size:15px;letter-spacing:-.03em}
 #panel[hidden]{display:none}
 #panel label{display:grid;grid-template-columns:1fr auto;row-gap:2px;margin-bottom:8px}
 #panel label[hidden]{display:none}
 #panel .tick{align-items:center;min-height:44px;margin:0;cursor:pointer}
-#panel .tick input{grid-column:auto;width:20px;height:20px;-webkit-appearance:auto;appearance:auto;accent-color:#ff6b2c}
+#panel .tick input{grid-column:auto;width:20px;height:20px;-webkit-appearance:auto;appearance:auto;accent-color:var(--cursor)}
 #panel output{color:#a8a29b;font-variant-numeric:tabular-nums}
 #panel input{grid-column:1/-1;width:100%;height:28px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
-#panel input::-webkit-slider-runnable-track{height:2px;background:#4a4440;border-radius:1px}
-#panel input::-moz-range-track{height:2px;background:#4a4440;border-radius:1px}
-#panel input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-8px;border-radius:50%;background:#f4f1ec;border:0}
-#panel input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#f4f1ec;border:0}
-#reset{margin:0 0 0 -16px}
+#panel input::-webkit-slider-runnable-track{height:2px;background:#3b3e44;border-radius:1px}
+#panel input::-moz-range-track{height:2px;background:#3b3e44;border-radius:1px}
+#panel input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:28px;margin-top:-13px;border-radius:0;background:linear-gradient(var(--cursor),var(--cursor)) center/4px 22px no-repeat;border:0}
+#panel input::-moz-range-thumb{width:26px;height:28px;border-radius:0;background:linear-gradient(var(--cursor),var(--cursor)) center/4px 22px no-repeat;border:0}
+#reset{margin:4px 0 0}
 /* on the site's Play slide: Adjust goes bottom left, clear of the tabs and contact icons */
 .slide #open{left:14px;right:auto;bottom:16px}
-.slide #panel{left:30px;right:auto;bottom:68px}
+.slide #panel{left:116px;right:auto;bottom:68px}
 @media (max-width:1239px){.slide #open{bottom:72px}.slide #panel{bottom:120px;max-height:calc(100% - 136px)}}
 @media (max-width:699px){.slide #open,.slide #panel{display:none}}   /* phone: the slide's arrows need the room */
 </style>
