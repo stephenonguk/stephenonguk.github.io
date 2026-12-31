@@ -45,7 +45,7 @@
 <div id="stage" hidden><div id="one" role="img" aria-label="A house. Click for another."></div><div id="many" hidden></div></div>
 <script>
 (function () {
-  var V = '56b90a52', END = { '': '.avif', s: '-s.avif', w: '-s.webp' };
+  var V = '4f2a926e', END = { '': '.avif', s: '-s.avif', w: '-s.webp' };
   window.unlock = async function (f) {   // app.js asks for its files here
     var r = await fetch(f.replace('parts.bin', 'parts.json').replace(/^(art\/.*\d)([sw]?)\.bin$/, function (m, a, e) { return a + END[e]; }) + '?v=' + V); if (!r.ok) throw new Error('missing'); return r.arrayBuffer();
   };
@@ -60,6 +60,6 @@
   window.loop = function () {};
 })();
 </script>
-<script src="app.js?v=56b90a52"></script>
+<script src="app.js?v=4f2a926e"></script>
 </body>
 </html>
