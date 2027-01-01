@@ -34,6 +34,7 @@
       sm.addEventListener('click', function () {
         if (entering) return;
         entering = true;
+        try { video.muted = false; var up = video.play(); if (up && up.catch) up.catch(function () {}); video.pause(); video.muted = true; } catch (_) {}   // phones only allow sound that starts inside a tap: ask now (silently), so the reel can come in with its music at the cut
         if (window.bubbleOut) bubbleOut();   // the speech bubble pops out on the click itself, not at the cut
         // on touch he first squishes into the yellow hourglass, then the zoom up / crash down plays
         var delay = 0;
@@ -56,7 +57,7 @@
           }
           else {
             window.faceZoomX = window.faceZoomY = 1; window.faceSmear = 0; window.typeCrash = 1; window.typeSmear = 0; window.smileyInflate(0); if (window.smileySad) smileySad(false); card.classList.remove('zoom');
-            card.classList.add('go'); card.classList.add('in'); if (Math.abs(video.currentTime - START) > 0.05) video.currentTime = START; var pp = video.play(); if (pp && pp.catch) pp.catch(function () { document.addEventListener('pointerdown', function () { video.play(); }, { once: true }); });   // Low Power Mode blocks autoplay: the next tap starts it
+            card.classList.add('go'); card.classList.add('in'); if (Math.abs(video.currentTime - START) > 0.05) video.currentTime = START; video.muted = false; var pp = video.play(); if (pp && pp.catch) pp.catch(function () { if (!card.classList.contains('in')) return; video.muted = true; var qp = video.play(); if (qp && qp.catch) qp.catch(function () { document.addEventListener('pointerdown', function () { video.play(); }, { once: true }); }); });   // comes in with its music; if the browser refuses sound it plays silent, and if Low Power Mode blocks even that the next tap starts it
             entering = false;
             void video.offsetWidth;
             if (video.animate) video.animate([{ transform: 'scale(1)' }, { transform: 'scale(.85)', offset: .5, easing: 'ease-in-out' }, { transform: 'scale(1)' }], { duration: 250, easing: 'cubic-bezier(.2,0,.2,1)' });   // scale push on the reel: 100 > 85 > 100 over ~6 frames

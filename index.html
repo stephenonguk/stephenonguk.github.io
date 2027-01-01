@@ -91,7 +91,7 @@
 
   <div class="stage">
     <div class="card" id="reel">
-      <video id="video" src="reel.mp4" muted playsinline preload="none" aria-label="Stephen Ong mini reel"><track kind="captions" src="captions.vtt" srclang="en" label="No dialogue (silent reel)"></video>
+      <video id="video" src="reel.mp4?v=2" muted playsinline preload="none" aria-label="Stephen Ong mini reel"><track kind="captions" src="captions.vtt" srclang="en" label="No dialogue, music only"></video>
       <div class="type" aria-hidden="true"><img class="th t1" src="type.png" alt=""></div>
       <div id="smiley" role="button" aria-label="Play with the smiley, click to enter the reel"></div><div class="type top" aria-hidden="true"><img class="th t2" src="type.png" alt=""></div>
     </div>
@@ -208,7 +208,7 @@
     // Paint the page first, then bring in p5 and the scripts one after another (they're heavy on slow phones).
     (function () {
       // smiley.js first: p5 only starts its global mode if setup() already exists when it loads
-      var q = ['smiley.min.js?v=56', 'https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js', 'site.min.js?v=19'];
+      var q = ['smiley.min.js?v=56', 'https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js', 'site.min.js?v=20'];
       function next() { var u = q.shift(); if (!u) return; var s = document.createElement('script'); s.src = u; s.onload = next; document.body.appendChild(s); }
       // download all three at once, so site.js isn't a second trip after p5 (they still run one after another, in this order)
       function start() { q.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; document.head.appendChild(l); }); next(); }
