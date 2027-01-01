@@ -66,6 +66,7 @@
     slides.forEach(function (s, n) { s.inert = n !== i; });
     links.forEach(function (a, n) { if (n === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     document.body.classList.toggle('at-home', i === 0);
+    document.body.classList.toggle('at-play', names[i] === 'play');   // phones: Play has its own back and next, so the slide arrows step aside (slides.css)
     document.body.classList.remove('on-light');   // white arrows and icons to start with: Play turns them black itself while a pale piece is up
     history.replaceState(null, '', i ? '#' + names[i] : location.pathname + location.search);
     if (films[i]) { films[i].preload = 'auto'; if (!sounds[i]) play(films[i]); }   // films with sound wait for their play button

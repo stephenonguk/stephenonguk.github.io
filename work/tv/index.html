@@ -6,14 +6,14 @@
   <meta name="robots" content="noindex">
   <title>TV Walker</title>
   <script>
-    // On the Play slide: stay clear of its buttons and the site's tabs (on phones, of the arrows under the slide too)
+    // On the Play slide: stay clear of its buttons and the site's tabs 
     window.EXT = 'avif';   // small, sharp; walker.js falls back to webp on older browsers
     if (window.top !== window) {
       window.PAD = {};
       var room = function () {
         var w = innerWidth, h = innerHeight, phone = w < 700;
         PAD.top = phone ? 114 : 72; PAD.bottom = phone ? 60 : 76;
-        PAD.floor = phone ? Math.min(h - 200, (h - 60) / 2 + (w * 9 / 16 + 150) / 2 - 6) : 0;   // slides.css puts the phone arrows just under here
+        PAD.floor = phone ? Math.min(h - 232, (h - 60) / 2 + (w * 9 / 16 + 150) / 2 - 6) : 0;   // clear of his buttons
         document.documentElement.style.setProperty('--under', PAD.bottom + 'px');
       };
       room(); addEventListener('resize', room);
@@ -30,7 +30,7 @@
                   touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
     #pad svg { display: block; width: 56%; margin: auto; fill: currentColor; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
     #pad .on { background: var(--c); color: #00000f; transform: translateY(3px) scale(.92, .86); }
-    @media (max-width: 699px) { #pad { --k: 48px; bottom: calc(1.5vh + var(--under, 0px)); } }
+    @media (max-width: 699px) { #pad { --k: 62px; gap: 8px; bottom: calc(1.5vh + var(--under, 0px)); } #pad button { border-width: 4px; } #pad svg { width: 62%; } }
   </style>
 </head>
 <body>

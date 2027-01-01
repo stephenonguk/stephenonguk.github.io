@@ -89,6 +89,8 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
   .cap .txt { padding-top: .6em; }
   .cap .portfolio { display: inline-block; margin-top: 14px; font-size: 15px; padding: 8px 14px; }
   .arrow { top: calc((100vh - var(--tabs)) / 2 + (100vw * 9 / 16 + var(--cap)) / 2 + 16px); top: calc((100svh - var(--tabs)) / 2 + (100vw * 9 / 16 + var(--cap)) / 2 + 16px); bottom: auto; margin: 0; }   /* just under the words, not down by the tabs */
+  .arrow { transition: background .2s, opacity .2s, visibility .2s; }
+  .at-play .arrow { opacity: 0; visibility: hidden; }   /* they sat on top of the pieces' own controls down there, and read as part of them; the tabs still lead out */
   .tabs { left: 0; right: 0; bottom: 0; transform: none; padding: 8px 12px; }
   .tabs a { padding: 0 14px; font-size: 15px; --pad: 14px; }
 }
