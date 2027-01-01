@@ -51,6 +51,7 @@
   .card.in ~ #tail { opacity: 0; }
   .card { position: relative; width: 100%; aspect-ratio: 1; background: #000; border-radius: 12px; will-change: transform; }
   .card video { border-radius: 12px; }
+  #reel, #hint { -webkit-tap-highlight-color: transparent; }   /* phones: no browser flash over him, the button or the reel when they're tapped */
   video, #smiley { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   video { background: #000; opacity: 0; }
   .card.go video { opacity: 1; }
