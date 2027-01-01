@@ -41,28 +41,19 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 .cap .txt { max-width: 34em; text-wrap: pretty; padding-top: .35em; }
 .cap .portfolio { grid-column: 3; font-size: 19.3px; padding: 11px 18px; }
 
-/* ---- arrows: the same white block as the Portfolio button ---- */
-.arrow { position: absolute; z-index: 5; top: calc(var(--top) + (100vh - var(--top) - var(--tabs) - var(--cap)) / 2); top: calc(var(--top) + (100svh - var(--top) - var(--tabs) - var(--cap)) / 2);
-  width: 80px; height: 80px; margin: -40px 0 0; padding: 0; border: 0; border-radius: 0; background: #fff; color: #000; font: 700 28px/64px "Poppins", sans-serif; text-align: center; cursor: pointer; touch-action: manipulation; transition: background .2s; }
-.arrow[hidden] { display: none; }
-/* just the white arrow, no box: the landing arrow and the slide arrows alike; it turns yellow on hover */
-.arrow, .arrow:hover, .home .portfolio, .home .portfolio:hover { background: none !important; color: #fff; font-size: 34px; }
-@media (hover: hover) { .arrow:hover, .home .portfolio:hover { color: #fff; } }   /* stays white */
+/* ---- arrows: small, one at each end of the bottom bar. At either end of the slides the one with nowhere to go is hidden, its space kept so the tabs don't shift ---- */
+.arrow { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; touch-action: manipulation; transition: opacity .3s; }
+.arrow:disabled { visibility: hidden; }
 /* the gothic arrow: a wedge shaft into a sharp head with swept-back barbs, drawn, not a font glyph */
-.arrow, .home .portfolio { display: flex; align-items: center; justify-content: center; }
-.arrow span, .home .portfolio span { display: block; line-height: 0; }
-.arrow svg, .home .portfolio svg { display: block; width: 69px; height: 42px; fill: currentColor; }   /* 50% up on the first size */
-@media (max-width: 1099px) { .arrow svg, .home .portfolio svg { width: 57px; height: 35px; } }
-.home .portfolio { width: 80px; height: 80px; padding: 0; font-size: 28px; line-height: 80px; text-align: center; }   /* the landing page's way in: the same arrow block as the slides' next arrow */
-@media (max-width: 1099px) { .home .portfolio { width: 52px; height: 52px; font-size: 22px; line-height: 52px; } }
-@media (min-width: 700px) { .home .portfolio { position: absolute; z-index: 5; right: 30px; top: calc(var(--top) + (100vh - var(--top) - var(--tabs) - var(--cap)) / 2); top: calc(var(--top) + (100svh - var(--top) - var(--tabs) - var(--cap)) / 2); margin-top: -40px; transform: none; } }   /* sits exactly where the next arrow will be, so it reads as one arrow carrying on */
-@media (min-width: 700px) and (max-width: 1099px) { .home .portfolio { right: 20px; margin-top: -26px; } }
-.arrow.next { right: 30px; }
-.arrow.prev { left: 30px; }
-.arrow.prev span { display: block; transform: scaleX(-1); }
+.arrow span { display: block; line-height: 0; transition: transform .2s; }
+.arrow svg { display: block; width: 28px; height: 17px; fill: currentColor; }
+.arrow.prev svg { transform: scaleX(-1); }
+@media (hover: hover) { .arrow:hover span { transform: scale(1.15); } }   /* the same lift as the contact icons */
+.home .portfolio { display: none; }   /* the landing page's big arrow: the bar's next arrow does its job now (slides.js clicks it, so it still counts as a click on Portfolio) */
 
 /* ---- tabs ---- */
-.tabs { position: absolute; z-index: 10; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: 100%; background: #000; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.bar { position: absolute; z-index: 10; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: 100%; display: flex; align-items: center; background: #000; }
+.tabs { flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
 .tabs .row { position: relative; display: flex; width: max-content; isolation: isolate; transition: opacity .3s; }
 .tabs a { display: flex; align-items: center; height: 44px; padding: 0 18px; color: #fff; text-decoration: none; font-weight: 700; font-size: 16px; white-space: nowrap; transition: color .2s; }
@@ -74,29 +65,27 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 .tabs a { --pad: 18px; background: linear-gradient(#fff, #fff) no-repeat var(--pad) calc(100% - 7px) / 0 2px; }
 @media (hover: hover) { .tabs a { transition: background-size .25s cubic-bezier(.25, 0, 0, 1); } .tabs a:not([aria-current]):hover { background-size: calc(100% - 2 * var(--pad)) 2px; } }
 /* while the reel plays the tabs knock back with the bio, icons and Portfolio */
-.at-home:has(.card.in) .tabs:not(:hover):not(:focus-within) .row { opacity: .25; }   /* the labels, not the bar: on a phone the bio scrolls behind it */
+.at-home:has(.card.in) .bar:not(:hover):not(:focus-within) :is(.row, .arrow) { opacity: .25; }   /* the labels, not the bar: on a phone the bio scrolls behind it */
 .arrow:focus-visible, .tabs a:focus-visible, .portfolio:focus-visible { outline: 3px solid #ffd60a; outline-offset: -3px; }
 
-@media (max-width: 1099px) { :root { --side: 92px; } .arrow { width: 66px; height: 66px; margin-top: -33px; font-size: 22px; line-height: 66px; } .arrow.next { right: 20px; } .arrow.prev { left: 20px; } }
+@media (max-width: 1099px) { :root { --side: 92px; } }
 
 .cap .phone { display: none; }   /* a caption's phone wording (Tech Deck: no quiver or streak there, so how to play instead) */
 @media (max-width: 699px) { .cap .phone { display: inline; } .cap .not-phone { display: none; } }
-/* phones: the film runs edge to edge, words under it, arrows in the bottom corners above the tabs */
+/* phones: the film runs edge to edge, words under it, the bar across the bottom */
 @media (max-width: 699px) {
   :root { --tabs: 60px; --cap: 150px; --side: 0px; --top: 0px; }
   .work .frame { border-radius: 0; }
   .cap { display: block; padding: 20px 20px 0; font-size: 15px; text-align: center; }   /* centred, like the landing page's copy on a phone */
   .cap .txt { padding-top: .6em; }
   .cap .portfolio { display: inline-block; margin-top: 14px; font-size: 15px; padding: 8px 14px; }
-  .arrow { top: calc((100vh - var(--tabs)) / 2 + (100vw * 9 / 16 + var(--cap)) / 2 + 16px); top: calc((100svh - var(--tabs)) / 2 + (100vw * 9 / 16 + var(--cap)) / 2 + 16px); bottom: auto; margin: 0; }   /* just under the words, not down by the tabs */
-  .arrow { transition: background .2s, opacity .2s, visibility .2s; }
-  .at-play .arrow { opacity: 0; visibility: hidden; }   /* they sat on top of the pieces' own controls down there, and read as part of them; the tabs still lead out */
-  .tabs { left: 0; right: 0; bottom: 0; transform: none; padding: 8px 12px; }
+  .bar { left: 0; right: 0; bottom: 0; transform: none; padding: 8px 0; }
+  .tabs { flex: 1 1 auto; --m: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); -webkit-mask: var(--m); mask: var(--m); }   /* labels fade out as they slide under the arrows, not sliced; 14px is the tabs' own padding, so the first and last stay solid */
   .tabs a { padding: 0 14px; font-size: 15px; --pad: 14px; }
 }
-@media (min-width: 1100px) and (max-height: 800px) { .tabs { bottom: 6px; } }   /* small laptops: keep clear of the icons under the face */
+@media (min-width: 1100px) and (max-height: 800px) { .bar { bottom: 6px; } }   /* small laptops: keep clear of the icons under the face */
 /* short windows (a phone on its side): give the height to the film */
-@media (max-height: 480px) and (min-width: 700px) { :root { --cap: 44px; --top: 8px; --tabs: 56px; } .tabs { bottom: 4px; } .cap { padding-top: 8px; } .cap .yr, .cap .txt { display: none; } .cap h2 { font-size: 20px; } }
+@media (max-height: 480px) and (min-width: 700px) { :root { --cap: 44px; --top: 8px; --tabs: 56px; } .bar { bottom: 4px; } .cap { padding-top: 8px; } .cap .yr, .cap .txt { display: none; } .cap h2 { font-size: 20px; } }
 
 /* the type credit, last line of the landing page's longer copy: NaN's logo as the link */
 .intro .credit a.nan { display: inline-block; vertical-align: -1px; text-decoration: none; }
@@ -142,7 +131,7 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 .minihead:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (max-width: 1099px) { .minihead { left: 24px; } }
 @media (max-width: 699px) { .minihead { left: 8px; top: 6px; width: 48px; height: 48px; } }
-@media (max-height: 480px) and (min-width: 700px) and (max-width: 1239px) { .tabs { left: 24px; right: 182px; max-width: none; transform: none; } }   /* a phone on its side: the tabs stop short of the icons */
+@media (max-height: 480px) and (min-width: 700px) and (max-width: 1239px) { .bar { left: 24px; right: 182px; max-width: none; transform: none; } }   /* a phone on its side: the tabs stop short of the icons */
 
 /* ---- "Full portfolio" on the last slide: no yellow, it just eases down a touch on hover ---- */
 .cap .portfolio, .cap .portfolio:hover { background: #fff; color: #000; }
@@ -163,5 +152,5 @@ body { display: block; padding: 0; min-height: 0; height: 100vh; height: 100svh;
 .frame .play:focus-visible { outline: 3px solid #ffd60a; outline-offset: -3px; }
 @media (max-width: 699px) { .frame .play span { width: 44px; height: 44px; } .frame .play svg { width: 24px; height: 24px; } }
 
-/* ---- Burbs: its sky is pale, so the arrows and contact icons go black while it's up ---- */
-.on-light .arrow, .on-light .arrow:hover, .on-light .contact a { color: #000; }
+/* ---- Burbs: its sky is pale, so the contact icons go black while it's up (the arrows stay white: they sit on the black bar) ---- */
+.on-light .contact a { color: #000; }

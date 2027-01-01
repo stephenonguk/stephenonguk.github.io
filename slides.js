@@ -29,11 +29,6 @@
   function draw() {
     strip.style.transform = P ? 'translate3d(' + (-P * W).toFixed(2) + 'px,0,0)' : '';
     window.slideX = -P * W;       // site.js reads this so the speech bubble leaves with the landing page
-    // the arrows ride in with the first work slide, stay put between work slides, and the next arrow leaves as the last slide arrives
-    var inn = Math.max(0, 1 - P) * W, out = Math.max(0, P - (last - 1)) * W;
-    prev.style.transform = inn ? 'translate3d(' + inn.toFixed(2) + 'px,0,0)' : '';
-    next.style.transform = inn || out ? 'translate3d(' + (inn - out).toFixed(2) + 'px,0,0)' : '';
-    prev.hidden = P <= 0; next.hidden = P <= 0 || P >= last;
     var t = tabAt(P); block.style.transform = 'translate3d(' + t.x.toFixed(2) + 'px,0,0) scaleX(' + t.w.toFixed(2) + ')';
   }
 
@@ -65,9 +60,10 @@
     var f = document.activeElement; if (links.indexOf(f) > -1 && f !== links[i]) f.blur();   // clicked a tab, then used the arrow keys: don't leave a focus ring on the old tab
     slides.forEach(function (s, n) { s.inert = n !== i; });
     links.forEach(function (a, n) { if (n === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    prev.disabled = i === 0; next.disabled = i === last;   // nowhere to go that way: that arrow steps out (slides.css)
     document.body.classList.toggle('at-home', i === 0);
-    document.body.classList.toggle('at-play', names[i] === 'play');   // phones: Play has its own back and next, so the slide arrows step aside (slides.css)
-    document.body.classList.remove('on-light');   // white arrows and icons to start with: Play turns them black itself while a pale piece is up
+    document.body.classList.toggle('at-play', names[i] === 'play');
+    document.body.classList.remove('on-light');   // white icons to start with: Play turns them black itself while a pale piece is up
     history.replaceState(null, '', i ? '#' + names[i] : location.pathname + location.search);
     if (films[i]) { films[i].preload = 'auto'; if (!sounds[i]) play(films[i]); }   // films with sound wait for their play button
     var cap = slides[i].querySelector('.cap'); if (cap && !cut) { cap.classList.remove('rise'); void cap.offsetWidth; cap.classList.add('rise'); }   // the words fade up a touch as the slide lands
@@ -92,7 +88,7 @@
     el.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch' && cur === 0) mouth(m); });
     el.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch' && cur === 0) mouth('smile'); });
   }
-  mouthOn($('.home .portfolio'), 'smirk');   // anything that leads to the work: a smirk
+  mouthOn(next, 'smirk');   // anything that leads to the work: a smirk
   links.slice(1).forEach(function (a) { mouthOn(a, 'smirk'); });
   $$('.home .links a').forEach(function (a) { mouthOn(a, 'o'); });   // email, Instagram, LinkedIn: an o
   $$('.contact a').forEach(function (a) { mouthOn(a, 'o'); });   // the same three, kept bottom right on every slide: an o too
@@ -127,7 +123,7 @@
   }
 
   // ---- ways to move ----
-  next.addEventListener('click', function () { go(cur + 1); });
+  next.addEventListener('click', function () { if (cur === 0) $('.home .portfolio').click(); else go(cur + 1); });   // off the landing page it goes through the old Portfolio link, so the click is still counted
   prev.addEventListener('click', function () { go(cur - 1); });
   $('.home .portfolio').addEventListener('click', function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(1); });   // the landing page's own arrow
   links.forEach(function (a, i) { a.addEventListener('click', function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(i); }); });
