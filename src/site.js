@@ -2,12 +2,17 @@
 // Needs p5 + smiley.js loaded first.
 
 // ============ warm the reel after the page has loaded ============
-// The video starts un-loaded so it can't compete with the first paint; once the page is idle it loads in the background.
+// The video starts un-loaded so it can't compete with the first paint; the moment the page has loaded it comes in, in the background.
 (function () {
   var v = document.getElementById('video'), card = document.getElementById('reel');
   if (!v || !card) return;
-  function warm() { if (v.preload !== 'auto' && v.paused && !card.classList.contains('in')) { v.poster = 'poster.webp'; v.preload = 'auto'; v.load(); } }
-  if (document.readyState === 'complete') setTimeout(warm, 1500); else window.addEventListener('load', function () { setTimeout(warm, 1500); });
+  var clicked = false; v.addEventListener('play', function () { clicked = true; }, { once: true });
+  function warm() {
+    if (v.preload === 'auto' || card.classList.contains('in')) return;
+    v.poster = 'poster.webp'; v.preload = 'auto';
+    if (!clicked) v.load();   // he was clicked first: it's loading already, and load() would start it again halfway through his move
+  }
+  if (document.readyState === 'complete') setTimeout(warm, 100); else window.addEventListener('load', function () { setTimeout(warm, 100); });
 })();
 
 // ============ analytics (GoatCounter events) ============
@@ -38,16 +43,21 @@
         if (window.bubbleOut) bubbleOut();   // the speech bubble pops out on the click itself, not at the cut
         // on touch he first squishes into the yellow hourglass, then the zoom up / crash down plays
         var delay = 0;
-        if (touch && window.smileySqueeze) { smileySqueeze(700); delay = 700; }
+        if (touch && window.smileySqueeze) { smileySqueeze(300); delay = 300; }
         setTimeout(function () {
         card.classList.add('zoom');
         video.pause(); video.currentTime = START;   // pre-seek so shot two is decoded and waiting
         if (window.smileyZoom) smileyZoom(1500);
         // 1) he inflates to nearly the full card width  2) peak  3) crash zoom back: scales down + deflates fast  4) hard cut to the reel (he is trapped in the computer)
-        var t0 = performance.now(), SLOW = 800, HOLD = 40, FR = 1000 / 24;
+        var t0 = performance.now(), SLOW = 450, HOLD = 40, FR = 1000 / 24;
+        function swell(t) { return 1 - Math.pow(1 - Math.pow(t / 800, 1.3), 5); }   // the inflate's curve is drawn over 800ms, but its second half barely moves: play the first 450ms of it and go
+        var snap = false;
         (function step(now) {
           var t = now - t0;
-          if (t < SLOW) { var u = t / SLOW; var ie = 1 - Math.pow(1 - Math.pow(u, 1.3), 5); window.smileyInflate(ie); window.faceZoomX = window.faceZoomY = 1 + 0.16 * ie; }   // inflates: eased, heavy on the in
+          if (t >= SLOW + HOLD && !snap) {   // slow connection: he stays big until the reel has a picture to cut to (0.8s at most)
+            if (video.readyState < 2 && t < SLOW + HOLD + 800) t = SLOW; else { snap = true; t0 = now - SLOW - HOLD; t = SLOW + HOLD; }
+          }
+          if (t < SLOW) { var ie = Math.min(1, swell(Math.max(0, t)) / swell(SLOW)); window.smileyInflate(ie); window.faceZoomX = window.faceZoomY = 1 + 0.16 * ie; }   // inflates: eased, heavy on the in
           else if (t < SLOW + HOLD) { window.smileyInflate(1); window.faceZoomX = window.faceZoomY = 1.16; }
           else if (t < SLOW + HOLD + 4 * FR) {   // crash zoom back, as held frames: full face, 90%, 85%, 25%, then the cut
             var fi_ = Math.floor((t - SLOW - HOLD) / FR), sc = [1, 0.9, 0.85, 0.25][fi_];
