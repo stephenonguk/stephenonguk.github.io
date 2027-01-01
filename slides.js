@@ -141,7 +141,8 @@
 
   // ---- start ----
   function fit() { measure(); draw(); bar.scrollLeft = scrollFor(P); }
-  function fromHash() { var h = location.hash.slice(1), i = names.indexOf(h === 'shaders' || h === 'burbs' ? 'play' : h);   // Play used to be called Shaders, and Burbs had its own tab: old links still work
+  function fromHash() { var h = location.hash.slice(1), moved = h === 'techdeck' || h === 'burbs', i = names.indexOf(moved || h === 'shaders' ? 'play' : h);   // Play used to be called Shaders, and Tech Deck and Burbs had their own tabs: old links still work
+    if (moved) window.playFirst = h;   // and Play opens on that piece (work/shaders/)
     return i < 0 ? 0 : i; }
   window.addEventListener('resize', fit);
   window.addEventListener('hashchange', function () { go(fromHash()); });

@@ -31,6 +31,7 @@
   body.burbs iframe { margin-top: var(--down); height: calc(100% - var(--down)); }
   @media (max-width: 699px) { body.burbs { --down: 60px; } body.burbs iframe { height: calc(100% - 2 * var(--down)); } }   /* phone: Burbs measures the arrows from the middle of the screen, so take the same off both ends */
   @media (max-height: 480px) and (min-width: 700px) { body.burbs { --down: 66px; } }
+  body.techdeck { background: #0c0b0b; }   /* its own floor colour, so it never flashes black while it loads */
 </style>
 </head>
 <body>
@@ -51,9 +52,10 @@
     tv: ['Use the arrow keys', 'Hold an arrow to walk'],
     politico: ['Just watch', 'Just watch'],
     glassbox: ['Type something', 'Tap and type'],
-    burbs: ['Click the house', 'Tap the house']
+    burbs: ['Click the house', 'Tap the house'],
+    techdeck: ['Drag or flick the board', 'Drag or flick the board']
   };
-  var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=9', tv: '/work/tv/?v=3', politico: '/work/politico/?v=1', glassbox: '/work/glassbox/?v=22', burbs: '/work/burbs/?v=7' };   // these live in this site, not the playground
+  var here = { eyes: '/work/eyes/?v=5', floppy: '/work/floppy/?v=9', tv: '/work/tv/?v=3', politico: '/work/politico/?v=1', glassbox: '/work/glassbox/?v=22', burbs: '/work/burbs/?v=7', techdeck: '/work/techdeck/?v=29&folio' };   // these live in this site, not the playground
   var names = Object.keys(prompts), touch = matchMedia('(hover: none)').matches ? 1 : 0;
   var stage = document.getElementById('stage'), say = document.getElementById('prompt'), dots = document.getElementById('dots'), current = '', resting = false, seen = false, at = 0;
   for (var i = names.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = names[i]; names[i] = names[j]; names[j] = t; }   // shuffled once a visit; back and next step round that order, so every piece shows once before any repeats
@@ -67,8 +69,9 @@
     try { if (parent !== window) parent.document.body.classList.toggle('on-light', !!pale[current]); } catch (e) {}
   }
   window.slidesStep = function (d) { try { if (parent !== window) parent.slidesStep(d); } catch (e) {} };   // arrow keys and swipes from the piece inside still change slides
+  function asked() { try { var n = names.indexOf(parent.playFirst); parent.playFirst = ''; return n; } catch (e) { return -1; } }   // an old link to a piece that used to have its own tab (slides.js): open on that one
   function show(d) {   // d: 1 for the next piece, -1 for the one before, 0 for the same
-    at = (at + d + names.length) % names.length; current = names[at]; light();
+    var n = asked(); at = n < 0 ? (at + d + names.length) % names.length : n; current = names[at]; light();
     document.body.className = current; say.textContent = prompts[current][touch]; stage.src = here[current] || '/playground/' + current + '/';
     for (var k = 0; k < names.length; k++) dots.children[k].className = k === at ? 'on' : '';
   }
